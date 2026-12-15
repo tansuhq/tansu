@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Temporary Tansu logo. Icon: "wardrobe" from Lucide (https://lucide.dev), ISC License, Copyright (c) 2026 Lucide Icons and Contributors; see LICENSE-lucide.txt. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="136" viewBox="0 0 136 136" role="img" aria-label="Tansu">
+  <rect x="8" y="8" width="128" height="128" fill="#1c1917"/>
+  <rect x="3" y="3" width="122" height="122" fill="#e7c9a0" stroke="#1c1917" stroke-width="6"/>
+  <g transform="translate(24 24) scale(3.3333)"><g fill="none" stroke="#1c1917" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v14"/><path d="M16 9h.01"/><path d="M20 16H4"/><path d="M20 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M4 20h16"/><path d="M8 9h.01"/></g></g>
+</svg>
