@@ -8,7 +8,35 @@
 
 Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept at home rather than in a bank. Tansu is a self-hosted, plugin-based personal finance dashboard: a small core hosts plugins, the way Homebridge hosts accessory plugins.
 
-There is nothing to install yet. The project is being designed.
+> **Status: pre-alpha.** Tansu is being designed in the open. Nothing runs yet; the architecture, the decisions and the plan are in [`docs/`](docs/).
+
+## What it will be
+
+- **Your data stays on your hardware.** One instance serves one household. The project runs no cloud service and collects no telemetry; the only outbound traffic comes from plugins you install, such as a price feed or your spreadsheet.
+- **Everything financial is a plugin.** Expenses, income, debts, investments, net worth and financial independence ship as standard plugins, and anyone can add a drawer of their own without touching the core.
+- **Your spreadsheet stays yours.** If you keep your finances in Excel or Google Sheets, Tansu reads your layout through a mapping instead of asking you to adopt ours.
+- **One `docker run`.** Everything lives in one volume; upgrades keep your data and your plugins.
+- **International.** English and Italian UI, any base currency, and country packs for tax and pension rules (Italy first).
+
+## Quick start
+
+Not yet. The first runnable build is the walking skeleton of [Phase 1](docs/roadmap.md).
+
+## Documentation
+
+- [Architecture overview](docs/architecture/overview.md)
+- [Architecture decisions](docs/adr/README.md)
+- [Plugin API](docs/plugin-api.md) and [contracts](docs/contracts/v1.md)
+- [Security model](docs/security-model.md)
+- [Roadmap](docs/roadmap.md)
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Every commit carries a DCO sign-off; there is no CLA. Never put real financial data in an issue, a fixture or a screenshot.
+
+## Licence
+
+The core, the app and the standard plugins are licensed under the [GNU AGPL v3](LICENSE). The plugin SDK, the contracts, the UI kit, the CLI and the default theme will be MIT. How the AGPL applies to third-party plugins that run inside the server is an open question, recorded in [ADR 0014](docs/adr/0014-licensing.md). The name "Tansu" is covered by [TRADEMARK.md](TRADEMARK.md).
 
 ## Credits
 
