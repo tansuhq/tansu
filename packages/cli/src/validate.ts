@@ -1,0 +1,107 @@
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { PluginManifestSchema, referencedPaths, SemverRangeSchema } from "@tansuhq/sdk";
+
+// `tansu plugin validate <dir>` (ADR 0003, rule 16): checks a plugin's
+// package.json, its "tansu" manifest and every file the manifest names,
+// without running any of its code.
+
+export type Problem = { field: string; message: string };
+
+const kindOf = (path: string): "file" | "dir" | null => {
+  try {
+    const info = statSync(path);
+    return info.isFile() ? "file" : info.isDirectory() ? "dir" : null;
+  } catch {
+    return null;
+  }
+};
+
+const fieldOf = (path: readonly PropertyKey[]) =>
+  ["tansu", ...path]
+    .map((part) => (typeof part === "number" ? `[${part}]` : `.${String(part)}`))
+    .join("")
+    .slice(1)
+    .replace(/\.\[/g, "[");
+
+export function validatePlugin(dir: string): Problem[] {
+  let pkg: Record<string, unknown>;
+  try {
+    pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  } catch (error) {
+    const reason = (error as NodeJS.ErrnoException).code === "ENOENT" ? "missing" : "not valid JSON";
+    return [{ field: "package.json", message: reason }];
+  }
+  if (typeof pkg !== "object" || pkg === null || Array.isArray(pkg))
+    return [{ field: "package.json", message: "not a JSON object" }];
+
+  const problems: Problem[] = [];
+  const keywords = pkg.keywords;
+  if (!Array.isArray(keywords) || !keywords.includes("tansu-plugin"))
+    problems.push({ field: "keywords", message: 'must include "tansu-plugin", so the catalog lists the package' });
+
+  const engines = pkg.engines as Record<string, unknown> | undefined;
+  const range = SemverRangeSchema.safeParse(engines?.tansu);
+  if (!range.success)
+    problems.push({ field: "engines.tansu", message: "a semver range of compatible Tansu versions, such as ^1.0.0" });
+
+  if (pkg.tansu === undefined) {
+    problems.push({ field: "tansu", message: 'missing: the "tansu" field holds the manifest' });
+    return problems;
+  }
+  const parsed = PluginManifestSchema.safeParse(pkg.tansu);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) problems.push({ field: fieldOf(issue.path), message: issue.message });
+    return problems;
+  }
+  const manifest = parsed.data;
+
+  // `exports` may be a string, a subpath map ({ ".": … }) or a conditions
+  // object ({ "import": … }), which stands for ".".
+  const exports = pkg.exports as Record<string, unknown> | string | null | undefined;
+  const entry =
+    typeof exports === "string" || exports === null || exports === undefined
+      ? (exports ?? undefined)
+      : Object.keys(exports).some((key) => key.startsWith("."))
+        ? exports["."]
+        : exports;
+  if (manifest.kind === "theme") {
+    if (entry !== undefined)
+      problems.push({ field: "exports", message: "a theme plugin has no code and no entry point" });
+  } else if (entry === undefined) {
+    problems.push({ field: 'exports["."]', message: "the entry module, whose default export is definePlugin(…)" });
+  }
+
+  for (const ref of referencedPaths(manifest)) {
+    const found = kindOf(join(dir, ref.path));
+    if (found !== ref.type)
+      problems.push({
+        field: `tansu.${ref.field}`,
+        message: `${ref.path}: ${found ? `is a ${found}, expected a ${ref.type}` : "not found"}`,
+      });
+  }
+
+  if (manifest.configSchema && kindOf(join(dir, manifest.configSchema)) === "file") {
+    try {
+      const schema = JSON.parse(readFileSync(join(dir, manifest.configSchema), "utf8"));
+      if (schema?.type !== "object")
+        problems.push({
+          field: "tansu.configSchema",
+          message: `${manifest.configSchema}: the root must be "type": "object"`,
+        });
+    } catch {
+      problems.push({ field: "tansu.configSchema", message: `${manifest.configSchema}: not valid JSON` });
+    }
+  }
+  if (
+    manifest.locales &&
+    kindOf(join(dir, manifest.locales)) === "dir" &&
+    kindOf(join(dir, manifest.locales, "en.json")) !== "file"
+  )
+    problems.push({
+      field: "tansu.locales",
+      message: `${manifest.locales}/en.json: not found; every plugin ships English`,
+    });
+
+  return problems;
+}

@@ -1,0 +1,1 @@
+CREATE TABLE savings_goals_goals (id INTEGER PRIMARY KEY) STRICT;

@@ -23,7 +23,7 @@ Status: **active** (enforced now), **planned** (the gate arrives with the milest
 | 13 | Migrations are append-only, numbered without gaps, and a shipped migration never changes. | [`scripts/check-migrations.mjs`](../../scripts/check-migrations.mjs) in `verify`, against the merge base with `main`; `runMigrations` in the core refuses a changed or missing applied migration | active |
 | 14 | Logic modules have at least 80% line coverage, per file. | Vitest coverage thresholds (`perFile`) in `verify` | active |
 | 15 | Each package's `license` field matches its `LICENSE` file; each dependency's licence is compatible with the package it enters (permissive in MIT packages, AGPL-compatible in AGPL ones). | [`scripts/check-licences.mjs`](../../scripts/check-licences.mjs) in `verify`; an unknown or missing licence fails | active |
-| 16 | Every plugin manifest is valid. | `tansu plugin validate` on every standard plugin in `verify` | planned, Phase 1 |
+| 16 | Every plugin manifest is valid. | `tansu plugin validate` ([`packages/cli`](../../packages/cli/src/validate.ts)) on every directory in `plugins/`, through [`scripts/check-plugins.mjs`](../../scripts/check-plugins.mjs) in `verify` | active |
 | 17 | Every UI string has an `en` and an `it` entry; plurals use `_one`/`_other`, plus `_many` in Italian. | i18n completeness test in `verify` | planned, Phase 1 |
 | 18 | Components use theme tokens only: no hex colours, hand-written radius classes or inline shadows. | Token test over component sources | planned, Phase 1 |
 | 19 | A plugin reads and writes only its own tables (`<id>_*`); the core only `_tansu_*`. | Static check in the SDK test harness, run for the standard plugins | planned, Phase 1 |

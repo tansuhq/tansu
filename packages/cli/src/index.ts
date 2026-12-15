@@ -1,2 +1,2 @@
-// Placeholder until the package gets its first real module.
-export const packageName = "@tansuhq/cli";
+export { main } from "./main.ts";
+export { type Problem, validatePlugin } from "./validate.ts";

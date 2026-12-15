@@ -1,0 +1,27 @@
+{
+  "name": "tansu-theme-harbour",
+  "version": "1.0.0",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "license": "MIT",
+  "engines": {
+    "tansu": "^1.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "harbour",
+    "kind": "theme",
+    "locales": "locales",
+    "theme": {
+      "css": "theme.css",
+      "palette": "palette.json",
+      "fonts": [
+        "fonts/sans.woff2"
+      ],
+      "modes": [
+        "light"
+      ]
+    }
+  }
+}
