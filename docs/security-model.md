@@ -1,0 +1,88 @@
+# Security model
+
+What Tansu protects, from whom, and how. The policy for reporting a vulnerability is in [SECURITY.md](../SECURITY.md); the trade-offs we accept are in [accepted-risks.md](architecture/accepted-risks.md).
+
+> Status: specification. Every change to authentication, sessions, tokens, hashing or the plugin pipeline needs a human merge ([process](process.md#areas-that-need-a-human-merge)), and so does a change to this document's controls.
+
+## What we protect
+
+1. **The household's financial data**: the database, its backups and exports.
+2. **Credentials**: passwords, passkeys, TOTP secrets, API tokens, and plugin secrets such as a service-account key.
+3. **The instance's integrity**: which code runs in it, and who can change its data.
+
+## Who is who
+
+| Actor | Trust |
+|---|---|
+| Admin | Full trust inside the instance: users, plugins, settings, backups. |
+| Editor | Enters and edits data. Cannot install plugins, manage users or read secrets. |
+| Viewer | Reads. |
+| API token holder (MCP client, script) | Read-only, with the token owner's view of the data. |
+| Authenticating proxy | Trusted to name the user, only in trusted-header mode and only from the configured CIDRs. |
+| An installed plugin | Trusted code with the core's privileges ([ADR 0004](adr/0004-trust-model.md)). |
+| A plugin not yet installed, its author, the npm registry | Untrusted. |
+| Upstream data (price feeds, spreadsheets, CSV files) | Untrusted input. |
+| Anyone else who can reach the port | Untrusted. |
+
+## In scope and out of scope
+
+**In scope**, so a report is a vulnerability:
+
+- reaching data or actions beyond your role, or without logging in;
+- installing, upgrading or enabling a plugin without being an admin;
+- making the installer run a lifecycle script or accept native code;
+- getting script to run in the shell from data (a category name, a sheet cell, a CSV field, a price feed) or from a declarative spec;
+- forging a write from another origin;
+- setting the trusted header from outside the configured CIDRs;
+- recovering a password, token or secret from what the API, logs or diagnostics expose;
+- any data leaving the instance that the user did not configure.
+
+**Out of scope:** what an installed plugin does with the privileges the admin granted it (AR-1); attacks that need the host or the `/data` volume; a misconfigured reverse proxy; denial of service by an authenticated admin.
+
+## Controls
+
+### Authentication and sessions
+
+- Passwords hashed with argon2id (`node:crypto`), at or above OWASP's minimum (19 MiB memory, 2 iterations, parallelism 1), behind an adapter so the Workers target can supply its own ([ADR 0011](adr/0011-users-and-auth.md)).
+- Passkeys (WebAuthn) and optional TOTP as a second factor.
+- Login rate-limited per account and per client address; failures answer the same message whether the account exists or not.
+- Session cookies: random 256-bit ids stored hashed, `HttpOnly`, `SameSite=Lax`, `Secure` and the `__Host-` prefix when `TANSU_PUBLIC_URL` is https. Sessions expire after inactivity and are revoked on password change.
+- **Trusted-header mode** is off by default. When on, the header is honoured only from addresses inside `TANSU_TRUSTED_PROXIES`, and stripped from any other request before routing. Settings shows the effective configuration.
+- **API tokens** are random, shown once, stored as a hash, scoped (read-only in v1), revocable, with a last-used time.
+- A lost admin password is reset with a CLI command inside the container: possession of the host is the recovery factor.
+
+### Requests
+
+- **Writes** (any method but `GET`/`HEAD`) require `Content-Type: application/json`, and `Sec-Fetch-Site: same-origin` when the browser sends the header. Together with `SameSite=Lax` cookies, this stops cross-site form posts and simple requests.
+- **Authorisation** is checked by the core before a plugin's route runs; plugin routes default to `viewer` for reads and `editor` for writes ([plugin API](plugin-api.md#routes)).
+- **Optimistic concurrency** on editable rows (`409` on a stale `version`) stops lost updates.
+- **Errors** answer JSON without stack traces or upstream error bodies; detail goes to the log.
+
+### The browser
+
+- A strict CSP, served by the server and checked by a test: `default-src 'self'`; `script-src 'self'` plus the hash of the inline import map and of the theme bootstrap script; `object-src 'none'`; `base-uri 'none'`; `frame-ancestors 'none'`; `form-action 'self'`; `connect-src 'self'`. Styles allow inline attributes because Radix and the chart renderer position elements with them; tightening that to `style-src-attr` is a Phase 1 task.
+- Plugin bundles, fonts and assets are served same-origin from the installed package, with paths resolved and confined to the package directory.
+- Declarative specs carry no HTML or script; data strings render as text ([declarative spec](ui/declarative-spec.md#principles)).
+- Theme CSS is limited to custom properties and `@font-face` with local fonts, so a theme cannot read the page through selectors or send it out through `url()` ([theming](theming.md#theme-plugins)).
+- `Cross-Origin-Opener-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, and a `Permissions-Policy` that turns off what Tansu does not use.
+
+### Plugins and the supply chain
+
+- Install is admin-only; the dialog states that a plugin gets full access to the data; unverified plugins carry a warning; `verified.json` changes need a human merge.
+- `npm install --ignore-scripts` of an exact version, a scan that rejects native code, a lockfile with integrity hashes, a backup, and an offline rollback ([ADR 0022](adr/0022-runtime-plugin-install.md)).
+- The project's own supply chain: every GitHub Action pinned by SHA (rule 8), minimal workflow permissions, a secret scan on every PR (rule 7), Dependabot with a 7-day cooldown, a dependency audit with an allowlist that needs an accepted-risk entry (rule 22), npm publishing through trusted publishing (OIDC) with no long-lived token, and release images built in CI.
+
+### Data leaving the instance
+
+- No telemetry ([ADR 0015](adr/0015-privacy.md)). Outbound traffic comes from installed plugins and from the update check, which sends nothing and can be turned off.
+- Logs never contain amounts, descriptions, merchant or account names (rule 29).
+- The diagnostics bundle redacts the same fields and every secret; the issue template asks for it and forbids real data.
+- **Formula injection.** Mirror-out writes cells as raw values, never as formulas, and CSV exports prefix a cell starting with `=`, `+`, `-` or `@` so a spreadsheet does not evaluate it.
+
+### MCP
+
+`/mcp` requires an API token, exposes read-only tools only, and returns the same data the UI shows ([ADR 0018](adr/0018-mcp.md)). Tool output contains user-entered text, such as merchant names, that a language model may read as instructions; Tansu cannot prevent that in the client, so tool descriptions state that their output is data.
+
+### Data at rest
+
+The database, backups and exports are plain files on the `/data` volume, readable by whoever controls the host. Tansu does not encrypt them: disk encryption belongs to the host, and a key stored next to the data would protect nothing (AR-9, AR-10).

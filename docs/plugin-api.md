@@ -1,0 +1,242 @@
+# Plugin API
+
+The contract between the core and a plugin: the manifest, the lifecycle, the host API, configuration, UI contributions, installation and safe mode. Everything here is public surface: before the first release it may change in the same PR as every in-repo plugin; after it, it follows semver and a breaking change needs a human ([process](process.md#areas-that-need-a-human-merge)).
+
+The decisions behind it: [ADR 0003](adr/0003-plugin-registration.md) (registration), [0004](adr/0004-trust-model.md) (trust), [0005](adr/0005-plugin-interop.md) (contracts), [0006](adr/0006-storage.md) (storage), [0007](adr/0007-plugin-roles.md) (roles), [0009](adr/0009-plugin-ui.md) (UI), [0022](adr/0022-runtime-plugin-install.md) (install).
+
+> Status: specification. The SDK that implements it arrives in Phase 1; names may still move until then.
+
+## A plugin in one screen
+
+```
+tansu-plugin-savings-goals/
+  package.json            # npm metadata + the "tansu" manifest
+  dist/index.js           # default export: definePlugin({ setup })
+  config.schema.json      # settings form
+  migrations/0001_create_goals.sql
+  locales/en.json, locales/it.json
+  ui/goals.page.json      # a declarative page
+  ui/progress.widget.json # a Home widget
+```
+
+```ts
+import { definePlugin, tables } from "@tansuhq/sdk";
+import { integer, text } from "drizzle-orm/sqlite-core";
+
+const t = tables("savings-goals");
+export const goals = t("goals", {
+  id: integer().primaryKey(),
+  name: text().notNull(),
+  target: integer().notNull(), // minor units
+  version: integer().notNull().default(1),
+});
+
+export default definePlugin({
+  setup(api) {
+    api.routes((app) => {
+      app.get("/progress", async (c) => c.json(await progress(api)));
+    });
+    api.on("contract.changed", ({ contractId }) => {
+      if (contractId === "asset-balances@1") cache.clear();
+    });
+  },
+});
+```
+
+## Manifest
+
+The `"tansu"` field of `package.json`. The core reads it without running plugin code: to list the plugin in the catalog, to check compatibility before an install, and to plan the boot.
+
+```json
+{
+  "name": "tansu-plugin-savings-goals",
+  "version": "1.2.0",
+  "type": "module",
+  "exports": { ".": "./dist/index.js" },
+  "keywords": ["tansu-plugin"],
+  "license": "MIT",
+  "engines": { "tansu": "^1.0.0" },
+  "tansu": {
+    "manifest": 1,
+    "id": "savings-goals",
+    "kind": "domain",
+    "provides": [],
+    "requires": ["asset-balances@1"],
+    "optional": ["monthly-income@1"],
+    "runtimes": ["node", "workerd"],
+    "configSchema": "config.schema.json",
+    "migrations": "migrations",
+    "locales": "locales",
+    "ui": {
+      "sdk": "^1.0.0",
+      "pages": [
+        { "id": "goals", "title": "savings-goals:pages.goals", "spec": "ui/goals.page.json" }
+      ],
+      "widgets": [
+        { "id": "progress", "title": "savings-goals:widgets.progress", "spec": "ui/progress.widget.json", "size": { "w": 4, "h": 2 } }
+      ],
+      "nav": [
+        { "page": "goals", "icon": "target", "weight": 60 }
+      ]
+    }
+  }
+}
+```
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `manifest` | `1` | yes | Version of this schema. |
+| `id` | string | yes | Unique, kebab-case, 2–32 characters: `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`. Reserved: `tansu`, `core`, `api`, `p`, `plugins`, `mcp`. Never changes after the first release of the plugin: it names the tables, routes, settings and locale namespace. |
+| `kind` | `domain` \| `analysis` \| `connector` \| `country-pack` \| `theme` | yes | The role ([ADR 0007](adr/0007-plugin-roles.md)). |
+| `provides` | contract ids | no | Contracts this plugin implements, e.g. `monthly-expenses@1`. |
+| `requires` | contract ids | no | Contracts without which the plugin cannot work. A missing one disables the plugin and tells the admin what to install. |
+| `optional` | contract ids | no | Contracts that enable part of the plugin. A missing one degrades that part, and the UI says which. |
+| `runtimes` | `("node" \| "workerd")[]` | yes | Where the plugin can run. A plugin that imports `node:*` declares `["node"]`. |
+| `configSchema` | path | no | JSON Schema of the plugin's settings ([below](#configuration)). |
+| `migrations` | path | no | Directory of SQL migrations. Only `domain`, `analysis` and `connector` plugins have tables. |
+| `locales` | path | no | Directory of `<lang>.json` files; the namespace is the plugin id. |
+| `ui.sdk` | semver range | if `ui` has a custom page | The `@tansuhq/ui` range a custom page was built against. |
+| `ui.pages` | list | no | Pages: `id`, `title` (i18n key), and either `spec` (a declarative page) or `module` (a custom page's ESM entry). Optional `role`, the minimum role to see it (default `viewer`). |
+| `ui.widgets` | list | no | Home widgets: `id`, `title`, `spec`, default `size` in grid units (`w` 1–12, `h` 1–6). |
+| `ui.nav` | list | no | Sidebar entries: `page`, `icon` (a name from `@tansuhq/ui`'s icon set), `weight` (0–100, lower first), optional `group` (i18n key) to nest under a collapsible group. |
+| `theme` | object | if `kind` is `theme` | The theme's files ([theming](theming.md#theme-plugins)). |
+
+Outside the `"tansu"` field, the core reads `name`, `version`, `exports["."]`, `keywords` (the catalog lists packages with `tansu-plugin`), `license` and `engines.tansu` (a semver range against the core version; a plugin whose range excludes the running core is not loaded).
+
+Community plugins are unscoped and named `tansu-plugin-<id>`. `tansu plugin validate` checks the manifest and every file it references; CI runs it on every standard plugin (rule 16).
+
+**Theme plugins** have no `exports`, `routes`, `migrations` or code: only `kind: "theme"`, `id`, `theme` and `locales` for the theme's display name.
+
+## Lifecycle
+
+```
+discovered → validated → migrated → set up → resolved → ready ⇄ running → stopped
+                │            │          │          │
+                └────────────┴──────────┴──────────┴─► disabled (with a reason shown to the admin)
+```
+
+1. **Discovered.** At boot the core reads the manifests of the standard plugins in the image and of the packages in `/data/plugins`.
+2. **Validated.** Manifest schema, `engines.tansu`, `runtimes` includes the current one, no duplicate `id`.
+3. **Migrated.** Pending migrations apply in order, each in a transaction, after an automatic backup ([Storage](#storage)).
+4. **Set up.** The core imports the entry and calls `setup(api)` once. `setup` may be async and must finish within 10 seconds. It registers everything the plugin does; after it returns, registration methods throw.
+5. **Resolved.** The core wires contracts across all plugins ([ADR 0005](adr/0005-plugin-interop.md)). A plugin whose `requires` cannot be met is disabled.
+6. **Running.** Routes answer, jobs run, listeners receive events.
+7. **Stopped.** On shutdown or restart, `api.signal` aborts; the plugin has 5 seconds to finish in-flight work.
+
+A third-party plugin that fails in steps 2–5 is disabled with the error recorded, and the server still becomes ready. A plugin that crashes the process is handled by the supervisor ([Safe mode](#safe-mode)). A standard plugin that fails is a bug and fails the boot.
+
+An admin can **disable** a plugin without uninstalling it: it is skipped at the next boot, its data stays, and consumers see its contracts as missing.
+
+## Host API
+
+`setup(api)` receives a context scoped to the plugin. Every member is portable (Web APIs only), so the same plugin can run on the Node and Workers targets.
+
+### Registration (during `setup` only)
+
+| Method | Purpose |
+|---|---|
+| `api.provide(contractId, impl)` | Implement a query or rule contract listed in `provides`. `impl` has the contract's methods; the core validates inputs and outputs against the contract's schemas. |
+| `api.ingest(contractId, handler)` | Accept an ingestion contract (`expenses.ingest@1`). The handler receives a validated batch and returns the counts ([contracts](contracts/v1.md#ingestion-contracts)). |
+| `api.routes((app) => …)` | Mount a Hono sub-app at `/api/p/<id>/`. |
+| `api.schedule(cadence, job)` | Run `job({ signal, now })` on a cadence: `"hourly"`, `"daily"`, `"weekly"`, or `{ cron: "m h dom mon dow" }` in the instance's time zone. Runs of one job never overlap; a missed run (server down) runs once at the next boot. |
+| `api.mcpTool(tool)` | Contribute a read-only MCP tool. The core prefixes its name with the plugin id (`query` from `expenses` becomes `expenses_query`) and validates its input with the tool's zod schema. |
+| `api.on(event, listener)` | Subscribe to `contract.changed` (from any plugin) or `config.changed` (this plugin's settings only). |
+
+### Services (any time after `setup` starts)
+
+| Member | Purpose |
+|---|---|
+| `api.plugin` | `{ id, version }`. |
+| `api.db` | A Drizzle SQLite database ([ADR 0021](adr/0021-sqlite-driver.md)). The plugin uses only its own tables. Async API, so the same code runs on D1. |
+| `api.config` | The current settings, validated against `config.schema.json`, read-only. Re-read it on `config.changed`. |
+| `api.contracts.get(contractId)` | A typed client for a contract in `requires` or `optional`. For a `single` contract it calls the active provider; for a `multi` contract it calls every provider and returns `[{ provider, result }]` in priority order. Returns `null` for a missing optional contract. Asking for a contract the manifest does not declare throws. |
+| `api.emit("contract.changed", { contractId, months? })` | Announce that data behind a contract this plugin provides has changed. `months` (`YYYY-MM[]`) narrows the invalidation. Carries no data. |
+| `api.http` | `fetch` with a timeout (15 s by default), a response size limit (10 MB by default) and no cookies. The User-Agent is `Tansu` with no version. Log lines record the host, never the URL's query. |
+| `api.logger` | Structured JSON logging: `debug`, `info`, `warn`, `error(message, fields)`. Field names that carry amounts, descriptions, merchants or account names are redacted (rule 29). |
+| `api.i18n` | `t(key, params)` in the plugin's namespace, for server-side text such as MCP tool descriptions. |
+| `api.instance` | `{ baseCurrency, currencyExponent, numberLocale, timeZone }`, set by the admin at setup. |
+| `api.clock` | `now()`, `today()` (`YYYY-MM-DD`) and `month()` (`YYYY-MM`) in the instance's time zone. Tests substitute a fixed clock. |
+| `api.signal` | An `AbortSignal` aborted when the server stops. Pass it to long work. |
+
+What the API does not offer, on purpose: access to another plugin's tables, the filesystem, environment variables, child processes, or the ability to register anything after `setup`.
+
+## Routes
+
+- Mounted at `/api/p/<id>/`. The core authenticates the request before the plugin sees it; the handler reads the user from `c.get("user")` (`{ id, role }`).
+- **Default authorisation:** `GET` and `HEAD` need `viewer`; every other method needs `editor`. `requireRole("admin")` from the SDK raises it per route.
+- **Writes** must send `Content-Type: application/json`, and a browser request must carry `Sec-Fetch-Site: same-origin` when the browser sends the header. The core rejects others before the plugin runs.
+- **Optimistic concurrency:** a write to an editable row sends the `version` it read; a stale version answers `409`.
+- **Errors** answer JSON: `{ "error": { "code": "stale_version", "message": "…" } }`. Never an HTML page, never a stack trace.
+- Responses carry money as integers in minor units and months as `YYYY-MM`; the browser formats them.
+
+## Storage
+
+- **Tables** are named `<prefix>_<name>`, where the prefix is the plugin id with `-` replaced by `_` (`yahoo-prices` → `yahoo_prices_quotes`). `tables(id)` from the SDK builds the names. Core tables start with `_tansu_`. A plugin never reads or writes another plugin's tables: that is what contracts are for. The SDK's harness checks the standard plugins statically (rule 19).
+- **Migrations** are hand-written SQLite SQL in `migrations/NNNN_description.sql`, numbered from `0001` without gaps, append-only. Each runs in a transaction. The core records `(plugin_id, migration_id, checksum)` in `_tansu_migrations`, with the checksum the SHA-256 of the file's bytes, and refuses to boot when a shipped migration changed (rule 13). The Drizzle table definitions mirror the SQL; a test in each plugin applies the migrations to an empty database and compares.
+- **Editable rows** have an integer `version` column, incremented by every update.
+- **Rows from a connector** have `source` (the connector's id plus the user's source name) and `external_id`; the UI shows them read-only with a link to the source.
+- **Money** columns are `INTEGER` minor units; **dates** are `TEXT` ISO dates with a `precision` column where a date may be month-only ([ADR 0019](adr/0019-money-and-time.md)).
+
+## Configuration
+
+`config.schema.json` is a JSON Schema (draft 2020-12) object schema, restricted to types the form generator renders: `string` (with `enum`, `format: "date" | "month" | "uri"`), `integer`, `number`, `boolean`, and arrays and objects of these. UI hints live in `x-tansu-*` keywords:
+
+| Keyword | Meaning |
+|---|---|
+| `x-tansu-label`, `x-tansu-help` | i18n keys for the field's label and help text (the schema's `title` and `description` are fallbacks for tools). |
+| `x-tansu-order` | Display order. |
+| `x-tansu-widget` | `money`, `percent`, `textarea`, `password`, `select`, `month`. |
+| `x-tansu-secret` | Write-only: the API never returns the value, logs never contain it. |
+| `x-tansu-role` | Minimum role that can see the field (default `admin`). |
+
+Settings live in the core's `_tansu_settings` table, are validated on save, and reach the plugin as `api.config` with a `config.changed` event: no restart. Secret values are stored unencrypted in the database, like the financial data they protect ([accepted risks](architecture/accepted-risks.md#ar-10-plugin-secrets-are-stored-unencrypted)).
+
+## UI contributions
+
+- **Declarative pages and widgets** are JSON files in the package, validated at install and at boot ([declarative spec](ui/declarative-spec.md)).
+- **Custom pages** are ESM modules served from `/plugins/<id>/<version>/`, importing `react`, `react/jsx-runtime` and `@tansuhq/ui` as bare specifiers resolved by the shell's import map ([ADR 0023](adr/0023-custom-page-loading.md)). The module's default export is a React component receiving `{ plugin, params }`. The shell refuses to mount it if `ui.sdk` excludes the running `@tansuhq/ui`.
+- **Navigation:** a plugin with one nav entry gets a direct sidebar item; entries sharing a `group` become a collapsible group, at most two levels deep. Routes are `/p/<id>/<page>`. Users can reorder and hide entries.
+- **Strings** are i18n keys `<id>:<path>`; each plugin ships at least `en` and, for standard plugins, `it` (rule 17).
+
+## Install, upgrade and removal
+
+Admin only, from Settings → Plugins. The mechanics are in [ADR 0022](adr/0022-runtime-plugin-install.md); this is what the admin and the plugin author see.
+
+**Catalog.** The core searches the npm registry (`TANSU_NPM_REGISTRY`, default the public registry) for packages with the keyword `tansu-plugin`, and marks those listed in this repository's `verified.json`, which only humans edit. Unverified plugins carry a warning.
+
+**Install or upgrade.**
+
+1. The admin picks a package and a version. The core resolves it to an exact version and reads its manifest from the registry metadata, without installing.
+2. It checks `engines.tansu`, the manifest schema, `runtimes`, and whether every `requires` can be satisfied. It shows the plugin's kind, the contracts it provides and requires, and the trust statement: the plugin will run with full access to the instance's data.
+3. On confirmation: snapshot of the plugin lockfile, `npm install --ignore-scripts` of the exact version, a scan that rejects native code (`.node` files, `binding.gyp`, `gypfile`), a database backup.
+4. Restart. The new code loads; its pending migrations run.
+
+**Uninstall** removes the package and keeps the plugin's tables and settings, so a reinstall finds its data. Settings lists leftover tables with their size.
+
+**Purge** is separate and explicit: after a backup, it drops the plugin's tables, its migration records and its settings. It needs the plugin to be uninstalled first.
+
+**Upgrades of the standard plugins** come with the image: a new Tansu version ships new standard plugin versions, and their migrations run at the next boot after a backup.
+
+## Safe mode
+
+If the server does not reach `/ready` after a plugin change, the supervisor retries once, then restores the previous lockfile with an offline `npm ci` and boots again. If that boot also fails, it starts in **safe mode**:
+
+- every third-party plugin is disabled; the core and the standard plugins load;
+- a banner shows the admin the plugin named in the pending change and its last log lines;
+- Settings → Plugins offers to uninstall or disable it, then restart normally.
+
+An admin can also force safe mode with `TANSU_SAFE_MODE=1`, for a plugin that breaks the server some time after its install.
+
+## Versioning
+
+| Surface | Declared by | Checked |
+|---|---|---|
+| Core compatibility | `engines.tansu` | at catalog, install and boot |
+| Contracts | the major in each id (`@1`) | at boot, by contract resolution |
+| UI kit for custom pages | `ui.sdk` | before mounting a page |
+| Manifest schema | `tansu.manifest` | at install and boot |
+| Declarative spec | `"spec": 1` in each file | at install and boot |
+
+## Testing a plugin
+
+`@tansuhq/sdk/testing` provides a harness: an in-memory SQLite with the plugin's migrations applied, a fixed clock, a fake instance, fake providers for required contracts, and a request helper for routes. A provider imports the contract's conformance suite from `@tansuhq/contracts/conformance` and runs it against its implementation (rule 20). Fixtures are synthetic.
