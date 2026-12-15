@@ -147,19 +147,37 @@ describe("the shell", () => {
 });
 
 describe("the API surface", () => {
-  it("answers an unknown /api path with JSON 404, never the shell", async () => {
+  it("answers /api with JSON 503 until boot mounts the API, never the shell", async () => {
     const { app } = createServer({ webRoot: webRoot() });
     for (const path of ["/api", "/api/x", "/api/_tansu/nothing"]) {
-      const response = await app.request(path);
-      expect(response.status, path).toBe(404);
-      expect(await response.json(), path).toEqual({ error: "not_found" });
+      const response = await app.request(path, { method: path === "/api/x" ? "POST" : "GET" });
+      expect(response.status, path).toBe(503);
+      expect(await response.json(), path).toEqual({ error: "starting" });
     }
   });
 
+  it("hands /api requests to the mounted API, keeping the server's headers", async () => {
+    const { app, mountApi } = createServer({ webRoot: webRoot() });
+    const seen: string[] = [];
+    mountApi({
+      fetch: (request) => {
+        seen.push(`${request.method} ${new URL(request.url).pathname}`);
+        return Response.json({ ok: true }, { status: 201 });
+      },
+    });
+    const response = await app.request("/api/things", { method: "PUT" });
+    expect(response.status).toBe(201);
+    expect(seen).toEqual(["PUT /api/things"]);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+  });
+
   it("answers an error with JSON and no stack trace", async () => {
-    const { app } = createServer({ webRoot: webRoot() });
-    app.get("/api/boom", () => {
-      throw new Error("secret detail at /srv/tansu/file.ts:12");
+    const { app, mountApi } = createServer({ webRoot: webRoot() });
+    mountApi({
+      fetch: () => {
+        throw new Error("secret detail at /srv/tansu/file.ts:12");
+      },
     });
     const response = await app.request("/api/boom");
     expect(response.status).toBe(500);

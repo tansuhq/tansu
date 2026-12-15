@@ -1,4 +1,38 @@
 export {
+  type ApiEnv,
+  type AuthOptions,
+  createApi,
+  LOGIN_ACCOUNT_LIMIT,
+  LOGIN_ADDRESS_LIMIT,
+  requireRole,
+  writeGuard,
+} from "./auth/http.ts";
+export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./auth/password.ts";
+export { FailureLimiter } from "./auth/rate-limit.ts";
+export { ROLES, type Role, sessions, users } from "./auth/schema.ts";
+export {
+  createSession,
+  newSessionToken,
+  resolveSession,
+  revokeSession,
+  SESSION_ABSOLUTE_MS,
+  SESSION_IDLE_MS,
+  SESSION_TOUCH_MS,
+  sessionCookieName,
+} from "./auth/sessions.ts";
+export {
+  changePassword,
+  countUsers,
+  createUser,
+  findUser,
+  hasRole,
+  PasswordSchema,
+  RoleSchema,
+  type User,
+  UserError,
+  UsernameSchema,
+} from "./auth/users.ts";
+export {
   type Config,
   type ConfigResult,
   configFromEnvironment,
@@ -18,3 +52,5 @@ export {
   runMigrations,
   sha256Hex,
 } from "./migrations.ts";
+/** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
+export const CORE_MIGRATIONS_OWNER = "_tansu";

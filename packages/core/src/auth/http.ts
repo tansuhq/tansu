@@ -1,0 +1,140 @@
+import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { z } from "zod";
+import type { Database } from "../database.ts";
+import type { PasswordHasher } from "./password.ts";
+import { FailureLimiter } from "./rate-limit.ts";
+import type { Role } from "./schema.ts";
+import { createSession, resolveSession, revokeSession, SESSION_ABSOLUTE_MS, sessionCookieName } from "./sessions.ts";
+import { findUser, hasRole, type User } from "./users.ts";
+
+// The core's HTTP surface for accounts (docs/security-model.md,
+// "Authentication and sessions" and "Requests"). Errors answer
+// `{ error: { code, message } }` (docs/plugin-api.md, Routes).
+
+export type ApiEnv = { Variables: { user: User | undefined } };
+
+export const LOGIN_ACCOUNT_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
+export const LOGIN_ADDRESS_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 };
+
+const fail = (c: Context, status: 400 | 401 | 403 | 415 | 429, code: string, message: string) =>
+  c.json({ error: { code, message } }, status);
+
+/**
+ * Writes (every method but GET, HEAD and OPTIONS) must send
+ * `Content-Type: application/json` and, when the browser sends
+ * `Sec-Fetch-Site`, come from the same origin. Together with SameSite=Lax
+ * cookies this rejects cross-site form posts and simple requests.
+ */
+export function writeGuard(): MiddlewareHandler {
+  return async (c, next) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(c.req.method)) return next();
+    const site = c.req.header("Sec-Fetch-Site");
+    if (site !== undefined && site !== "same-origin")
+      return fail(c, 403, "cross_site", "writes must come from the same origin");
+    const type = (c.req.header("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase();
+    if (type !== "application/json")
+      return fail(c, 415, "unsupported_media_type", "writes must send Content-Type: application/json");
+    return next();
+  };
+}
+
+/** 401 without a session, 403 when the user's role is below `needed`. */
+export function requireRole(needed: Role): MiddlewareHandler<ApiEnv> {
+  return async (c, next) => {
+    const user = c.get("user");
+    if (!user) return fail(c, 401, "unauthenticated", "log in first");
+    if (!hasRole(user.role, needed)) return fail(c, 403, "forbidden", `this needs the ${needed} role`);
+    return next();
+  };
+}
+
+const LoginSchema = z.object({ username: z.string().min(1).max(256), password: z.string().min(1).max(4096) });
+
+export type AuthOptions = {
+  db: Database;
+  hasher: PasswordHasher;
+  /** True when TANSU_PUBLIC_URL is https: the cookie gets `Secure` and the `__Host-` prefix. */
+  secure: boolean;
+  /** The client's address as the platform sees it, for the per-address login limit. */
+  clientAddress: (c: Context) => string | undefined;
+  now?: () => Date;
+};
+
+/**
+ * The `/api` app: the write guard and the session lookup on every request,
+ * then `/api/auth/login`, `/api/auth/logout` and `/api/auth/me`. Later
+ * routes (plugins, settings) mount on the app this returns.
+ */
+export function createApi({ db, hasher, secure, clientAddress, now = () => new Date() }: AuthOptions): Hono<ApiEnv> {
+  const cookie = sessionCookieName(secure);
+  const clock = () => now().getTime();
+  // Accounts are keyed by user id: one entry per real user, so the map
+  // stays small and no flood of made-up names can evict a locked account.
+  // Unknown names get a limiter of their own with the same limit, so a
+  // lockout answers alike whether the account exists or not.
+  const byAccount = new FailureLimiter({ ...LOGIN_ACCOUNT_LIMIT, now: clock, maxKeys: Number.POSITIVE_INFINITY });
+  const byUnknownName = new FailureLimiter({ ...LOGIN_ACCOUNT_LIMIT, now: clock });
+  const byAddress = new FailureLimiter({ ...LOGIN_ADDRESS_LIMIT, now: clock });
+  // Verified against when the username is unknown, so both failures cost
+  // the same time and answer the same error.
+  let decoy: Promise<string> | undefined;
+
+  const api = new Hono<ApiEnv>().basePath("/api");
+  api.use(writeGuard());
+  api.use(async (c, next) => {
+    const token = getCookie(c, cookie);
+    c.set("user", token ? ((await resolveSession(db, token, now())) ?? undefined) : undefined);
+    return next();
+  });
+
+  api.post("/auth/login", async (c) => {
+    const body = LoginSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return fail(c, 400, "invalid_request", "send a username and a password");
+    const address = clientAddress(c) ?? "unknown";
+    const user = await findUser(db, body.data.username);
+    // The same folding as the column's COLLATE NOCASE: ASCII only.
+    const [accounts, account] = user
+      ? [byAccount, String(user.id)]
+      : [byUnknownName, body.data.username.trim().replace(/[A-Z]/g, (ch) => ch.toLowerCase())];
+    const wait = Math.max(accounts.retryAfter(account), byAddress.retryAfter(address));
+    if (wait > 0) {
+      c.header("Retry-After", String(Math.ceil(wait / 1000)));
+      return fail(c, 429, "too_many_attempts", "too many failed logins; try again later");
+    }
+
+    // Counted before the slow verify, so parallel attempts cannot all slip
+    // under the limit; a success takes its count back.
+    accounts.fail(account);
+    byAddress.fail(address);
+    decoy ??= hasher.hash("decoy password, never a real one");
+    const ok = user
+      ? await hasher.verify(body.data.password, user.passwordHash)
+      : await hasher.verify(body.data.password, await decoy).then(() => false);
+    if (!user || !ok) return fail(c, 401, "invalid_credentials", "wrong username or password");
+
+    accounts.reset(account);
+    byAddress.forgive(address);
+    const session = await createSession(db, user.id, now());
+    setCookie(c, cookie, session.token, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+      secure,
+      maxAge: Math.floor(SESSION_ABSOLUTE_MS / 1000),
+    });
+    return c.json({ user: { id: user.id, username: user.username, role: user.role } });
+  });
+
+  api.post("/auth/logout", async (c) => {
+    const token = getCookie(c, cookie);
+    if (token) await revokeSession(db, token);
+    deleteCookie(c, cookie, { path: "/", secure, httpOnly: true, sameSite: "Lax" });
+    return c.body(null, 204);
+  });
+
+  api.get("/auth/me", requireRole("viewer"), (c) => c.json({ user: c.get("user") }));
+
+  api.notFound((c) => c.json({ error: { code: "not_found", message: "no such endpoint" } }, 404));
+  return api;
+}

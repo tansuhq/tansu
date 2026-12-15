@@ -45,8 +45,9 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 
 - Passwords hashed with argon2id (`node:crypto`), at or above OWASP's minimum (19 MiB memory, 2 iterations, parallelism 1), behind an adapter so the Workers target can supply its own ([ADR 0011](adr/0011-users-and-auth.md)).
 - Passkeys (WebAuthn) and optional TOTP as a second factor.
-- Login rate-limited per account and per client address; failures answer the same message whether the account exists or not.
-- Session cookies: random 256-bit ids stored hashed, `HttpOnly`, `SameSite=Lax`, `Secure` and the `__Host-` prefix when `TANSU_PUBLIC_URL` is https. Sessions expire after inactivity and are revoked on password change.
+- Passwords for new accounts and password changes are 15 to 1024 characters (NIST SP 800-63B's minimum for a password used alone).
+- Login rate-limited per account and per client address: 5 failures per account and 20 per address within 15 minutes block further attempts until the window ends. An unknown username is limited the same way, and failures answer the same message whether the account exists or not.
+- Session cookies: random 256-bit ids stored hashed, `HttpOnly`, `SameSite=Lax`, `Secure` and the `__Host-` prefix when `TANSU_PUBLIC_URL` is https. Sessions expire after 7 days without a request and 30 days after login whatever the activity, and a password change revokes every session of the account.
 - **Trusted-header mode** is off by default. When on, the header is honoured only from addresses inside `TANSU_TRUSTED_PROXIES`, and stripped from any other request before routing. Settings shows the effective configuration.
 - **API tokens** are random, shown once, stored as a hash, scoped (read-only in v1), revocable, with a last-used time.
 - A lost admin password is reset with a CLI command inside the container: possession of the host is the recovery factor.

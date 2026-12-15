@@ -11,6 +11,7 @@ const config = loadConfigOrExit();
 boot({
   dataDir: config.dataDir,
   webRoot,
+  publicUrl: config.publicUrl,
   listen: (app) => {
     serve({ fetch: app.fetch, port: config.port }, ({ port }) => console.error(`server: listening on port ${port}`));
   },

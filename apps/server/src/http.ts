@@ -71,7 +71,10 @@ function contentSecurityPolicy(html: string): string {
   ].join("; ");
 }
 
-export type Server = { app: Hono; markReady: () => void };
+/** What serves `/api/*` once the database is open: the core's API app. */
+export type ApiHandler = { fetch: (request: Request, env?: unknown) => Response | Promise<Response> };
+
+export type Server = { app: Hono; markReady: () => void; mountApi: (api: ApiHandler) => void };
 
 /** Builds the app over a built shell in `webRoot` (the `apps/web` build). */
 export function createServer({ webRoot }: { webRoot: string }): Server {
@@ -81,6 +84,7 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
   const index = readFileSync(indexPath, "utf8");
   const csp = contentSecurityPolicy(index);
   let ready = false;
+  let api: ApiHandler | null = null;
 
   const app = new Hono();
 
@@ -118,6 +122,11 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
     return c.html(c.req.method === "HEAD" ? "" : index);
   });
 
+  // Hono cannot add routes once it has served a request, and the API needs
+  // the database, which opens after /health answers: the route is here from
+  // the start and hands over to the API app once boot mounts it.
+  app.all("/api/*", (c) => (api ? api.fetch(c.req.raw, c.env) : c.json({ error: "starting" }, 503)));
+
   app.notFound((c) => c.json({ error: "not_found" }, 404));
   app.onError((_error, c) => c.json({ error: "internal_error" }, 500));
 
@@ -125,6 +134,9 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
     app,
     markReady: () => {
       ready = true;
+    },
+    mountApi: (handler) => {
+      api = handler;
     },
   };
 }
