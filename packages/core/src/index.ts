@@ -54,3 +54,21 @@ export {
 } from "./migrations.ts";
 /** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
 export const CORE_MIGRATIONS_OWNER = "_tansu";
+export type { DiscoveredPlugin } from "./plugins/discovered.ts";
+export {
+  createHostApi,
+  type HostApiHandle,
+  instanceClock,
+  pluginLogger,
+  RegistrationClosedError,
+  type Registrations,
+} from "./plugins/host-api.ts";
+export {
+  type LoadedPlugin,
+  type LoadOptions,
+  loadPlugins,
+  type PluginHost,
+  PluginLoadError,
+  SETUP_TIMEOUT_MS,
+} from "./plugins/loader.ts";
+export { plugins } from "./plugins/schema.ts";

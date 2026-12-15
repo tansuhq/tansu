@@ -1,29 +1,54 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { getConnInfo } from "@hono/node-server/conninfo";
-import { argon2idHasher, openDatabase, readMigrations } from "@tansuhq/adapter-node";
+import { argon2idHasher, discoverPlugins, openDatabase, readMigrations } from "@tansuhq/adapter-node";
 import {
   CORE_MIGRATIONS_OWNER,
   createApi,
   type DatabaseAdapter,
+  type LoadedPlugin,
+  loadPlugins,
   type PasswordHasher,
   runMigrations,
 } from "@tansuhq/core";
+import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { createServer } from "./http.ts";
 
-export type Booted = { app: Hono; database: DatabaseAdapter; close: () => Promise<void> };
+export type Booted = {
+  app: Hono;
+  database: DatabaseAdapter;
+  plugins: LoadedPlugin[];
+  close: () => Promise<void>;
+};
+
+const corePackage = () => createRequire(import.meta.url).resolve("@tansuhq/core/package.json");
 
 /** The core's own migrations, shipped beside its package.json. */
-export const coreMigrationsDir = () =>
-  join(dirname(createRequire(import.meta.url).resolve("@tansuhq/core/package.json")), "migrations");
+export const coreMigrationsDir = () => join(dirname(corePackage()), "migrations");
+
+/** The version plugins' `engines.tansu` is checked against. */
+export const coreVersion = (): string => JSON.parse(readFileSync(corePackage(), "utf8")).version;
 
 /**
- * Boot steps 2 and 4 of docs/architecture/overview.md (plugins join in
- * M1-13): the app answers /health from the moment `listen` gets it, opens
- * the system of record under `dataDir`, applies the core's migrations,
- * mounts the API, and only then answers /ready with 200.
+ * The instance settings plugins see as `api.instance` until the setup
+ * wizard (M1-11) stores the admin's choice.
+ */
+export const PROVISIONAL_INSTANCE: Instance = Object.freeze({
+  baseCurrency: "EUR",
+  currencyExponent: 2,
+  numberLocale: "en-US",
+  timeZone: "UTC",
+});
+
+/**
+ * Boot steps 2 to 7 of docs/architecture/overview.md (contract resolution
+ * joins in M1-14): the app answers /health from the moment `listen` gets
+ * it, opens the system of record under `dataDir`, applies the core's
+ * migrations, loads the standard plugins from `standardPluginsDir` and the
+ * installed ones from `<dataDir>/plugins`, mounts the API with their
+ * routes, and only then answers /ready with 200.
  */
 export async function boot({
   dataDir,
@@ -31,6 +56,10 @@ export async function boot({
   publicUrl,
   listen = () => {},
   hasher = argon2idHasher(),
+  standardPluginsDir,
+  instance = PROVISIONAL_INSTANCE,
+  log,
+  setupTimeoutMs,
 }: {
   dataDir: string;
   webRoot: string;
@@ -38,21 +67,34 @@ export async function boot({
   publicUrl?: string | null | undefined;
   listen?: (app: Hono) => void;
   hasher?: PasswordHasher;
+  /** The plugins bundled with this build; a failure in one fails the boot. */
+  standardPluginsDir?: string | undefined;
+  instance?: Instance;
+  log?: (line: string) => void;
+  setupTimeoutMs?: number;
 }): Promise<Booted> {
   const { app, markReady, mountApi } = createServer({ webRoot });
   listen(app);
   mkdirSync(dataDir, { recursive: true });
   const database = openDatabase(join(dataDir, "tansu.sqlite"));
+  const backupDir = join(dataDir, "backups");
+  let host: Awaited<ReturnType<typeof loadPlugins>> | undefined;
+  let api: ReturnType<typeof createApi>;
   try {
     await runMigrations(database, [{ owner: CORE_MIGRATIONS_OWNER, migrations: readMigrations(coreMigrationsDir()) }], {
-      backupDir: join(dataDir, "backups"),
+      backupDir,
     });
-  } catch (error) {
-    await database.close();
-    throw error;
-  }
-  mountApi(
-    createApi({
+    host = await loadPlugins({
+      adapter: database,
+      discovered: discoverPlugins({ standardDir: standardPluginsDir, installedDir: join(dataDir, "plugins") }),
+      coreVersion: coreVersion(),
+      runtime: "node",
+      instance,
+      backupDir,
+      ...(log ? { log } : {}),
+      ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
+    });
+    api = createApi({
       db: database.db,
       hasher,
       secure: publicUrl?.startsWith("https:") ?? false,
@@ -64,8 +106,23 @@ export async function boot({
           return undefined;
         }
       },
-    }),
-  );
+    });
+    host.mountRoutes(api);
+  } catch (error) {
+    host?.stop();
+    await database.close();
+    throw error;
+  }
+  const loaded = host;
+  mountApi(api);
   markReady();
-  return { app, database, close: () => database.close() };
+  return {
+    app,
+    database,
+    plugins: loaded.plugins,
+    close: async () => {
+      loaded.stop();
+      await database.close();
+    },
+  };
 }

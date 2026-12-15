@@ -1,0 +1,254 @@
+import { type Instance, type PluginManifest, PluginManifestSchema, type RouteEnv, type Runtime } from "@tansuhq/sdk";
+import { type Context, Hono, type MiddlewareHandler } from "hono";
+import semver from "semver";
+import type { ApiEnv } from "../auth/http.ts";
+import { hasRole } from "../auth/users.ts";
+import type { DatabaseAdapter } from "../database.ts";
+import { MigrationError, runMigrations } from "../migrations.ts";
+import type { DiscoveredPlugin } from "./discovered.ts";
+import { createHostApi, type Registrations } from "./host-api.ts";
+import { plugins as pluginsTable } from "./schema.ts";
+
+// Boot steps 3 to 5 of docs/architecture/overview.md for every discovered
+// plugin: validate, migrate, set up. A third-party failure disables that
+// plugin with a reason; a standard plugin failure fails the boot.
+
+export const SETUP_TIMEOUT_MS = 10_000;
+
+export class PluginLoadError extends Error {
+  constructor(
+    readonly packageName: string,
+    reason: string,
+    options?: { cause?: unknown },
+  ) {
+    super(`plugins: standard plugin ${packageName} failed: ${reason}`, options);
+    this.name = "PluginLoadError";
+  }
+}
+
+export type LoadedPlugin = {
+  packageName: string;
+  pluginId: string | null;
+  version: string | null;
+  source: "standard" | "installed";
+  state: "ready" | "disabled";
+  reason: string | null;
+  manifest: PluginManifest | null;
+  registrations: Registrations | null;
+};
+
+export type PluginHost = {
+  plugins: LoadedPlugin[];
+  /** Mounts each ready plugin's routes at `/p/<id>/` on the `/api` app, behind the default role rules. */
+  mountRoutes(api: Hono<ApiEnv>): void;
+  /** Aborts `api.signal` for every plugin. */
+  stop(): void;
+};
+
+export type LoadOptions = {
+  adapter: DatabaseAdapter;
+  discovered: readonly DiscoveredPlugin[];
+  coreVersion: string;
+  runtime: Runtime;
+  instance: Instance;
+  backupDir: string;
+  now?: () => Date;
+  log?: (line: string) => void;
+  setupTimeoutMs?: number;
+};
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+type Candidate = LoadedPlugin & { discovered: DiscoveredPlugin };
+
+export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
+  const { adapter, coreVersion, runtime } = options;
+  const now = options.now ?? (() => new Date());
+  const log = options.log ?? ((line: string) => console.error(line));
+  const controller = new AbortController();
+
+  const candidates: Candidate[] = options.discovered.map((discovered, index) => {
+    const pkg = discovered.packageJson;
+    return {
+      discovered,
+      // An unnamed package still needs a key of its own in _tansu_plugins.
+      packageName: typeof pkg.name === "string" ? pkg.name : `(unnamed #${index}) ${discovered.location}`,
+      pluginId: null,
+      version: typeof pkg.version === "string" ? pkg.version : null,
+      source: discovered.source,
+      state: "ready",
+      reason: null,
+      manifest: null,
+      registrations: null,
+    };
+  });
+
+  const disable = (candidate: Candidate, reason: string, cause?: unknown) => {
+    if (candidate.source === "standard") throw new PluginLoadError(candidate.packageName, reason, { cause });
+    candidate.state = "disabled";
+    candidate.reason = reason;
+    log(JSON.stringify({ level: "warn", message: "plugin disabled", package: candidate.packageName, reason }));
+  };
+  const live = () => candidates.filter((c) => c.state === "ready");
+
+  // Step 3: validate, without running plugin code.
+  for (const candidate of candidates) {
+    const pkg = candidate.discovered.packageJson;
+    if (candidate.discovered.packageError !== null) {
+      disable(candidate, `package.json: ${candidate.discovered.packageError}`);
+      continue;
+    }
+    const parsed = PluginManifestSchema.safeParse(pkg.tansu);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      disable(
+        candidate,
+        `invalid manifest: ${first ? `${["tansu", ...first.path].join(".")}: ${first.message}` : "no manifest"}`,
+      );
+      continue;
+    }
+    candidate.manifest = parsed.data;
+    candidate.pluginId = parsed.data.id;
+    const range = (pkg.engines as Record<string, unknown> | undefined)?.tansu;
+    if (typeof range !== "string" || semver.validRange(range) === null) {
+      disable(candidate, "engines.tansu is missing or not a semver range");
+      continue;
+    }
+    if (!semver.satisfies(coreVersion, range, { includePrerelease: true })) {
+      disable(candidate, `engines.tansu ${range} excludes this core (${coreVersion})`);
+      continue;
+    }
+    if (parsed.data.kind !== "theme" && !parsed.data.runtimes?.includes(runtime)) {
+      disable(candidate, `runtimes does not include ${runtime}`);
+    }
+  }
+  // Standard plugins win an id; installed duplicates of each other all lose.
+  const byId = new Map<string, Candidate[]>();
+  for (const candidate of live()) {
+    const id = candidate.pluginId as string;
+    byId.set(id, [...(byId.get(id) ?? []), candidate]);
+  }
+  for (const [id, group] of byId) {
+    if (group.length < 2) continue;
+    const standard = group.filter((c) => c.source === "standard");
+    if (standard.length > 1) throw new PluginLoadError(standard[1]?.packageName ?? id, `duplicate plugin id ${id}`);
+    for (const candidate of group) if (candidate.source !== "standard") disable(candidate, `duplicate plugin id ${id}`);
+  }
+
+  // Step 4: migrations, after one backup. A failing third-party set is
+  // dropped and the rest retried; what applied before it stays applied.
+  const sets = new Map<
+    string,
+    { owner: string; candidate: Candidate; migrations: ReturnType<DiscoveredPlugin["readMigrations"]> }
+  >();
+  for (const candidate of live()) {
+    const dir = candidate.manifest?.migrations;
+    if (!dir) continue;
+    try {
+      const owner = candidate.pluginId as string;
+      sets.set(owner, { owner, candidate, migrations: candidate.discovered.readMigrations(dir) });
+    } catch (error) {
+      disable(candidate, `migrations: ${message(error)}`, error);
+    }
+  }
+  for (;;) {
+    const pending = [...sets.values()].filter((set) => set.candidate.state === "ready");
+    try {
+      await runMigrations(adapter, pending, { backupDir: options.backupDir });
+      break;
+    } catch (error) {
+      const set = error instanceof MigrationError ? sets.get(error.owner) : undefined;
+      if (!set) throw error;
+      disable(set.candidate, message(error), error);
+      sets.delete(set.owner);
+    }
+  }
+
+  // Step 5: import and set up, one plugin at a time.
+  const timeout = options.setupTimeoutMs ?? SETUP_TIMEOUT_MS;
+  const routeApps = new Map<Candidate, Hono<RouteEnv>>();
+  for (const candidate of live()) {
+    const manifest = candidate.manifest as PluginManifest;
+    if (manifest.kind === "theme") continue;
+    const handle = createHostApi({
+      plugin: { id: manifest.id, version: candidate.version ?? "0.0.0" },
+      db: adapter.db,
+      config: {},
+      instance: options.instance,
+      now,
+      log,
+      signal: controller.signal,
+    });
+    try {
+      const entry = await candidate.discovered.importEntry();
+      const definition = entry.default as { setup?: unknown } | undefined;
+      if (typeof definition?.setup !== "function")
+        throw new Error("the entry's default export is not definePlugin({ setup })");
+      const setup = definition.setup as (api: unknown) => unknown;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          Promise.resolve().then(() => setup.call(definition, handle.api)),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`setup did not finish within ${timeout / 1000} s`)), timeout);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+      handle.close();
+      // Built now, so a mount callback that throws disables its plugin
+      // like any other setup failure.
+      if (handle.registrations.routes.length) {
+        const sub = new Hono<RouteEnv>();
+        sub.use(defaultRoles);
+        for (const mount of handle.registrations.routes) mount(sub);
+        routeApps.set(candidate, sub);
+      }
+      candidate.registrations = handle.registrations;
+    } catch (error) {
+      disable(candidate, `setup: ${message(error)}`, error);
+    } finally {
+      handle.close();
+    }
+  }
+
+  await record(adapter, candidates, now());
+  const loaded: LoadedPlugin[] = candidates.map(({ discovered: _, ...rest }) => rest);
+  return {
+    plugins: loaded,
+    mountRoutes: (api) => {
+      for (const [candidate, sub] of routeApps)
+        if (candidate.state === "ready") api.route(`/p/${candidate.pluginId}`, sub as unknown as Hono<ApiEnv>);
+    },
+    stop: () => controller.abort(),
+  };
+}
+
+/** GET and HEAD need viewer; every other method needs editor (docs/plugin-api.md, Routes). */
+const defaultRoles: MiddlewareHandler<RouteEnv> = async (c: Context<RouteEnv>, next) => {
+  const user = c.get("user") as RouteEnv["Variables"]["user"] | undefined;
+  if (!user) return c.json({ error: { code: "unauthenticated", message: "log in first" } }, 401);
+  const needed = ["GET", "HEAD"].includes(c.req.method) ? "viewer" : "editor";
+  if (!hasRole(user.role, needed))
+    return c.json({ error: { code: "forbidden", message: `this needs the ${needed} role` } }, 403);
+  return next();
+};
+
+async function record(adapter: DatabaseAdapter, candidates: Candidate[], at: Date) {
+  const updatedAt = at.toISOString();
+  for (const c of candidates) {
+    const row = {
+      pluginId: c.pluginId,
+      version: c.version,
+      source: c.source,
+      state: c.state,
+      reason: c.reason,
+      updatedAt,
+    };
+    await adapter.db
+      .insert(pluginsTable)
+      .values({ packageName: c.packageName, ...row })
+      .onConflictDoUpdate({ target: pluginsTable.packageName, set: row });
+  }
+}
