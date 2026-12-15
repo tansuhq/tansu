@@ -2,6 +2,21 @@
 
 How to run a Tansu instance. Everything mutable lives under one volume, `/data` ([ADR 0016](adr/0016-hostability.md)).
 
+## Running the container
+
+The image is built from [`apps/server/Dockerfile`](../apps/server/Dockerfile) with the repository root as context; no registry publishes it yet. From a clone:
+
+```sh
+docker compose up --build
+```
+
+serves Tansu on <http://localhost:7070> and keeps everything mutable in the named volume `tansu-data` ([`compose.yaml`](../compose.yaml)). The image:
+
+- runs on the official `node:26-alpine` image, pinned to an exact patch version and digest, with npm kept for plugin installs ([ADR 0022](adr/0022-runtime-plugin-install.md));
+- runs as the image's `node` user (uid 1000); a bind mount for `/data` must be writable by that uid;
+- starts the supervisor, which starts the server and restarts it when it exits;
+- declares a `HEALTHCHECK` on `/health` and exposes port 7070.
+
 ## Configuration
 
 Tansu reads its configuration from `TANSU_*` environment variables once, at boot. A value that fails validation stops the process with a message that names the variable; the message never repeats the value, because some values are secrets. A `TANSU_*` name that Tansu does not know produces a warning and is otherwise ignored, so a typo shows up in the logs instead of silently doing nothing.

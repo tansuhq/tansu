@@ -1,8 +1,8 @@
 version: 2
 
 # Weekly, after a 7-day cooldown, minor and patch grouped. Majors arrive as
-# their own PRs and a human merges them (docs/process.md). Docker joins with
-# the first Dockerfile (M1-09).
+# their own PRs and a human merges them (docs/process.md). The base image
+# gets patch updates only; minors and majors are a human's call (ADR 0016).
 
 updates:
   - package-ecosystem: github-actions
@@ -30,3 +30,16 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: "/apps/server"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major, version-update:semver-minor]

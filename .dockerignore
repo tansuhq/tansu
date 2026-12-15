@@ -1,0 +1,13 @@
+# The build context: sources and the lockfile, nothing built or local.
+.git
+**/node_modules
+**/dist
+**/dist-types
+**/coverage
+**/*.tsbuildinfo
+.claude
+.github
+docs
+compose.yaml
+**/Dockerfile
+.dockerignore
