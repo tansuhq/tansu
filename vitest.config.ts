@@ -4,6 +4,10 @@ import { defineConfig } from "vitest/config";
 // least 80% line coverage on its own, so one well-tested file cannot hide
 // an untested one.
 export default defineConfig({
+  // Workspace packages export their TypeScript sources under this condition,
+  // so tests run without a build; Node and tsc use the built dist/.
+  resolve: { conditions: ["@tansuhq/source"] },
+  ssr: { resolve: { conditions: ["@tansuhq/source"] } },
   test: {
     include: ["{apps,packages,plugins,themes}/*/test/**/*.test.{ts,tsx}"],
     coverage: {

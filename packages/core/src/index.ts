@@ -1,2 +1,10 @@
-// Placeholder until the package gets its first real module.
-export const packageName = "@tansuhq/core";
+export {
+  type Config,
+  type ConfigResult,
+  configFromEnvironment,
+  type Environment,
+  LOG_LEVELS,
+  type LogLevel,
+  parseConfig,
+  resolveFileVariables,
+} from "./config.ts";

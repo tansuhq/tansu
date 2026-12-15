@@ -6,5 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/core": "0.0.0"
   }
 }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { packageName } from "../src/index.ts";
+import * as core from "../src/index.ts";
 
 describe("@tansuhq/core", () => {
-  it("exports its package name", () => {
-    expect(packageName).toBe("@tansuhq/core");
+  it("exports the configuration API", () => {
+    for (const name of ["configFromEnvironment", "parseConfig", "resolveFileVariables", "LOG_LEVELS"]) {
+      expect(core, name).toHaveProperty(name);
+    }
   });
 });

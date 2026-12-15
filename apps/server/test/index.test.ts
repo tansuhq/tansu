@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { packageName } from "../src/index.ts";
+import * as server from "../src/index.ts";
 
 describe("server", () => {
-  it("exports its package name", () => {
-    expect(packageName).toBe("server");
+  it("exports the boot steps written so far", () => {
+    expect(server).toHaveProperty("loadConfigOrExit");
   });
 });

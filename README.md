@@ -28,6 +28,7 @@ Not yet. The first runnable build is the walking skeleton of [Phase 1](docs/road
 - [Architecture decisions](docs/adr/README.md)
 - [Plugin API](docs/plugin-api.md) and [contracts](docs/contracts/v1.md)
 - [Security model](docs/security-model.md)
+- [Operations](docs/operations.md): configuration and environment variables
 - [Roadmap](docs/roadmap.md)
 
 ## Contributing

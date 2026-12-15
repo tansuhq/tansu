@@ -1,0 +1,136 @@
+import { z } from "zod";
+
+// Configuration from TANSU_* environment variables (ADR 0016). Portable: the
+// server reads process.env and the files behind *_FILE variables and hands
+// the plain record in. Errors and warnings name variables, never values,
+// because some values are secrets. docs/operations.md lists every variable.
+
+export const LOG_LEVELS = ["debug", "info", "warn", "error"] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+export type Config = {
+  port: number;
+  dataDir: string;
+  /** Origin plus optional path, without a trailing slash; null when unset. */
+  publicUrl: string | null;
+  logLevel: LogLevel;
+};
+
+export type Environment = Record<string, string | undefined>;
+export type ConfigResult =
+  { ok: true; config: Config; warnings: string[] } | { ok: false; errors: string[]; warnings: string[] };
+
+const port = z
+  .string()
+  .regex(/^\d{1,5}$/)
+  .transform(Number)
+  .refine((value) => value >= 1 && value <= 65535);
+
+const absolutePath = z.string().refine((value) => value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value));
+
+const publicUrl = z.string().transform((value, ctx) => {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    ctx.addIssue({ code: "custom" });
+    return z.NEVER;
+  }
+  const plain = (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
+  // URL drops an empty "?" or "#", so look at the input for those.
+  if (!plain || url.search || url.hash || /[?#]/.test(value)) {
+    ctx.addIssue({ code: "custom" });
+    return z.NEVER;
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+});
+
+// Each variable: its schema, the message when the value is invalid, and the
+// default when it is unset or empty.
+const VARIABLES = {
+  TANSU_PORT: { schema: port, message: "must be a whole number from 1 to 65535", fallback: 7070 },
+  TANSU_DATA_DIR: { schema: absolutePath, message: "must be an absolute path", fallback: "/data" },
+  TANSU_PUBLIC_URL: {
+    schema: publicUrl,
+    message: "must be an http or https URL without credentials, query or fragment",
+    fallback: null,
+  },
+  TANSU_LOG_LEVEL: {
+    schema: z.enum(LOG_LEVELS),
+    message: `must be one of ${LOG_LEVELS.join(", ")}`,
+    fallback: "info",
+  },
+} as const;
+
+type Name = keyof typeof VARIABLES;
+const NAMES = Object.keys(VARIABLES) as Name[];
+const isKnown = (name: string): name is Name => name in VARIABLES;
+
+/**
+ * Replaces each `TANSU_X_FILE` of a known variable with `TANSU_X`, read
+ * through `readFile` with one trailing newline trimmed. Setting both forms
+ * is an error. `_FILE` forms of unknown names are left for the warning.
+ */
+export function resolveFileVariables(
+  env: Environment,
+  readFile: (path: string) => string,
+): { env: Environment; errors: string[] } {
+  const out: Environment = { ...env };
+  const errors: string[] = [];
+  for (const name of NAMES) {
+    const fileName = `${name}_FILE`;
+    const path = env[fileName];
+    if (path === undefined || path === "") continue;
+    delete out[fileName];
+    if (env[name] !== undefined && env[name] !== "") {
+      errors.push(`${name} and ${fileName} are both set: set only one`);
+      continue;
+    }
+    try {
+      out[name] = readFile(path).replace(/\r?\n$/, "");
+    } catch {
+      errors.push(`${fileName}: the file cannot be read`);
+    }
+  }
+  return { env: out, errors };
+}
+
+/** Validates the known variables and warns about unknown `TANSU_*` names. */
+export function parseConfig(env: Environment): ConfigResult {
+  const warnings = Object.keys(env)
+    .filter((name) => name.startsWith("TANSU_") && !isKnown(name))
+    .sort()
+    .map((name) => `${name} is not a known variable and is ignored`);
+  const errors: string[] = [];
+  const values: Record<string, unknown> = {};
+  for (const name of NAMES) {
+    const { schema, message, fallback } = VARIABLES[name];
+    const raw = env[name];
+    if (raw === undefined || raw === "") {
+      values[name] = fallback;
+      continue;
+    }
+    const parsed = schema.safeParse(raw);
+    if (parsed.success) values[name] = parsed.data;
+    else errors.push(`${name}: ${message}`);
+  }
+  if (errors.length) return { ok: false, errors, warnings };
+  return {
+    ok: true,
+    config: {
+      port: values.TANSU_PORT as number,
+      dataDir: values.TANSU_DATA_DIR as string,
+      publicUrl: values.TANSU_PUBLIC_URL as string | null,
+      logLevel: values.TANSU_LOG_LEVEL as LogLevel,
+    },
+    warnings,
+  };
+}
+
+/** `resolveFileVariables`, then `parseConfig`, with both sets of errors. */
+export function configFromEnvironment(env: Environment, readFile: (path: string) => string): ConfigResult {
+  const files = resolveFileVariables(env, readFile);
+  const result = parseConfig(files.env);
+  if (!files.errors.length) return result;
+  return { ok: false, errors: [...files.errors, ...(result.ok ? [] : result.errors)], warnings: result.warnings };
+}
