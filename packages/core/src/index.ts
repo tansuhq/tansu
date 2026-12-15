@@ -8,3 +8,4 @@ export {
   parseConfig,
   resolveFileVariables,
 } from "./config.ts";
+export type { Database, DatabaseAdapter } from "./database.ts";

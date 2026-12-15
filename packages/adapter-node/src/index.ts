@@ -1,2 +1,1 @@
-// Placeholder until the package gets its first real module.
-export const packageName = "@tansuhq/adapter-node";
+export { BUSY_TIMEOUT_MS, openDatabase } from "./sqlite.ts";

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { packageName } from "../src/index.ts";
+import * as adapter from "../src/index.ts";
 
 describe("@tansuhq/adapter-node", () => {
-  it("exports its package name", () => {
-    expect(packageName).toBe("@tansuhq/adapter-node");
+  it("exports the SQLite adapter", () => {
+    expect(adapter).toHaveProperty("openDatabase");
+    expect(adapter.BUSY_TIMEOUT_MS).toBe(5000);
   });
 });
