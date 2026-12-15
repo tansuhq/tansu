@@ -8,7 +8,11 @@ const ghBin = fakeGhPath();
 const withGh = (extra) => ({ PATH: `${ghBin}:${process.env.PATH}`, ...extra });
 
 test("pre-tool-use exits 2 with a reason when a guard blocks", () => {
-  const result = runHook("pre-tool-use.mjs", { tool_name: "Bash", tool_input: { command: "git push origin main" }, cwd: onBranch });
+  const result = runHook("pre-tool-use.mjs", {
+    tool_name: "Bash",
+    tool_input: { command: "git push origin main" },
+    cwd: onBranch,
+  });
   assert.equal(result.code, 2);
   assert.match(result.stderr, /targets main/);
 });

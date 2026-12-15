@@ -22,7 +22,8 @@ export function titleProblems(title) {
   }
   if (!description.trim() || description !== description.trim()) problems.push("description is empty or padded");
   if (/[.!?]$/.test(description)) problems.push("description ends with punctuation");
-  if (/^[A-Z][a-z]/.test(description)) problems.push("description starts with a capitalised word; use the imperative in lower case");
+  if (/^[A-Z][a-z]/.test(description))
+    problems.push("description starts with a capitalised word; use the imperative in lower case");
   if (value.length > MAX_LENGTH) problems.push(`title is ${value.length} characters; the limit is ${MAX_LENGTH}`);
   return problems;
 }

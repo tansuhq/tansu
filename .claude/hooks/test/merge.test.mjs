@@ -20,7 +20,10 @@ test("gh pr merge is blocked", () => {
 test("enabling auto-merge is allowed", () => {
   assert.deepEqual(bash("gh pr merge 12 --auto --squash"), []);
   assert.deepEqual(bash("gh api -X PUT repos/acme/widgets/pulls/12/ccr/auto_merge -f merge_method=squash"), []);
-  assert.deepEqual(bash("gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'"), []);
+  assert.deepEqual(
+    bash("gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'"),
+    [],
+  );
 });
 
 test("the REST merge endpoint is blocked through any client", () => {
@@ -31,15 +34,25 @@ test("the REST merge endpoint is blocked through any client", () => {
 });
 
 test("the GraphQL merge mutation is blocked", () => {
-  assert.notEqual(bash(`gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'`).length, 0);
+  assert.notEqual(
+    bash(`gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'`)
+      .length,
+    0,
+  );
 });
 
 test("a clean Dependabot PR merged with its head SHA pinned is allowed", () => {
   const ok = ghReturning(dependabotPr());
-  assert.deepEqual(bash("gh api -X PUT repos/acme/widgets/pulls/12/merge -f sha=abc123 -f merge_method=squash", ok), []);
+  assert.deepEqual(
+    bash("gh api -X PUT repos/acme/widgets/pulls/12/merge -f sha=abc123 -f merge_method=squash", ok),
+    [],
+  );
   assert.deepEqual(bash("gh api -X PUT 'repos/{owner}/{repo}/pulls/12/merge' -f sha=abc123", ok), []);
   assert.deepEqual(bash("gh pr merge 12 --squash --match-head-commit abc123", ok), []);
-  assert.deepEqual(mcp("mcp__github__merge_pull_request", { owner: "acme", repo: "widgets", pullNumber: 12, sha: "abc123" }, ok), []);
+  assert.deepEqual(
+    mcp("mcp__github__merge_pull_request", { owner: "acme", repo: "widgets", pullNumber: 12, sha: "abc123" }, ok),
+    [],
+  );
 });
 
 test("the Dependabot exception fails on every unmet condition", () => {
@@ -52,7 +65,10 @@ test("the Dependabot exception fails on every unmet condition", () => {
     [{ title: "build(deps): bump left-pad from 1.3.0 to 2.0.0" }, /major bump/],
   ];
   for (const [override, pattern] of cases) {
-    const reasons = bash("gh api -X PUT repos/acme/widgets/pulls/12/merge -f sha=abc123", ghReturning(dependabotPr(override)));
+    const reasons = bash(
+      "gh api -X PUT repos/acme/widgets/pulls/12/merge -f sha=abc123",
+      ghReturning(dependabotPr(override)),
+    );
     assert.match(reasons.join(), pattern);
   }
 });
@@ -62,7 +78,10 @@ test("without a pinned SHA even Dependabot is blocked", () => {
 });
 
 test("an API error blocks the merge", () => {
-  assert.match(bash("gh api -X PUT repos/acme/widgets/pulls/12/merge -f sha=abc123", ghFailing).join(), /failing closed/);
+  assert.match(
+    bash("gh api -X PUT repos/acme/widgets/pulls/12/merge -f sha=abc123", ghFailing).join(),
+    /failing closed/,
+  );
 });
 
 test("MCP merge tools are blocked, auto-merge tools are not", () => {

@@ -13,7 +13,13 @@ const git = (cwd, args, who = ["Ada", "ada@example.invalid"]) =>
   execFileSync("git", args, {
     cwd,
     encoding: "utf8",
-    env: { ...env, GIT_AUTHOR_NAME: who[0], GIT_AUTHOR_EMAIL: who[1], GIT_COMMITTER_NAME: who[0], GIT_COMMITTER_EMAIL: who[1] },
+    env: {
+      ...env,
+      GIT_AUTHOR_NAME: who[0],
+      GIT_AUTHOR_EMAIL: who[1],
+      GIT_COMMITTER_NAME: who[0],
+      GIT_COMMITTER_EMAIL: who[1],
+    },
   }).trim();
 
 function commit(cwd, file, message, who) {

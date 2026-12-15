@@ -39,7 +39,9 @@ function pushReason(args, branch) {
   }
   const refspecs = positional.slice(1);
   if (refspecs.length === 0) {
-    return branch() === PROTECTED_BRANCH ? `git push with no refspec pushes the current branch, ${PROTECTED_BRANCH}` : null;
+    return branch() === PROTECTED_BRANCH
+      ? `git push with no refspec pushes the current branch, ${PROTECTED_BRANCH}`
+      : null;
   }
   for (const spec of refspecs) {
     const plain = spec.replace(/^\+/, "");

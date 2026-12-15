@@ -76,7 +76,15 @@ export function basename(word) {
 }
 
 // Git options that come before the subcommand and take a separate value.
-const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
+const GIT_OPTIONS_WITH_VALUE = new Set([
+  "-C",
+  "-c",
+  "--git-dir",
+  "--work-tree",
+  "--namespace",
+  "--exec-path",
+  "--config-env",
+]);
 
 // Finds every git invocation in a simple command: { dir, sub, args }.
 // `dir` is the -C argument when one was given.
