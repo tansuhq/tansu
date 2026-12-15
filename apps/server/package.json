@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc -b",
-    "start": "node dist/src/main.js"
+    "start": "node dist/src/supervise.js",
+    "start:server": "node dist/src/main.js"
   },
   "dependencies": {
     "@hono/node-server": "2.1.13",

@@ -1,0 +1,19 @@
+import { fileURLToPath } from "node:url";
+import { loadConfigOrExit } from "./config.ts";
+import { superviseServer } from "./supervisor.ts";
+
+// The container's entry point: the supervisor, with the server as its child.
+// Wiring only, exercised by the tests of what it calls.
+const config = loadConfigOrExit();
+const supervisor = superviseServer({
+  command: process.execPath,
+  args: [fileURLToPath(new URL("./main.js", import.meta.url))],
+  readyUrl: `http://127.0.0.1:${config.port}/ready`,
+  log: (line) => console.error(line),
+});
+
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    void supervisor.stop(signal).then(() => process.exit(0));
+  });
+}

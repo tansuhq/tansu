@@ -14,7 +14,7 @@ export default defineConfig({
       provider: "v8",
       include: ["{apps,packages,plugins,themes}/*/src/**/*.{ts,tsx}"],
       // Entry points that only wire the app to the DOM hold no logic.
-      exclude: ["apps/web/src/main.tsx", "apps/server/src/main.ts", "**/*.d.ts"],
+      exclude: ["apps/web/src/main.tsx", "apps/server/src/main.ts", "apps/server/src/supervise.ts", "**/*.d.ts"],
       reporter: ["text", "json-summary"],
       thresholds: {
         lines: 80,
