@@ -2,7 +2,7 @@
 
 From foundations to v1.0.0. Each row below is one future issue: one contract or behaviour, verifiable on its own, sized for one PR of under about 400 changed lines of production code ([process](process.md#backlog)). Titles are written as the PR title will be. `human` marks a slice in an area that needs a human merge.
 
-Issues are created from this page after gate 1, when the maintainer approves it; each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
+M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; the issues for later milestones are created after gate 1, when the maintainer approves this page. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
 
 ## Gates
 
