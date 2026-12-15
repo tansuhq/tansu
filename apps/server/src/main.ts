@@ -6,12 +6,15 @@ import { loadConfigOrExit } from "./config.ts";
 // The server process: wiring only, exercised by the tests of what it calls.
 // From apps/server/dist/src/main.js, the shell's build is apps/web/dist.
 const webRoot = fileURLToPath(new URL("../../../web/dist", import.meta.url));
+// The standard plugins sit at the repository root, as in the image.
+const standardPluginsDir = fileURLToPath(new URL("../../../../plugins", import.meta.url));
 const config = loadConfigOrExit();
 
 boot({
   dataDir: config.dataDir,
   webRoot,
   publicUrl: config.publicUrl,
+  standardPluginsDir,
   listen: (app) => {
     serve({ fetch: app.fetch, port: config.port }, ({ port }) => console.error(`server: listening on port ${port}`));
   },

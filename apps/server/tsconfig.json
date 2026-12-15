@@ -13,6 +13,9 @@
     },
     {
       "path": "../../packages/adapter-node"
+    },
+    {
+      "path": "../../packages/sdk"
     }
   ]
 }
