@@ -37,7 +37,7 @@
         {
           "id": "planner",
           "title": "savings-goals:pages.planner",
-          "module": "dist/planner.js"
+          "module": "pages/planner.js"
         }
       ],
       "widgets": [

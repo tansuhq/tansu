@@ -55,10 +55,10 @@ describe("validatePlugin", () => {
   it("reports every missing referenced file", () => {
     const dir = copy("savings-goals", (d) => {
       rmSync(join(d, "ui/progress.widget.json"));
-      rmSync(join(d, "dist"), { recursive: true });
+      rmSync(join(d, "pages"), { recursive: true });
     });
     expect(fields(dir)).toEqual([
-      "tansu.ui.pages[1].module: dist/planner.js: not found",
+      "tansu.ui.pages[1].module: pages/planner.js: not found",
       "tansu.ui.widgets[0].spec: ui/progress.widget.json: not found",
     ]);
   });
