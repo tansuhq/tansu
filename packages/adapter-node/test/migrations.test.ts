@@ -147,4 +147,12 @@ describe("runMigrations", () => {
     expect(await tables(adapter)).toEqual(["_tansu_migrations", "demo_rows"]);
     expect(await records(adapter)).toEqual([{ plugin_id: "demo", migration_id: "0001_create_rows" }]);
   });
+
+  it("still names the failing migration when the script ended the transaction itself", async () => {
+    const { adapter, backupDir } = setup();
+    const rogue = { id: "0001_rogue", sql: "COMMIT;\nINSERT INTO no_such_table VALUES (1);\n" };
+    const error = await failure(() => runMigrations(adapter, [demo(rogue)], { backupDir }));
+    expect(error.migrationId).toBe("0001_rogue");
+    expect(error.message).toMatch(/no_such_table/);
+  });
 });

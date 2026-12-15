@@ -111,7 +111,10 @@ export async function runMigrations(
       );
       await adapter.exec("COMMIT");
     } catch (error) {
-      await adapter.exec("ROLLBACK");
+      // The script may have ended the transaction itself (a COMMIT inside
+      // it, or SQLite rolling back on its own); the original error is the
+      // one to report either way.
+      await adapter.exec("ROLLBACK").catch(() => {});
       const reason = error instanceof Error ? error.message : String(error);
       throw new MigrationError(owner, migration.id, `failed: ${reason}`, { cause: error });
     }
