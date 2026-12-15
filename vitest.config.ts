@@ -13,8 +13,15 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["{apps,packages,plugins,themes}/*/src/**/*.{ts,tsx}"],
-      // Entry points that only wire the app to the DOM hold no logic.
-      exclude: ["apps/web/src/main.tsx", "apps/server/src/main.ts", "apps/server/src/supervise.ts", "**/*.d.ts"],
+      // Entry points that only wire the app to the DOM, the process or argv
+      // hold no logic; what they call is tested.
+      exclude: [
+        "apps/web/src/main.tsx",
+        "apps/server/src/main.ts",
+        "apps/server/src/supervise.ts",
+        "packages/cli/src/bin.ts",
+        "**/*.d.ts",
+      ],
       reporter: ["text", "json-summary"],
       thresholds: {
         lines: 80,

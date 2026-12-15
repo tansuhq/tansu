@@ -1,2 +1,35 @@
-// Placeholder until the package gets its first real module.
-export const packageName = "@tansuhq/sdk";
+export {
+  type Cadence,
+  type Clock,
+  type ConfigChanged,
+  type ContractChanged,
+  type ContractClients,
+  definePlugin,
+  type HostApi,
+  type HostEvents,
+  type IngestResult,
+  type Instance,
+  isPluginDefinition,
+  type Job,
+  type Logger,
+  type McpTool,
+  type PluginDefinition,
+  type Role,
+  type RouteEnv,
+  type RouteUser,
+} from "./host-api.ts";
+export {
+  ContractIdSchema,
+  PackagePathSchema,
+  PLUGIN_KINDS,
+  PluginIdSchema,
+  type PluginKind,
+  type PluginManifest,
+  PluginManifestSchema,
+  RESERVED_PLUGIN_IDS,
+  RUNTIMES,
+  type Runtime,
+  referencedPaths,
+  SemverRangeSchema,
+} from "./manifest.ts";
+export { tablePrefix, tables } from "./tables.ts";

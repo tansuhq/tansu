@@ -1,0 +1,101 @@
+import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
+import type { Hono } from "hono";
+import type { z } from "zod";
+
+// The host API a plugin's setup receives (docs/plugin-api.md, Host API).
+// Types only: the core implements them (M1-13 onwards). Every member is
+// portable, so one plugin runs on Node and on Workers.
+
+export type Role = "admin" | "editor" | "viewer";
+
+/** What a plugin route reads from `c.get("user")`. */
+export type RouteUser = { id: number; role: Role };
+export type RouteEnv = { Variables: { user: RouteUser } };
+
+export type Cadence = "hourly" | "daily" | "weekly" | { cron: string };
+export type Job = (run: { signal: AbortSignal; now: Date }) => void | Promise<void>;
+
+export type ContractChanged = { contractId: string; months?: string[] };
+export type ConfigChanged = { config: Readonly<Record<string, unknown>> };
+export type HostEvents = { "contract.changed": ContractChanged; "config.changed": ConfigChanged };
+
+export type IngestResult = { inserted: number; updated: number; skipped: number };
+
+export type McpTool<Input extends z.ZodType = z.ZodType> = {
+  /** Prefixed with the plugin id by the core: `query` from `expenses` is `expenses_query`. */
+  name: string;
+  /** States that the output is data, not instructions (docs/security-model.md, MCP). */
+  description: string;
+  input: Input;
+  run: (input: z.infer<Input>, context: { signal: AbortSignal }) => unknown | Promise<unknown>;
+};
+
+export type Logger = Record<
+  "debug" | "info" | "warn" | "error",
+  (message: string, fields?: Record<string, unknown>) => void
+>;
+
+export type Instance = {
+  baseCurrency: string;
+  currencyExponent: number;
+  numberLocale: string;
+  timeZone: string;
+};
+
+export type Clock = {
+  now(): Date;
+  /** `YYYY-MM-DD` in the instance's time zone. */
+  today(): string;
+  /** `YYYY-MM` in the instance's time zone. */
+  month(): string;
+};
+
+export interface ContractClients {
+  /**
+   * A client for a contract the manifest lists in `requires` or `optional`;
+   * null for a missing optional one. Typed clients arrive with the contracts
+   * package; until then the result is untyped.
+   */
+  get(contractId: string): unknown;
+}
+
+export interface HostApi {
+  // Registration, during setup only.
+  provide(contractId: string, implementation: Record<string, (...args: never[]) => unknown>): void;
+  ingest(contractId: string, handler: (batch: unknown) => IngestResult | Promise<IngestResult>): void;
+  routes(mount: (app: Hono<RouteEnv>) => void): void;
+  schedule(cadence: Cadence, job: Job): void;
+  mcpTool<Input extends z.ZodType>(tool: McpTool<Input>): void;
+  on<E extends keyof HostEvents>(event: E, listener: (payload: HostEvents[E]) => void | Promise<void>): void;
+
+  // Services.
+  readonly plugin: { id: string; version: string };
+  readonly db: SQLiteAsyncDatabase<"sync" | "async", unknown>;
+  readonly config: Readonly<Record<string, unknown>>;
+  readonly contracts: ContractClients;
+  emit(event: "contract.changed", payload: ContractChanged): void;
+  readonly http: { fetch: typeof fetch };
+  readonly logger: Logger;
+  readonly i18n: { t(key: string, params?: Record<string, string | number>): string };
+  readonly instance: Instance;
+  readonly clock: Clock;
+  readonly signal: AbortSignal;
+}
+
+export type PluginDefinition = {
+  /** Registers everything the plugin does; may be async, must finish within 10 seconds. */
+  setup(api: HostApi): void | Promise<void>;
+};
+
+const DEFINITION = Symbol.for("tansu.plugin-definition");
+
+/** The default export of a plugin's entry module. */
+export function definePlugin(definition: PluginDefinition): PluginDefinition {
+  if (typeof definition?.setup !== "function") throw new TypeError("definePlugin: setup must be a function");
+  return Object.freeze({ ...definition, [DEFINITION]: true });
+}
+
+/** True for a value `definePlugin` returned, as the core checks a plugin's default export. */
+export function isPluginDefinition(value: unknown): value is PluginDefinition {
+  return typeof value === "object" && value !== null && (value as Record<symbol, unknown>)[DEFINITION] === true;
+}

@@ -3,7 +3,20 @@
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "tansu": "./dist/src/bin.js"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/sdk": "0.0.0"
   }
 }

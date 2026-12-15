@@ -1,0 +1,63 @@
+{
+  "name": "tansu-plugin-savings-goals",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "license": "MIT",
+  "engines": {
+    "tansu": "^1.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "savings-goals",
+    "kind": "domain",
+    "requires": [
+      "asset-balances@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "configSchema": "config.schema.json",
+    "migrations": "migrations",
+    "locales": "locales",
+    "ui": {
+      "sdk": "^1.0.0",
+      "pages": [
+        {
+          "id": "goals",
+          "title": "savings-goals:pages.goals",
+          "spec": "ui/goals.page.json"
+        },
+        {
+          "id": "planner",
+          "title": "savings-goals:pages.planner",
+          "module": "dist/planner.js"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "progress",
+          "title": "savings-goals:widgets.progress",
+          "spec": "ui/progress.widget.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "goals",
+          "icon": "target",
+          "weight": 60
+        }
+      ]
+    }
+  }
+}
