@@ -8,13 +8,15 @@
       "@tansuhq/source": "./src/index.ts",
       "types": "./dist/src/index.d.ts",
       "default": "./dist/src/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "tsc -b"
   },
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.6",
+    "hono": "5.0.3",
     "zod": "4.6.7"
   }
 }
