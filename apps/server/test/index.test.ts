@@ -3,6 +3,8 @@ import * as server from "../src/index.ts";
 
 describe("server", () => {
   it("exports the boot steps written so far", () => {
-    expect(server).toHaveProperty("loadConfigOrExit");
+    for (const name of ["boot", "createServer", "inlineScriptHashes", "loadConfigOrExit"]) {
+      expect(server, name).toHaveProperty(name);
+    }
   });
 });
