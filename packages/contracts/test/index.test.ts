@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { packageName } from "../src/index.ts";
+import * as contracts from "../src/index.ts";
 
 describe("@tansuhq/contracts", () => {
-  it("exports its package name", () => {
-    expect(packageName).toBe("@tansuhq/contracts");
+  it("exports the primitives' schemas and helpers", () => {
+    for (const name of [
+      "MoneySchema",
+      "roundMinor",
+      "MonthSchema",
+      "IsoDateSchema",
+      "PrecisionSchema",
+      "RateSchema",
+      "MonthRangeSchema",
+      "addMonths",
+      "monthsBetween",
+      "monthsInRange",
+      "MAX_RANGE_MONTHS",
+    ]) {
+      expect(contracts, name).toHaveProperty(name);
+    }
   });
 });
