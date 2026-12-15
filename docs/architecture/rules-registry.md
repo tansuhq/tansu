@@ -38,3 +38,4 @@ Status: **active** (enforced now), **planned** (the gate arrives with the milest
 | 28 | Price history falls back to the cache when the provider fails, re-fetches a 7-day overlap, fills a null last close from the response metadata, and never uses the provider's `range=` parameter. | Ported tests in `plugins/yahoo-prices` | planned, M5 |
 | 29 | Logs never contain amounts, descriptions, merchant or account names. | Logger redaction plus a test that logs a synthetic transaction and scans the output | planned, Phase 1 |
 | 30 | `/mcp` tools are read-only and prefixed with their plugin id. | Registration check in the core | planned, M8 |
+| 31 | No change adds a high-severity code-scanning alert. | CodeQL on PRs and `main`; "Require code scanning results" in the ruleset once it has run green on five PRs | planned, M1 |
