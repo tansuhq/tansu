@@ -1,6 +1,6 @@
 # 0014. AGPL for the product, MIT for what plugin authors build on
 
-- Status: accepted, with one open question (below)
+- Status: accepted; its open question is settled by [ADR 0026](0026-plugin-licence-exception.md)
 - Source: founding brief, D14
 - Date: 2026-12-15
 

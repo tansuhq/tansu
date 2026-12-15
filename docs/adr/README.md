@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Each record states one decision: the context that forced it, the decision, the alternatives rejected and why, and the consequences. Records 0001–0020 come from the settled decisions of the [founding brief](../history/founding-brief.md) (D1–D20); 0021–0025 record the outcomes of the Phase 0 spikes, with their evidence.
+Each record states one decision: the context that forced it, the decision, the alternatives rejected and why, and the consequences. Records 0001–0020 come from the settled decisions of the [founding brief](../history/founding-brief.md) (D1–D20); 0021–0025 record the outcomes of the Phase 0 spikes, with their evidence; later records follow from the maintainer's decisions.
 
 A record is never edited to say something new. To change a decision, write a new record that supersedes it, and set the old one's status to `superseded by NNNN`. Fixing a typo or a dead link is fine. An agent never supersedes a record on its own: if the evidence says a decision is wrong, it opens an issue labelled `needs-human` (see [docs/process.md](../process.md)).
 
@@ -31,6 +31,7 @@ A record is never edited to say something new. To change a decision, write a new
 | [0023](0023-custom-page-loading.md) | Custom pages load through an import map with shared singletons | spike S3 |
 | [0024](0024-declarative-spec.md) | The declarative UI spec | spike S4 |
 | [0025](0025-google-auth-without-gcp.md) | Google Sheets without a GCP project (stub, deferred to M7) | spike S5 |
+| [0026](0026-plugin-licence-exception.md) | Plugins may carry any licence: an additional permission under AGPL section 7 | ADR 0014's open question |
 
 ## Template
 

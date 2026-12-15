@@ -47,7 +47,7 @@ The full delivery process, including which areas always need a human merge, is i
 
 The `license` field of every `package.json` matches its package's `LICENSE` file, and CI checks it. A new dependency must have a licence compatible with the package it enters: permissive only in MIT packages, AGPL-compatible in AGPL ones.
 
-Plugins you write and publish yourself (`tansu-plugin-*`) build against the MIT SDK and contracts. Whether a plugin that runs inside the AGPL server must itself be AGPL-compatible is an open question; until [ADR 0014](docs/adr/0014-licensing.md) settles it, an AGPL-compatible licence is the safe choice.
+Plugins you write and publish yourself (`tansu-plugin-*`) build against the MIT SDK and contracts. Tansu will grant such plugins an additional permission under the AGPL, so that a plugin that talks to Tansu only through the SDK and contracts may carry any licence ([ADR 0026](docs/adr/0026-plugin-licence-exception.md)). Until that permission is published at the repository root, an AGPL-compatible licence is the safe choice.
 
 ## Contributions written with AI agents
 
