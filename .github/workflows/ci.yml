@@ -47,3 +47,24 @@ jobs:
           node-version-file: .node-version
       - run: npm ci --ignore-scripts
       - run: npm run build
+
+  # The container image (ADR 0016): amd64 on pull requests, amd64 and arm64
+  # on main, each on a native runner. Nothing is pushed anywhere.
+  image:
+    name: image (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ github.event_name == 'push' && fromJSON('["amd64", "arm64"]') || fromJSON('["amd64"]') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: docker build --file apps/server/Dockerfile --tag tansu:ci .
+      - run: scripts/smoke-image.sh tansu:ci
+      - name: report the image size
+        run: |
+          size=$(docker image inspect --format '{{.Size}}' tansu:ci)
+          echo "tansu:ci (${{ matrix.arch }}): $((size / 1000000)) MB uncompressed" | tee -a "$GITHUB_STEP_SUMMARY"

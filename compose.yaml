@@ -1,0 +1,20 @@
+# `docker compose up` runs Tansu on http://localhost:7070 with everything
+# mutable in the named volume `tansu-data` (ADR 0016). Settings are TANSU_*
+# variables: see docs/operations.md.
+services:
+  tansu:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    image: tansu:local
+    restart: unless-stopped
+    init: true
+    ports:
+      - "7070:7070"
+    volumes:
+      - tansu-data:/data
+    environment:
+      TANSU_LOG_LEVEL: info
+
+volumes:
+  tansu-data:

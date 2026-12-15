@@ -114,7 +114,7 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 
 Workflow rules, checked by [`scripts/check-workflows.mjs`](../scripts/check-workflows.mjs) inside `verify`: every workflow declares top-level `permissions`; every action is pinned to a full commit SHA with its version in a comment; local actions and digest-pinned Docker images are allowed. Workflows also cancel superseded runs.
 
-The required checks on `main` are `verify`, `PR title`, `DCO` and `secret scan`, joined by build and e2e in Phase 1. They run on every PR without path filters: GitHub counts a required check that a path filter skipped as passed, so a filter on a required check is a hole ([accepted risks](architecture/accepted-risks.md#ar-6-required-checks-run-on-every-pr)). Only `actionlint`, which is not required, is path-filtered.
+The required checks on `main` are `verify`, `PR title`, `DCO` and `secret scan`, joined in Phase 1 by `build`, `image (amd64)` and e2e. They run on every PR without path filters: GitHub counts a required check that a path filter skipped as passed, so a filter on a required check is a hole ([accepted risks](architecture/accepted-risks.md#ar-6-required-checks-run-on-every-pr)). Only `actionlint`, which is not required, is path-filtered.
 
 ### Dependabot
 
