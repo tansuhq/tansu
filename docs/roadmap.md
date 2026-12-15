@@ -45,6 +45,7 @@ The core boots in Docker, a toy plugin provides a contract another consumes, the
 | M1-25 | `feat(core): install plugins at runtime from a registry` | `--ignore-scripts`, native-code scan, lockfile snapshot, offline rollback (rule 23) | human |
 | M1-26 | `test(e2e): add the docker smoke test` | Playwright builds the image, runs the wizard, installs a fixture plugin from Verdaccio, restarts, sees its page, widget and form | |
 | M1-27 | `ci: add the dependency audit` | audit-ci on PRs and weekly; the allowlist cross-checked with accepted risks (rule 22) | |
+| M1-28 | `ci: add CodeQL analysis` | CodeQL scans JavaScript/TypeScript and the workflows on PRs and `main`, actions pinned by SHA, results confirmed on this SHA-256 repository; once green on five PRs, the maintainer adds "Require code scanning results" to the ruleset (rule 31) | |
 
 ## M2: Platform
 

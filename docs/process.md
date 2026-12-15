@@ -109,7 +109,7 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 | `DCO` | [`pr.yml`](../.github/workflows/pr.yml) | Phase 0 |
 | `secret scan` (gitleaks, on PRs, `main` and weekly) | [`secret-scan.yml`](../.github/workflows/secret-scan.yml) | Phase 0 |
 | `actionlint` (when workflows change) | [`actionlint.yml`](../.github/workflows/actionlint.yml) | Phase 0 |
-| build; Docker build (multi-arch on `main`); e2e smoke; dependency audit (audit-ci, allowlist cross-referenced in accepted-risks.md, weekly on `main`); licence check | | Phase 1 |
+| build; Docker build (multi-arch on `main`); e2e smoke; dependency audit (audit-ci, allowlist cross-referenced in accepted-risks.md, weekly on `main`); licence check; CodeQL code scanning | | Phase 1 |
 
 Workflow rules, checked by [`scripts/check-workflows.mjs`](../scripts/check-workflows.mjs) inside `verify`: every workflow declares top-level `permissions`; every action is pinned to a full commit SHA with its version in a comment; local actions and digest-pinned Docker images are allowed. Workflows also cancel superseded runs.
 
