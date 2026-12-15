@@ -11,6 +11,11 @@ export type Database = SQLiteAsyncDatabase<"sync" | "async", unknown>;
 export interface DatabaseAdapter {
   readonly db: Database;
   /**
+   * Runs a script of one or more SQL statements, as a migration file holds,
+   * on the same connection as `db`. Drizzle's `run` takes one statement.
+   */
+  exec(script: string): Promise<void>;
+  /**
    * Writes a consistent snapshot of the whole database into `dir` (created
    * if missing) under a name no earlier snapshot used, and returns its path.
    */

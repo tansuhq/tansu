@@ -20,7 +20,7 @@ Status: **active** (enforced now), **planned** (the gate arrives with the milest
 | 10 | Format and lint are clean. | Biome (`biome ci`) in `verify` | active |
 | 11 | TypeScript is strict and type-checks. | `tsc -b` in `verify` | active |
 | 12 | Portable packages (`core`, `sdk`, `contracts`, standard plugins) import no Node built-in. | Biome `noRestrictedImports`; a test that bundles each for a neutral platform | planned, Phase 1 |
-| 13 | Migrations are append-only, numbered without gaps, and a shipped migration never changes. | CI script comparing numbering and checksums against `main`; the core refuses to boot on a changed checksum | planned, Phase 1 |
+| 13 | Migrations are append-only, numbered without gaps, and a shipped migration never changes. | [`scripts/check-migrations.mjs`](../../scripts/check-migrations.mjs) in `verify`, against the merge base with `main`; `runMigrations` in the core refuses a changed or missing applied migration | active |
 | 14 | Logic modules have at least 80% line coverage, per file. | Vitest coverage thresholds (`perFile`) in `verify` | active |
 | 15 | Each package's `license` field matches its `LICENSE` file; each dependency's licence is compatible with the package it enters (permissive in MIT packages, AGPL-compatible in AGPL ones). | [`scripts/check-licences.mjs`](../../scripts/check-licences.mjs) in `verify`; an unknown or missing licence fails | active |
 | 16 | Every plugin manifest is valid. | `tansu plugin validate` on every standard plugin in `verify` | planned, Phase 1 |

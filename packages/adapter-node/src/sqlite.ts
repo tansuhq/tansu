@@ -26,6 +26,9 @@ export function openDatabase(file: string): DatabaseAdapter {
   const db = drizzle({ client });
   return {
     db,
+    async exec(script) {
+      client.exec(script);
+    },
     async backup(dir) {
       await mkdir(dir, { recursive: true });
       // VACUUM INTO refuses an existing target, so every name is new: the

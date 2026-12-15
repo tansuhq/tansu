@@ -9,3 +9,12 @@ export {
   resolveFileVariables,
 } from "./config.ts";
 export type { Database, DatabaseAdapter } from "./database.ts";
+export {
+  checkSequence,
+  type Migration,
+  MigrationError,
+  type MigrationReport,
+  type MigrationSet,
+  runMigrations,
+  sha256Hex,
+} from "./migrations.ts";
