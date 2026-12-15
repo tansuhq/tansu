@@ -13,7 +13,7 @@
     "themes/*"
   ],
   "scripts": {
-    "verify": "npm run check:docs && npm run check:workflows && npm run check:licences && npm run test:process && npm run lint && npm run typecheck && npm run test:coverage",
+    "verify": "npm run check:docs && npm run check:workflows && npm run check:licences && npm run check:migrations && npm run test:process && npm run lint && npm run typecheck && npm run test:coverage",
     "build": "npm run build --workspaces",
     "lint": "biome ci .",
     "format": "biome check --write .",
@@ -23,6 +23,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
     "check:licences": "node scripts/check-licences.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "check:pr-title": "node scripts/check-pr-title.mjs",
     "test:process": "node --test \".claude/hooks/test/*.test.mjs\" \"scripts/test/*.test.mjs\""
   },
