@@ -34,7 +34,7 @@ Merge commits (a branch updated from `main`) and commits authored by GitHub Apps
 - **The body is the commit message on `main`.** The [pull request template](.github/pull_request_template.md) has three parts: a summary with `Closes #N`, the decisions you took where the issue was silent, and the cost of the change. Write it before the merge; it is what the history keeps.
 - **Squash merge only.** Branches that fall behind are updated by merging `main` into them, not by rebasing a branch someone else may have pulled.
 - **Tests come first.** Each file with logic has a test file; edge cases are tested, not described.
-- `npm run verify` is green before every push. It runs the docs and process checks, Biome, the typecheck and the tests with coverage; it grows with the code.
+- `npm run verify` is green before every push. It runs the docs, licence and process checks, Biome, the typecheck and the tests with coverage; it grows with the code.
 
 The full delivery process, including which areas always need a human merge, is in [docs/process.md](docs/process.md).
 
@@ -45,7 +45,7 @@ The full delivery process, including which areas always need a human merge, is i
 | core, server, web app, standard plugins | AGPL-3.0-only ([LICENSE](LICENSE)) |
 | SDK, contracts, UI kit, CLI and plugin template, default theme | MIT (a `LICENSE` file in each package) |
 
-The `license` field of every `package.json` matches its package's `LICENSE` file, and CI checks it. A new dependency must have a licence compatible with the package it enters: permissive only in MIT packages, AGPL-compatible in AGPL ones.
+The `license` field of every `package.json` matches its package's `LICENSE` file, and CI checks it. A new dependency must have a licence compatible with the package it enters: permissive only in MIT packages, AGPL-compatible in AGPL ones. The list of accepted SPDX ids is in [`scripts/check-licences.mjs`](scripts/check-licences.mjs); adding one is a decision for the PR that needs it.
 
 Plugins you write and publish yourself (`tansu-plugin-*`) build against the MIT SDK and contracts. Tansu will grant such plugins an additional permission under the AGPL, so that a plugin that talks to Tansu only through the SDK and contracts may carry any licence ([ADR 0026](docs/adr/0026-plugin-licence-exception.md)). Until that permission is published at the repository root, an AGPL-compatible licence is the safe choice.
 
