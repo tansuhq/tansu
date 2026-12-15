@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Workflow hygiene (rule 8, docs/architecture/rules-registry.md):
-// - every `uses:` names a local action, or pins a full commit SHA followed by
-//   a `# vX` comment (Dependabot updates both); a docker:// image pins a digest;
+// - every `uses:` names a local action, or pins a full commit id (40 hex for
+//   a SHA-1 repository, 64 for a SHA-256 one) followed by a `# vX` comment
+//   (Dependabot updates both); a docker:// image pins a digest;
 // - every workflow sets top-level `permissions:`.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -20,7 +21,7 @@ export function workflowProblems(name, text) {
       if (!/@sha256:[0-9a-f]{64}$/.test(ref)) problems.push(`${where}: docker image not pinned by digest: ${ref}`);
       return;
     }
-    if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(ref)) problems.push(`${where}: action not pinned to a full commit SHA: ${ref}`);
+    if (!/^[\w.-]+\/[\w./-]+@(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(ref)) problems.push(`${where}: action not pinned to a full commit SHA: ${ref}`);
     else if (!/^#\s*v\d/.test(comment ?? "")) problems.push(`${where}: pinned action has no "# vX" version comment`);
   });
   return problems;

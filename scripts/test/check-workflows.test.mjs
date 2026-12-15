@@ -19,3 +19,11 @@ test("tags, short SHAs, missing comments and missing permissions are reported", 
     "w.yml:8: docker image not pinned by digest: docker://alpine:3",
   ]);
 });
+
+test("a SHA-256 commit id is a full pin; other lengths are not", () => {
+  const sha256 = "27dab6b121363001ec92228b15c5248f32105343a18132036a98a33e19f9381d";
+  const text = `name: x\npermissions: {}\njobs:\n  a:\n    steps:\n      - uses: example/action@${sha256} # v1\n      - uses: example/action@${sha256.slice(0, 50)} # v1\n`;
+  assert.deepEqual(workflowProblems("w.yml", text), [
+    `w.yml:7: action not pinned to a full commit SHA: example/action@${sha256.slice(0, 50)}`,
+  ]);
+});
