@@ -50,7 +50,8 @@ test("code blocks and inline code are not links", () => {
 
 test("agent files may cite only paths that exist; other docs may name planned ones", () => {
   const root = tree({
-    "CLAUDE.md": "Read `docs/real.md` and `docs/planned.md`. The server is `apps/server/`. Data at `/data`, package `@tansuhq/ui`.\n",
+    "CLAUDE.md":
+      "Read `docs/real.md` and `docs/planned.md`. The server is `apps/server/`. Data at `/data`, package `@tansuhq/ui`.\n",
     ".claude/notes.md": "See `scripts/missing.mjs`.\n",
     "docs/real.md": "The future layout puts the server in `apps/server/`.\n",
   });
@@ -70,7 +71,15 @@ test("pathLike keeps repository paths and drops everything else", () => {
   assert.equal(pathLike("docs/adr/0001-runtime.md"), "docs/adr/0001-runtime.md");
   assert.equal(pathLike("scripts/check-docs.mjs:12"), "scripts/check-docs.mjs");
   assert.equal(pathLike("CONTRIBUTING.md"), "CONTRIBUTING.md");
-  for (const token of ["/data/plugins", "@tansuhq/ui", "plugins/<id>", "packages/*", "npm run verify", "YYYY-MM", "a/b"]) {
+  for (const token of [
+    "/data/plugins",
+    "@tansuhq/ui",
+    "plugins/<id>",
+    "packages/*",
+    "npm run verify",
+    "YYYY-MM",
+    "a/b",
+  ]) {
     assert.equal(pathLike(token), null, token);
   }
 });

@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    { "path": "apps/server" },
+    { "path": "apps/web" },
+    { "path": "packages/core" },
+    { "path": "packages/adapter-node" },
+    { "path": "packages/sdk" },
+    { "path": "packages/contracts" },
+    { "path": "packages/ui" },
+    { "path": "packages/cli" },
+    { "path": "themes/default" }
+  ]
+}

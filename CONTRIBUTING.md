@@ -34,7 +34,7 @@ Merge commits (a branch updated from `main`) and commits authored by GitHub Apps
 - **The body is the commit message on `main`.** The [pull request template](.github/pull_request_template.md) has three parts: a summary with `Closes #N`, the decisions you took where the issue was silent, and the cost of the change. Write it before the merge; it is what the history keeps.
 - **Squash merge only.** Branches that fall behind are updated by merging `main` into them, not by rebasing a branch someone else may have pulled.
 - **Tests come first.** Each file with logic has a test file; edge cases are tested, not described.
-- `npm run verify` is green before every push. In Phase 0 it runs the docs check and the process tests; it grows with the code.
+- `npm run verify` is green before every push. It runs the docs and process checks, Biome, the typecheck and the tests with coverage; it grows with the code.
 
 The full delivery process, including which areas always need a human merge, is in [docs/process.md](docs/process.md).
 

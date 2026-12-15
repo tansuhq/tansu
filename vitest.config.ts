@@ -1,0 +1,21 @@
+import { defineConfig } from "vitest/config";
+
+// Rule 14, docs/architecture/rules-registry.md: every logic module keeps at
+// least 80% line coverage on its own, so one well-tested file cannot hide
+// an untested one.
+export default defineConfig({
+  test: {
+    include: ["{apps,packages,plugins,themes}/*/test/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      include: ["{apps,packages,plugins,themes}/*/src/**/*.{ts,tsx}"],
+      // Entry points that only wire the app to the DOM hold no logic.
+      exclude: ["apps/web/src/main.tsx", "**/*.d.ts"],
+      reporter: ["text", "json-summary"],
+      thresholds: {
+        lines: 80,
+        perFile: true,
+      },
+    },
+  },
+});

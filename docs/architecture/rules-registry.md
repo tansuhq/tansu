@@ -17,11 +17,11 @@ Status: **active** (enforced now), **planned** (the gate arrives with the milest
 | 7 | No secret enters the repository. | gitleaks, job `secret scan`, on PRs, `main` and weekly | active |
 | 8 | Workflows declare top-level `permissions` and pin every action to a full commit SHA with its version in a comment. | [`scripts/check-workflows.mjs`](../../scripts/check-workflows.mjs) in `verify`; actionlint | active |
 | 9 | No real financial data anywhere: code, fixtures, issues, PRs, screenshots. Fixtures and demo data are synthetic. | None can tell real numbers from invented ones. The bug template requires a checkbox; review. | prose |
-| 10 | Format and lint are clean. | Biome (`biome ci`) in `verify` | planned, Phase 1 |
-| 11 | TypeScript is strict and type-checks. | `tsc -b` in `verify` | planned, Phase 1 |
+| 10 | Format and lint are clean. | Biome (`biome ci`) in `verify` | active |
+| 11 | TypeScript is strict and type-checks. | `tsc -b` in `verify` | active |
 | 12 | Portable packages (`core`, `sdk`, `contracts`, standard plugins) import no Node built-in. | Biome `noRestrictedImports`; a test that bundles each for a neutral platform | planned, Phase 1 |
 | 13 | Migrations are append-only, numbered without gaps, and a shipped migration never changes. | CI script comparing numbering and checksums against `main`; the core refuses to boot on a changed checksum | planned, Phase 1 |
-| 14 | Logic modules have at least 80% line coverage, per file. | Vitest coverage thresholds in `verify` | planned, Phase 1 |
+| 14 | Logic modules have at least 80% line coverage, per file. | Vitest coverage thresholds (`perFile`) in `verify` | active |
 | 15 | Each package's `license` field matches its `LICENSE` file; each dependency's licence is compatible with the package it enters (permissive in MIT packages, AGPL-compatible in AGPL ones). | Licence check in `verify` and CI | planned, Phase 1 |
 | 16 | Every plugin manifest is valid. | `tansu plugin validate` on every standard plugin in `verify` | planned, Phase 1 |
 | 17 | Every UI string has an `en` and an `it` entry; plurals use `_one`/`_other`, plus `_many` in Italian. | i18n completeness test in `verify` | planned, Phase 1 |

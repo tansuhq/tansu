@@ -54,7 +54,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     .filter((entry) => entry.problem);
   if (failures.length) {
     for (const { commit, problem } of failures) console.error(`${commit.sha.slice(0, 12)}: ${problem}`);
-    console.error("Sign off with `git commit -s`; for existing commits, `git rebase --signoff <base>` (see CONTRIBUTING.md).");
+    console.error(
+      "Sign off with `git commit -s`; for existing commits, `git rebase --signoff <base>` (see CONTRIBUTING.md).",
+    );
     process.exit(1);
   }
   console.log("DCO: every commit is signed off");

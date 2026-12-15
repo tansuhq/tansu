@@ -25,10 +25,12 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 
 ## State
 
-Pre-alpha, Phase 0: docs and process tooling only; the code arrives in M1 (`docs/roadmap.md`). Node 26 (`.node-version`).
+Pre-alpha, M1 (`docs/roadmap.md`): npm workspaces with placeholder packages. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
 
 ```bash
-npm run verify                          # the one gate: docs check, workflow check, process tests
+npm ci --ignore-scripts                 # install from the lockfile, as CI does
+npm run verify                          # the one gate: docs, workflows, process tests, biome ci, tsc -b, vitest --coverage
+npm run format                          # apply Biome's formatting and safe fixes
 npm run check:pr-title -- "docs: ..."   # check a PR title before opening the PR
 ```
 

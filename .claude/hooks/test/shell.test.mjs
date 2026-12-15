@@ -3,7 +3,12 @@ import { test } from "node:test";
 import { commands, gitInvocations } from "../lib/shell.mjs";
 
 test("splits on shell separators", () => {
-  assert.deepEqual(commands("cd x && git push; echo ok | cat"), [["cd", "x"], ["git", "push"], ["echo", "ok"], ["cat"]]);
+  assert.deepEqual(commands("cd x && git push; echo ok | cat"), [
+    ["cd", "x"],
+    ["git", "push"],
+    ["echo", "ok"],
+    ["cat"],
+  ]);
 });
 
 test("keeps quoted words whole and re-parses those with spaces", () => {

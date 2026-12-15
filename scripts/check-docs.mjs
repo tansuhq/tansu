@@ -94,9 +94,15 @@ function checkLink(root, file, target) {
   if (isExternal(target)) return null;
   const [pathPart, anchor] = target.split("#", 2);
   const decoded = decodeURIComponent(pathPart);
-  const resolved = decoded === "" ? file : decoded.startsWith("/") ? join(root, decoded) : resolve(dirname(file), decoded);
+  const resolved =
+    decoded === "" ? file : decoded.startsWith("/") ? join(root, decoded) : resolve(dirname(file), decoded);
   if (!existsSync(resolved)) return `dead link: ${target}`;
-  if (anchor && resolved.endsWith(".md") && statSync(resolved).isFile() && !anchorsOf(resolved).has(anchor.toLowerCase())) {
+  if (
+    anchor &&
+    resolved.endsWith(".md") &&
+    statSync(resolved).isFile() &&
+    !anchorsOf(resolved).has(anchor.toLowerCase())
+  ) {
     return `missing anchor: ${target}`;
   }
   return null;
@@ -129,7 +135,8 @@ export function checkDocs(root) {
       if (!agent) continue;
       for (const match of line.matchAll(/`([^`\n]+)`/g)) {
         const path = pathLike(match[1]);
-        if (path && !existsSync(join(root, path))) findings.push(`${rel}:${number}: cited path does not exist: ${path}`);
+        if (path && !existsSync(join(root, path)))
+          findings.push(`${rel}:${number}: cited path does not exist: ${path}`);
       }
     }
   }

@@ -85,7 +85,7 @@ Take the lowest-numbered `ready` issue in the current milestone → write the te
 
 ### `npm run verify`
 
-The one local gate, green before every push to a PR, and the first CI job. In Phase 0 it runs the docs check, the workflow check and the process tooling's own tests. Phase 1 adds, as their code arrives: Biome format and lint, the typecheck, unit tests with coverage (at least 80% of lines per logic file), the portability test, the migrations check, licence and manifest validation, and the i18n completeness test. Each one is a numbered rule in the [rules registry](architecture/rules-registry.md).
+The one local gate, green before every push to a PR, and the first CI job, which installs with `npm ci --ignore-scripts` from the committed lockfile. It runs the docs check, the workflow check, the process tooling's own tests, Biome format and lint (`biome ci`), the typecheck (`tsc -b`) and the unit tests with coverage (at least 80% of lines per logic file). Phase 1 adds, as their code arrives: the portability test, the migrations check, licence and manifest validation, and the i18n completeness test. Each one is a numbered rule in the [rules registry](architecture/rules-registry.md).
 
 ### Claude Code hooks
 

@@ -9,7 +9,11 @@ writeFile(
   "package.json",
   JSON.stringify({ scripts: { "db:gen": "drizzle-kit generate --config drizzle.config.ts", build: "tsc -b" } }),
 );
-writeFile(root, "packages/core/package.json", JSON.stringify({ scripts: { schema: "npx drizzle-kit@1.0.0 generate" } }));
+writeFile(
+  root,
+  "packages/core/package.json",
+  JSON.stringify({ scripts: { schema: "npx drizzle-kit@1.0.0 generate" } }),
+);
 
 const bash = (command) => evaluate({ tool_name: "Bash", tool_input: { command }, cwd: root }, { root });
 
