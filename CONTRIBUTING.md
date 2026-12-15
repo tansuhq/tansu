@@ -53,6 +53,8 @@ Plugins you write and publish yourself (`tansu-plugin-*`) build against the MIT 
 
 Much of Tansu is written by an AI coding agent under the maintainer's review, following [docs/process.md](docs/process.md). The same rules apply to every contributor, human or agent: tests first, a complete pull request body, and a DCO sign-off by the contributor who submits the change.
 
+The agent signs off its commits as `Claude <noreply@anthropic.com>`. An agent cannot certify the DCO on its own: the maintainer does, by approving the plan the agent works from (the review gates in [ADR 0020](docs/adr/0020-delivery.md)) and by owning the repository it merges into. A change outside that plan reaches `main` only through a human merge.
+
 ## Security
 
 Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
