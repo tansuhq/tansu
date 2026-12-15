@@ -1,0 +1,16 @@
+{
+  "name": "tansu",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "verify": "npm run check:docs && npm run check:workflows && npm run test:process",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check:workflows": "node scripts/check-workflows.mjs",
+    "check:pr-title": "node scripts/check-pr-title.mjs",
+    "test:process": "node --test \".claude/hooks/test/*.test.mjs\" \"scripts/test/*.test.mjs\""
+  }
+}

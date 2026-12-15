@@ -1,0 +1,19 @@
+version: 2
+
+# Weekly, after a 7-day cooldown, minor and patch grouped. Majors arrive as
+# their own PRs and a human merges them (docs/process.md). The npm and Docker
+# ecosystems join in Phase 1, with the first lockfile and Dockerfile.
+
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
