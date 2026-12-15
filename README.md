@@ -36,7 +36,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Every commit carries a DCO sign-off; th
 
 ## Licence
 
-The core, the app and the standard plugins are licensed under the [GNU AGPL v3](LICENSE). The plugin SDK, the contracts, the UI kit, the CLI and the default theme will be MIT. How the AGPL applies to third-party plugins that run inside the server is an open question, recorded in [ADR 0014](docs/adr/0014-licensing.md). The name "Tansu" is covered by [TRADEMARK.md](TRADEMARK.md).
+The core, the app and the standard plugins are licensed under the [GNU AGPL v3](LICENSE). The plugin SDK, the contracts, the UI kit, the CLI and the default theme will be MIT. Third-party plugins that talk to Tansu only through the SDK and contracts will be free to choose any licence, through an additional permission under the AGPL ([ADR 0026](docs/adr/0026-plugin-licence-exception.md)). The name "Tansu" is covered by [TRADEMARK.md](TRADEMARK.md).
 
 ## Credits
 
