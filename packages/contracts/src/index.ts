@@ -1,3 +1,14 @@
+export {
+  type Cardinality,
+  CONTRACTS,
+  type ContractDefinition,
+  type ContractImplementation,
+  type ContractKind,
+  defineContract,
+  type MethodSchemas,
+  type MultiClient,
+  type SingleClient,
+} from "./define.ts";
 export { type Money, MoneySchema, roundMinor } from "./money.ts";
 export {
   addMonths,

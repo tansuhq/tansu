@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -b"
   },

@@ -1,10 +1,21 @@
-import type { Cadence, HostApi, Instance, Job, Logger, McpTool, RouteEnv } from "@tansuhq/sdk";
+import type {
+  Cadence,
+  ContractChanged,
+  HostApi,
+  Instance,
+  Job,
+  Logger,
+  McpTool,
+  PluginManifest,
+  RouteEnv,
+} from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import type { Database } from "../database.ts";
+import type { ContractBroker } from "./contracts.ts";
 
-// The `api` a plugin's setup receives, scoped to that plugin. M1-13 ships
-// plugin, db, config, instance, clock, logger, signal and routes; the rest
-// arrive with their slices and say so when called.
+// The `api` a plugin's setup receives, scoped to that plugin. Contracts and
+// contract.changed go through the broker (M1-14); http and i18n arrive with
+// their slices and say so when called.
 
 export class RegistrationClosedError extends Error {
   constructor(pluginId: string, method: string) {
@@ -51,6 +62,9 @@ export type HostApiHandle = { api: HostApi; registrations: Registrations; close:
 
 export function createHostApi(options: {
   plugin: { id: string; version: string };
+  source: "standard" | "installed";
+  manifest: PluginManifest;
+  broker: ContractBroker;
   db: Database;
   config: Readonly<Record<string, unknown>>;
   instance: Instance;
@@ -59,6 +73,8 @@ export function createHostApi(options: {
   signal: AbortSignal;
 }): HostApiHandle {
   const id = options.plugin.id;
+  const { broker, manifest, source } = options;
+  const self = { id, source, manifest };
   let open = true;
   const registrations: Registrations = {
     routes: [],
@@ -79,21 +95,31 @@ export function createHostApi(options: {
   };
 
   const api: HostApi = {
-    provide: during("provide", (contractId, implementation) =>
-      registrations.providers.push({ contractId, implementation }),
-    ),
-    ingest: during("ingest", (contractId, handler) => registrations.ingestors.push({ contractId, handler })),
+    provide: during("provide", (contractId, implementation) => {
+      broker.register(self, contractId, implementation, "provide");
+      registrations.providers.push({ contractId, implementation });
+    }),
+    ingest: during("ingest", (contractId, handler) => {
+      broker.register(self, contractId, handler, "ingest");
+      registrations.ingestors.push({ contractId, handler });
+    }),
     routes: during("routes", (mount) => registrations.routes.push(mount)),
     schedule: during("schedule", (cadence, job) => registrations.schedules.push({ cadence, job })),
     mcpTool: during("mcpTool", (tool) => registrations.mcpTools.push(tool as McpTool)),
-    on: during("on", (event, listener) =>
-      registrations.listeners.push({ event, listener: listener as (payload: never) => unknown }),
-    ),
+    on: during("on", (event, listener) => {
+      if (event !== "contract.changed" && event !== "config.changed")
+        throw new Error(`${id}: unknown event ${String(event)}`);
+      if (event === "contract.changed") broker.listen(id, listener as (payload: ContractChanged) => unknown);
+      registrations.listeners.push({ event, listener: listener as (payload: never) => unknown });
+    }),
     plugin: Object.freeze({ ...options.plugin }),
     db: options.db,
     config: Object.freeze({ ...options.config }),
-    contracts: { get: later("contracts.get", "contract resolution, M1-14") },
-    emit: later("emit", "the event bus, M1-14"),
+    contracts: { get: (contractId) => broker.client(self, contractId) },
+    emit: (event, payload) => {
+      if (event !== "contract.changed") throw new Error(`${id}: only contract.changed can be emitted`);
+      broker.emit(self, payload);
+    },
     http: { fetch: later("http.fetch", "a later slice") as typeof fetch },
     logger: pluginLogger(id, options.log),
     i18n: { t: later("i18n.t", "i18n, M1-20") },

@@ -1,3 +1,4 @@
+import { CONTRACTS, type ContractDefinition } from "@tansuhq/contracts";
 import { type Instance, type PluginManifest, PluginManifestSchema, type RouteEnv, type Runtime } from "@tansuhq/sdk";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import semver from "semver";
@@ -5,6 +6,7 @@ import type { ApiEnv } from "../auth/http.ts";
 import { hasRole } from "../auth/users.ts";
 import type { DatabaseAdapter } from "../database.ts";
 import { MigrationError, runMigrations } from "../migrations.ts";
+import { ContractBroker, type ContractChoices } from "./contracts.ts";
 import type { DiscoveredPlugin } from "./discovered.ts";
 import { createHostApi, type Registrations } from "./host-api.ts";
 import { plugins as pluginsTable } from "./schema.ts";
@@ -43,6 +45,8 @@ export type PluginHost = {
   mountRoutes(api: Hono<ApiEnv>): void;
   /** Aborts `api.signal` for every plugin. */
   stop(): void;
+  /** For the admin: single contracts with several providers and no choice. */
+  warnings: readonly string[];
 };
 
 export type LoadOptions = {
@@ -55,6 +59,10 @@ export type LoadOptions = {
   now?: () => Date;
   log?: (line: string) => void;
   setupTimeoutMs?: number;
+  /** The contracts this core knows; defaults to @tansuhq/contracts' registry. */
+  contracts?: ReadonlyMap<string, ContractDefinition>;
+  /** The admin's provider choices; stored by a later slice. */
+  choices?: ContractChoices;
 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -66,6 +74,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
   const now = options.now ?? (() => new Date());
   const log = options.log ?? ((line: string) => console.error(line));
   const controller = new AbortController();
+  const broker = new ContractBroker(options.contracts ?? CONTRACTS, log);
 
   const candidates: Candidate[] = options.discovered.map((discovered, index) => {
     const pkg = discovered.packageJson;
@@ -87,6 +96,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     if (candidate.source === "standard") throw new PluginLoadError(candidate.packageName, reason, { cause });
     candidate.state = "disabled";
     candidate.reason = reason;
+    if (candidate.pluginId) broker.forget(candidate.pluginId);
     log(JSON.stringify({ level: "warn", message: "plugin disabled", package: candidate.packageName, reason }));
   };
   const live = () => candidates.filter((c) => c.state === "ready");
@@ -120,7 +130,14 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     }
     if (parsed.data.kind !== "theme" && !parsed.data.runtimes?.includes(runtime)) {
       disable(candidate, `runtimes does not include ${runtime}`);
+      continue;
     }
+    // An unknown optional contract is simply missing; an unknown provided or
+    // required one means this core is too old for the plugin.
+    const unknown = [...(parsed.data.provides ?? []), ...(parsed.data.requires ?? [])].find(
+      (id) => !broker.definition(id),
+    );
+    if (unknown) disable(candidate, `${unknown} is not a contract this core knows`);
   }
   // Standard plugins win an id; installed duplicates of each other all lose.
   const byId = new Map<string, Candidate[]>();
@@ -172,6 +189,9 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     if (manifest.kind === "theme") continue;
     const handle = createHostApi({
       plugin: { id: manifest.id, version: candidate.version ?? "0.0.0" },
+      source: candidate.source,
+      manifest,
+      broker,
       db: adapter.db,
       config: {},
       instance: options.instance,
@@ -213,6 +233,27 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     }
   }
 
+  // Step 6: resolve contracts. A plugin that did not register what it
+  // provides is broken; a consumer whose requires has no ready provider is
+  // disabled, which can take other providers with it, so repeat until stable.
+  for (const candidate of live()) {
+    const missing = (candidate.manifest?.provides ?? []).find(
+      (id) => !broker.providers(id).some((p) => p.pluginId === candidate.pluginId),
+    );
+    if (missing) disable(candidate, `provides ${missing} but did not register it during setup`);
+  }
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const candidate of live()) {
+      const missing = (candidate.manifest?.requires ?? []).find((id) => broker.providers(id).length === 0);
+      if (missing) {
+        disable(candidate, `requires ${missing}, which no ready plugin provides`);
+        changed = true;
+      }
+    }
+  }
+  broker.resolve(options.choices);
+
   await record(adapter, candidates, now());
   const loaded: LoadedPlugin[] = candidates.map(({ discovered: _, ...rest }) => rest);
   return {
@@ -222,6 +263,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
         if (candidate.state === "ready") api.route(`/p/${candidate.pluginId}`, sub as unknown as Hono<ApiEnv>);
     },
     stop: () => controller.abort(),
+    warnings: broker.warnings,
   };
 }
 

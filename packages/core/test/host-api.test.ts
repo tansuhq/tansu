@@ -1,12 +1,44 @@
+import { defineContract } from "@tansuhq/contracts";
+import type { PluginManifest } from "@tansuhq/sdk";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import type { Database } from "../src/database.ts";
+import { ContractBroker } from "../src/plugins/contracts.ts";
 import { createHostApi, instanceClock, pluginLogger, RegistrationClosedError } from "../src/plugins/host-api.ts";
 
 const instance = { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "Pacific/Auckland" };
 
-function handle(log: (line: string) => void = () => {}) {
+const contracts = new Map(
+  [
+    defineContract({
+      id: "demo-data@1",
+      kind: "query",
+      cardinality: "single",
+      methods: { read: { input: z.unknown(), output: z.number() } },
+    }),
+    defineContract({
+      id: "demo.ingest@1",
+      kind: "ingestion",
+      cardinality: "single",
+      methods: { ingest: { input: z.unknown(), output: z.unknown() } },
+    }),
+  ].map((c) => [c.id, c]),
+);
+const manifest = {
+  manifest: 1,
+  id: "demo",
+  kind: "domain",
+  runtimes: ["node"],
+  provides: ["demo-data@1", "demo.ingest@1"],
+  requires: ["other@1"],
+} as PluginManifest;
+
+function handle(log: (line: string) => void = () => {}, broker = new ContractBroker(contracts, log)) {
   return createHostApi({
     plugin: { id: "demo", version: "1.2.3" },
+    source: "standard",
+    manifest,
+    broker,
     db: {} as Database,
     config: { greeting: "hello" },
     instance,
@@ -25,6 +57,7 @@ describe("createHostApi", () => {
     api.on("config.changed", () => {});
     api.provide("demo-data@1", { read: () => 1 });
     api.ingest("demo.ingest@1", () => ({ inserted: 0, updated: 0, skipped: 0 }));
+    expect(() => api.provide("demo.ingest@1", { ingest: () => 0 })).toThrow(/use api\.ingest/);
     api.mcpTool({ name: "q", description: "d", input: {} as never, run: () => null });
     expect(registrations.routes).toEqual([mount]);
     expect(registrations.schedules).toHaveLength(1);
@@ -51,10 +84,20 @@ describe("createHostApi", () => {
     expect(api.clock.now().toISOString()).toBe("2026-01-31T12:30:00.000Z");
   });
 
+  it("goes through the broker for contracts and events", () => {
+    const broker = new ContractBroker(contracts, () => {});
+    const { api } = handle(() => {}, broker);
+    expect(() => api.contracts.get("x@1")).toThrow(/not in the manifest's requires or optional/);
+    expect(() => api.contracts.get("other@1")).toThrow(/resolved after every plugin's setup/);
+    expect(() => api.emit("config.changed" as never, { contractId: "demo-data@1" })).toThrow(/only contract.changed/);
+    expect(() => api.on("other" as never, () => {})).toThrow(/unknown event/);
+    broker.resolve();
+    expect(api.contracts.get("other@1")).toBeNull();
+    expect(() => api.emit("contract.changed", { contractId: "demo-data@1" })).not.toThrow();
+  });
+
   it("says which services are not available yet", () => {
     const { api } = handle();
-    expect(() => api.contracts.get("x@1")).toThrow(/M1-14/);
-    expect(() => api.emit("contract.changed", { contractId: "x@1" })).toThrow(/M1-14/);
     expect(() => api.i18n.t("k")).toThrow(/M1-20/);
     expect(() => api.http.fetch("https://example.org")).toThrow(/not available yet/);
   });
