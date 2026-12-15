@@ -1,0 +1,178 @@
+# Declarative UI spec
+
+How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
+
+> Status: specification, version 1. The zod schemas land in `@tansuhq/ui` with the Phase 1 skeleton (one widget, one page); the full set by M3.
+
+## Principles
+
+- **Data, not code.** A spec is JSON: no HTML, no JavaScript, no CSS, no functions, no colour values.
+- **The shell owns presentation:** fetching, loading skeletons, empty and error states, number and date formatting, colours, layout breakpoints. A plugin's declarative pages follow the active theme and language without plugin code.
+- **Text is translated.** Every string in a spec is an i18n key in the plugin's namespace (`"expenses:pages.log"`). Strings that come from data (a category name, an account name) are user content and are shown as text, never as markup.
+- **Strict validation.** Each file is validated against the schema at install and at boot. An invalid spec disables that page or widget, with the error shown to the admin.
+
+## Files
+
+A spec file holds one block. The manifest points to it ([plugin API](../plugin-api.md#manifest)): pages from `ui.pages[].spec`, widgets from `ui.widgets[].spec`. Every file starts with:
+
+```json
+{ "spec": 1, "type": "kpi" }
+```
+
+`type` is one of `kpi`, `chart`, `table`, `form`, `page`. A Home widget is any block but `page` and `form`.
+
+## Data binding
+
+```json
+"data": { "path": "summary/by-category", "params": { "months": 12 } }
+```
+
+- `path` is relative to the plugin's own API: the shell calls `GET /api/p/<plugin-id>/<path>` with `params` as the query string. A spec cannot reach another plugin's endpoints, the core's, or another origin.
+- A param can be a literal or a reference to a page filter: `{ "filter": "period.from" }`.
+- The shell deduplicates identical requests on a page, aborts them on navigation, and refetches every block on the page after a form submits.
+- Each block type expects a response shape, below. A response that does not match shows the block's error state and logs the mismatch to the console; it never crashes the page.
+- **Degraded data.** An endpoint whose optional contract is missing answers `200 { "unavailable": "<i18n key>" }`; the block shows that message in place of the content.
+- **Empty data** (no rows, no series, a `null` KPI value) shows the block's `empty` key, or a generic message.
+
+## Formats
+
+Values arrive raw; the spec says how to show them, and `Intl` does the formatting. The number locale is the instance's setting, independent of the UI language.
+
+| Format | Input | Shown as (number locale `it-IT`, base EUR) |
+|---|---|---|
+| `money` | integer minor units | `12.345,67 €` |
+| `money-compact` | integer minor units | `12K €` |
+| `percent` | a rate (`0.126`) | `12,6%` |
+| `number` | any number; `decimals` 0–6 | `12.345,5` |
+| `month` | `YYYY-MM` | `mar 2026` (in the UI language) |
+| `date` | `YYYY-MM-DD` | `12/03/2026` |
+
+## Colour roles
+
+Charts name roles, never colours. The shell resolves them against the active theme when it builds the chart and rebuilds on a theme switch ([theming](../theming.md#colour-roles)).
+
+| Role | Use |
+|---|---|
+| `good`, `bad`, `bad-soft` | Signed meaning: savings, losses, a softer warning. |
+| `ink` | The main series of a single-series chart; reference lines. |
+| `neutral` | Context: last year, a benchmark, a total. |
+| `id-1` … `id-9` | Fixed identities, when a plugin needs a stable hue for something it defines. |
+| `identity` | Assign `id-1…id-9` by the item's `order` from the data, so categories keep their colour as new ones are appended. Beyond nine, items share `neutral`. |
+
+## Blocks
+
+### `kpi`
+
+```json
+{
+  "spec": 1, "type": "kpi",
+  "title": "expenses:kpi.thisMonth",
+  "data": { "path": "kpi/this-month" },
+  "format": "money",
+  "good": "down",
+  "caption": "expenses:kpi.vsLastYear"
+}
+```
+
+Response: `{ "value": number | null, "previous"?: number | null }`. With `previous`, the shell shows the change, coloured `good` or `bad` according to `good` (`"up"` or `"down"`: which direction is good news).
+
+### `chart`
+
+```json
+{
+  "spec": 1, "type": "chart",
+  "title": "expenses:charts.monthly",
+  "data": { "path": "series/monthly", "params": { "months": 24 } },
+  "chart": {
+    "kind": "bar",
+    "x": { "format": "month" },
+    "y": { "format": "money-compact" },
+    "series": [
+      { "key": "fixed", "label": "expenses:series.fixed", "role": "ink", "stack": "total" },
+      { "key": "flexible", "label": "expenses:series.flexible", "role": "neutral", "stack": "total" },
+      { "key": "lastYear", "label": "expenses:series.lastYear", "role": "neutral", "kind": "line", "dashed": true }
+    ],
+    "trend": "fixed"
+  }
+}
+```
+
+| `kind` | Response | Options |
+|---|---|---|
+| `line`, `bar`, `area` | `{ "x": (string \| number)[], "series": { "key": string, "values": (number \| null)[] }[] }` | per series: `role`, `label`, `stack`, `axis` (`left`/`right`, with `y2` format), `kind` override (`line` over `bar`), `dashed`; chart-level `trend` (a series key that gets a least-squares trend line) |
+| `pie` | `{ "items": { "key": string, "label": string, "value": number, "order"?: number }[] }` | `role` (usually `identity`), `format`, `donut` |
+| `treemap` | as `pie`, with optional `children` per item, one level deep | `role`, `format` |
+| `sankey` | `{ "nodes": { "key": string, "label": string, "order"?: number }[], "links": { "source": string, "target": string, "value": number }[] }` | `role`, `format` |
+
+`label` in a spec is an i18n key; `label` in a response is user data shown as is. The x axis of a cartesian chart is categorical; months go in as `YYYY-MM` strings and are formatted by `x.format`.
+
+What the shell applies to every chart, whatever the spec says: no animation, no hover emphasis on cartesian series, the theme's axes, grid, legend and tooltip, formatters from the format table (rule 25).
+
+### `table`
+
+```json
+{
+  "spec": 1, "type": "table",
+  "title": "expenses:tables.transactions",
+  "data": { "path": "transactions", "params": { "from": { "filter": "period.from" }, "to": { "filter": "period.to" } } },
+  "columns": [
+    { "field": "date", "label": "expenses:cols.date", "format": "date" },
+    { "field": "merchant", "label": "expenses:cols.merchant" },
+    { "field": "category", "label": "expenses:cols.category" },
+    { "field": "amount", "label": "expenses:cols.amount", "format": "money", "align": "end" }
+  ],
+  "sort": { "field": "date", "direction": "desc" },
+  "paging": "cursor",
+  "edit": { "form": "ui/edit-transaction.form.json" }
+}
+```
+
+Response: `{ "rows": object[], "nextCursor"?: string | null }`. Every row has an `id`. With `paging: "cursor"` the shell passes `cursor` and `limit` and shows "load more". Sorting is client-side for `paging: "none"` and server-side (`sort`, `direction` params) for `cursor`.
+
+`edit` opens a form in a dialog, prefilled with the row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action.
+
+### `form`
+
+```json
+{
+  "spec": 1, "type": "form",
+  "title": "expenses:forms.add",
+  "fields": [
+    { "name": "date", "label": "expenses:fields.date", "input": "date", "required": true },
+    { "name": "amount", "label": "expenses:fields.amount", "input": "money", "required": true },
+    { "name": "categoryId", "label": "expenses:fields.category", "input": "select", "options": { "path": "categories/options" } },
+    { "name": "merchant", "label": "expenses:fields.merchant", "input": "text", "maxLength": 120 }
+  ],
+  "submit": { "method": "POST", "path": "transactions", "label": "expenses:actions.add" }
+}
+```
+
+- Inputs: `text`, `textarea`, `number`, `money` (entered in major units, sent as minor units), `percent` (entered as `12,5`, sent as `0.125`), `date`, `month`, `select` (static `options` as `{ value, label }[]` with i18n labels, or `{ path }` returning `{ value, label }[]` of user data), `toggle`.
+- The shell sends JSON with `Content-Type: application/json`. In an edit form it includes the row's `id` and `version`.
+- Responses: `2xx` closes the form, confirms, and refetches the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields; anything else shows the error's `message`.
+- `DELETE` submits ask for confirmation first.
+
+### `page`
+
+```json
+{
+  "spec": 1, "type": "page",
+  "title": "expenses:pages.log",
+  "filters": [
+    { "id": "period", "input": "month-range", "default": { "last": 12 } }
+  ],
+  "blocks": [
+    { "block": "ui/this-month.kpi.json", "span": { "sm": 12, "md": 6, "lg": 3 } },
+    { "block": "ui/monthly.chart.json", "span": { "sm": 12, "lg": 9 } },
+    { "block": "ui/transactions.table.json", "span": { "sm": 12 } }
+  ]
+}
+```
+
+- A 12-column grid; `span` per breakpoint, defaulting to full width. Blocks are files in the package, or inline objects.
+- Filters: `month-range` (`from`, `to`) and `select` (`value`, with `options` as in forms). Filter values live in the URL query, so a page link keeps them.
+- A page holds at most 24 blocks.
+
+## Versioning
+
+`"spec": 1` is part of every file. Additive changes (a new optional property, a new chart kind, a new format) keep version 1. A change that alters the meaning of an existing file is version 2, and the shell renders both during a transition. The spec is public surface under semver ([plugin API](../plugin-api.md#versioning)).

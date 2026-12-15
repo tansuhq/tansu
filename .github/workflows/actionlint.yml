@@ -1,0 +1,39 @@
+name: actionlint
+
+# Rule 8, docs/architecture/rules-registry.md. Lints the workflows (and
+# their shell steps, through the runner's shellcheck). Installed with
+# `go install` at a pinned version, verified by the Go checksum database.
+# Path-filtered: it is not a required check.
+
+on:
+  pull_request:
+    paths: [".github/workflows/**"]
+  push:
+    branches: [main]
+    paths: [".github/workflows/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actionlint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ACTIONLINT_VERSION: v1.7.12
+  GOTOOLCHAIN: auto
+
+jobs:
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install actionlint
+        run: |
+          go version
+          go install "github.com/rhysd/actionlint/cmd/actionlint@${ACTIONLINT_VERSION}"
+      - run: '"$(go env GOPATH)/bin/actionlint" -color'

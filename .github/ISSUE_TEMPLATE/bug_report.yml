@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Tansu or a standard plugin does not work as documented.
+labels: [type:bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste real financial data** (amounts, merchants, account names, spreadsheets, database files) into an issue: everything here is public. Reproduce on synthetic data instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Install the expenses plugin
+        2. Import the synthetic CSV attached below
+        3. Open Expenses → Pareto
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics bundle
+      description: Output of `tansu diagnostics` or Settings → About → Diagnostics. It lists versions, plugins, migration state and recent logs with amounts, descriptions, merchants and account names redacted. Check it before you paste it.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Tansu version and how you run it
+      placeholder: "1.2.0, docker run on a Raspberry Pi 5 (arm64)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data
+      options:
+        - label: This issue contains no real financial data.
+          required: true
