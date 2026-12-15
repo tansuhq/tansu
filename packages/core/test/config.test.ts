@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import { type ConfigResult, configFromEnvironment, parseConfig, resolveFileVariables } from "../src/config.ts";
+
+const SECRET = "s3cr3t-v4lue";
+const noFiles = (path: string): string => {
+  throw new Error(`unexpected read of ${path}`);
+};
+
+function errorsOf(result: ConfigResult): string[] {
+  if (result.ok) throw new Error("expected errors");
+  return result.errors;
+}
+
+describe("parseConfig", () => {
+  it("applies the defaults to an empty environment", () => {
+    expect(parseConfig({})).toEqual({
+      ok: true,
+      config: { port: 7070, dataDir: "/data", publicUrl: null, logLevel: "info" },
+      warnings: [],
+    });
+  });
+
+  it("reads every variable it knows", () => {
+    const result = parseConfig({
+      TANSU_PORT: "8123",
+      TANSU_DATA_DIR: "/srv/tansu",
+      TANSU_PUBLIC_URL: "https://tansu.example.org/",
+      TANSU_LOG_LEVEL: "debug",
+    });
+    expect(result).toEqual({
+      ok: true,
+      config: { port: 8123, dataDir: "/srv/tansu", publicUrl: "https://tansu.example.org", logLevel: "debug" },
+      warnings: [],
+    });
+  });
+
+  it("treats an empty value as unset", () => {
+    const result = parseConfig({ TANSU_PORT: "", TANSU_PUBLIC_URL: "" });
+    expect(result.ok && result.config).toMatchObject({ port: 7070, publicUrl: null });
+  });
+
+  it("keeps a public URL's path, without its trailing slash", () => {
+    const result = parseConfig({ TANSU_PUBLIC_URL: "http://nas.local:7070/tansu/" });
+    expect(result.ok && result.config.publicUrl).toBe("http://nas.local:7070/tansu");
+  });
+
+  it("rejects ports that are not whole numbers from 1 to 65535", () => {
+    for (const port of ["0", "65536", "-1", "80.5", "8o80", "1e3", " 80", "0x50"]) {
+      expect(errorsOf(parseConfig({ TANSU_PORT: port })), port).toEqual([
+        "TANSU_PORT: must be a whole number from 1 to 65535",
+      ]);
+    }
+  });
+
+  it("rejects a public URL that is not plain http(s)", () => {
+    for (const url of [
+      "ftp://example.org",
+      "example.org",
+      "javascript:alert(1)",
+      "https://user:pw@example.org",
+      "https://example.org/?a=1",
+      "https://example.org/#x",
+    ]) {
+      expect(errorsOf(parseConfig({ TANSU_PUBLIC_URL: url })), url).toEqual([
+        "TANSU_PUBLIC_URL: must be an http or https URL without credentials, query or fragment",
+      ]);
+    }
+  });
+
+  it("rejects an unknown log level and a relative data directory", () => {
+    expect(errorsOf(parseConfig({ TANSU_LOG_LEVEL: "verbose", TANSU_DATA_DIR: "data" }))).toEqual([
+      "TANSU_DATA_DIR: must be an absolute path",
+      "TANSU_LOG_LEVEL: must be one of debug, info, warn, error",
+    ]);
+  });
+
+  it("warns about TANSU_ names it does not know, and ignores other variables", () => {
+    const result = parseConfig({ TANSU_PROT: "8080", HOME: "/root", PATH: "/bin" });
+    expect(result).toMatchObject({ ok: true, warnings: ["TANSU_PROT is not a known variable and is ignored"] });
+  });
+
+  it("never puts a value in an error or a warning", () => {
+    const result = parseConfig({
+      TANSU_PORT: SECRET,
+      TANSU_DATA_DIR: SECRET,
+      TANSU_PUBLIC_URL: SECRET,
+      TANSU_LOG_LEVEL: SECRET,
+      [`TANSU_${SECRET.toUpperCase()}`]: SECRET,
+    });
+    const text = JSON.stringify(result);
+    expect(text).not.toContain(SECRET);
+    expect(errorsOf(result)).toHaveLength(4);
+  });
+});
+
+describe("resolveFileVariables", () => {
+  it("reads TANSU_X_FILE into TANSU_X, trimming one trailing newline", () => {
+    const files: Record<string, string> = { "/run/secrets/url": "https://a.example\n", "/run/secrets/level": "warn" };
+    const { env, errors } = resolveFileVariables(
+      { TANSU_PUBLIC_URL_FILE: "/run/secrets/url", TANSU_LOG_LEVEL_FILE: "/run/secrets/level", OTHER: "x" },
+      (path) => files[path] ?? "",
+    );
+    expect(errors).toEqual([]);
+    expect(env).toEqual({ TANSU_PUBLIC_URL: "https://a.example", TANSU_LOG_LEVEL: "warn", OTHER: "x" });
+  });
+
+  it("trims a Windows line ending too, but only one", () => {
+    const { env } = resolveFileVariables({ TANSU_DATA_DIR_FILE: "/f" }, () => "/data\r\n\n");
+    expect(env.TANSU_DATA_DIR).toBe("/data\r\n");
+    const { env: crlf } = resolveFileVariables({ TANSU_DATA_DIR_FILE: "/f" }, () => "/data\r\n");
+    expect(crlf.TANSU_DATA_DIR).toBe("/data");
+  });
+
+  it("refuses a variable set both directly and through a file", () => {
+    const { errors } = resolveFileVariables({ TANSU_PORT: "7070", TANSU_PORT_FILE: "/f" }, noFiles);
+    expect(errors).toEqual(["TANSU_PORT and TANSU_PORT_FILE are both set: set only one"]);
+  });
+
+  it("reports a file it cannot read without naming the path or the cause", () => {
+    const { errors } = resolveFileVariables({ TANSU_PUBLIC_URL_FILE: `/run/${SECRET}` }, () => {
+      throw new Error(`ENOENT /run/${SECRET}`);
+    });
+    expect(errors).toEqual(["TANSU_PUBLIC_URL_FILE: the file cannot be read"]);
+  });
+
+  it("leaves the _FILE form of an unknown variable alone, so it is warned about", () => {
+    const { env } = resolveFileVariables({ TANSU_NOPE_FILE: "/f" }, noFiles);
+    expect(env).toEqual({ TANSU_NOPE_FILE: "/f" });
+    expect(parseConfig(env)).toMatchObject({ warnings: ["TANSU_NOPE_FILE is not a known variable and is ignored"] });
+  });
+});
+
+describe("configFromEnvironment", () => {
+  it("resolves files, then validates", () => {
+    const result = configFromEnvironment({ TANSU_PORT_FILE: "/f" }, () => "9000\n");
+    expect(result.ok && result.config.port).toBe(9000);
+  });
+
+  it("reports file errors and value errors together", () => {
+    const result = configFromEnvironment({ TANSU_PORT: "1", TANSU_PORT_FILE: "/f", TANSU_LOG_LEVEL: "loud" }, noFiles);
+    expect(errorsOf(result)).toEqual([
+      "TANSU_PORT and TANSU_PORT_FILE are both set: set only one",
+      "TANSU_LOG_LEVEL: must be one of debug, info, warn, error",
+    ]);
+  });
+});
