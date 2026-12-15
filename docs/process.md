@@ -85,7 +85,7 @@ Take the lowest-numbered `ready` issue in the current milestone → write the te
 
 ### `npm run verify`
 
-The one local gate, green before every push to a PR, and the first CI job, which installs with `npm ci --ignore-scripts` from the committed lockfile. It runs the docs check, the workflow check, the process tooling's own tests, Biome format and lint (`biome ci`), the typecheck (`tsc -b`) and the unit tests with coverage (at least 80% of lines per logic file). Phase 1 adds, as their code arrives: the portability test, the migrations check, licence and manifest validation, and the i18n completeness test. Each one is a numbered rule in the [rules registry](architecture/rules-registry.md).
+The one local gate, green before every push to a PR, and the first CI job, which installs with `npm ci --ignore-scripts` from the committed lockfile. It runs the docs check, the workflow check, the licence check ([`scripts/check-licences.mjs`](../scripts/check-licences.mjs)), the process tooling's own tests, Biome format and lint (`biome ci`), the typecheck (`tsc -b`) and the unit tests with coverage (at least 80% of lines per logic file). Phase 1 adds, as their code arrives: the portability test, the migrations check, licence and manifest validation, and the i18n completeness test. Each one is a numbered rule in the [rules registry](architecture/rules-registry.md).
 
 ### Claude Code hooks
 
@@ -109,7 +109,8 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 | `DCO` | [`pr.yml`](../.github/workflows/pr.yml) | Phase 0 |
 | `secret scan` (gitleaks, on PRs, `main` and weekly) | [`secret-scan.yml`](../.github/workflows/secret-scan.yml) | Phase 0 |
 | `actionlint` (when workflows change) | [`actionlint.yml`](../.github/workflows/actionlint.yml) | Phase 0 |
-| build; Docker build (multi-arch on `main`); e2e smoke; dependency audit (audit-ci, allowlist cross-referenced in accepted-risks.md, weekly on `main`); licence check; CodeQL code scanning | | Phase 1 |
+| `build` (`npm run build` in every workspace) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
+| Docker build (multi-arch on `main`); e2e smoke; dependency audit (audit-ci, allowlist cross-referenced in accepted-risks.md, weekly on `main`); CodeQL code scanning | | Phase 1 |
 
 Workflow rules, checked by [`scripts/check-workflows.mjs`](../scripts/check-workflows.mjs) inside `verify`: every workflow declares top-level `permissions`; every action is pinned to a full commit SHA with its version in a comment; local actions and digest-pinned Docker images are allowed. Workflows also cancel superseded runs.
 
@@ -117,7 +118,7 @@ The required checks on `main` are `verify`, `PR title`, `DCO` and `secret scan`,
 
 ### Dependabot
 
-[`.github/dependabot.yml`](../.github/dependabot.yml): weekly, a 7-day cooldown, minor and patch updates grouped, majors left for a human. Phase 0 tracks GitHub Actions only; npm and the Docker base image join in Phase 1, with the base image pinned to an exact patch version and no automatic major bumps.
+[`.github/dependabot.yml`](../.github/dependabot.yml): weekly, a 7-day cooldown, minor and patch updates grouped, majors left for a human. It tracks GitHub Actions and npm (the root lockfile, which covers every workspace); the Docker base image joins with the Dockerfile, with the base image pinned to an exact patch version and no automatic major bumps.
 
 ## One-time repository setup
 

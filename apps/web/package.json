@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "tsc -b && vite build",
     "dev": "vite"
   },
   "dependencies": {
