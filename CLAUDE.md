@@ -33,6 +33,7 @@ npm ci --ignore-scripts                 # install from the lockfile, as CI does
 npm run verify                          # the one gate: docs, workflows, licences, migrations, process tests, biome ci, tsc -b, vitest --coverage
 npm run format                          # apply Biome's formatting and safe fixes
 npm run build                           # build every workspace, as CI's build job does
+npm start                               # run the built server (TANSU_DATA_DIR=/tmp/x for a scratch instance)
 npm run check:pr-title -- "docs: ..."   # check a PR title before opening the PR
 ```
 

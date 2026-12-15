@@ -5,9 +5,13 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "start": "node dist/src/main.js"
   },
   "dependencies": {
-    "@tansuhq/core": "0.0.0"
+    "@hono/node-server": "2.1.13",
+    "@tansuhq/adapter-node": "0.0.0",
+    "@tansuhq/core": "0.0.0",
+    "hono": "5.0.3"
   }
 }
