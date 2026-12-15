@@ -14,6 +14,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
+    "drizzle-orm": "1.0.0-rc.6",
     "zod": "4.6.7"
   }
 }
