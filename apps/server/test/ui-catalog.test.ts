@@ -52,7 +52,7 @@ const instance = { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-I
 describe("uiCatalog", () => {
   it("lists a viewer's pages and widgets with their specs, and the nav entries that lead to them", () => {
     expect(uiCatalog([goals], "viewer", specs, instance)).toEqual({
-      instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-IT" },
+      instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-IT", timeZone: "UTC" },
       settings: [],
       pages: [
         {

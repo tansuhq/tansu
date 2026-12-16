@@ -119,6 +119,7 @@ describe("first-boot setup", () => {
       baseCurrency: "JPY",
       currencyExponent: 0,
       numberLocale: "ja-JP",
+      timeZone: "Asia/Tokyo",
     });
     await server.close();
     booted.splice(0);

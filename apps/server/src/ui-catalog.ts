@@ -32,8 +32,8 @@ export type CatalogWidget = {
   spec: BlockSpec;
 };
 export type DisabledItem = { plugin: string; kind: "page" | "widget"; id: string; reason: string };
-/** What the shell needs to format values: the instance's number settings. */
-export type CatalogInstance = Pick<Instance, "baseCurrency" | "currencyExponent" | "numberLocale">;
+/** What the shell needs to format values and show in Settings → Instance. */
+export type CatalogInstance = Pick<Instance, "baseCurrency" | "currencyExponent" | "numberLocale" | "timeZone">;
 export type CatalogNavEntry = {
   plugin: string;
   page: string;
@@ -68,9 +68,9 @@ export function uiCatalog(
   instance: CatalogInstance,
   configSchemas: ConfigSchemas = new Map(),
 ): UiCatalog {
-  const { baseCurrency, currencyExponent, numberLocale } = instance;
+  const { baseCurrency, currencyExponent, numberLocale, timeZone } = instance;
   const catalog: UiCatalog = {
-    instance: { baseCurrency, currencyExponent, numberLocale },
+    instance: { baseCurrency, currencyExponent, numberLocale, timeZone },
     pages: [],
     widgets: [],
     nav: [],

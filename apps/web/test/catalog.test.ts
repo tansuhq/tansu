@@ -11,7 +11,7 @@ import {
 
 const kpi = { spec: 1, type: "kpi", title: "budget:kpi.k", data: { path: "k" }, format: "number" } as const;
 const catalog: Catalog = {
-  instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US" },
+  instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "UTC" },
   pages: [
     {
       plugin: "goals",

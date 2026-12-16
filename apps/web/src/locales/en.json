@@ -21,12 +21,29 @@
   "settings": {
     "title": "Settings",
     "empty": "Nothing to set yet.",
-    "plugins": "Plugins",
     "choose": "Choose…",
     "onePerLine": "One per line.",
     "save": "Save",
     "saving": "Saving…",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "sections": "Settings sections",
+    "noPlugins": "No plugin has settings you can change.",
+    "forbidden": "Your role cannot open this section.",
+    "later": "Coming in a later version.",
+    "section": {
+      "instance": "Instance",
+      "users": "Users",
+      "plugins": "Plugins",
+      "appearance": "Appearance",
+      "backups": "Backups"
+    },
+    "instance": {
+      "currency": "Base currency",
+      "language": "Language",
+      "numberLocale": "Number format",
+      "timeZone": "Time zone",
+      "readOnly": "Chosen at setup. Changing them comes in a later version."
+    }
   },
   "page": {
     "loading": "Loading the page…",

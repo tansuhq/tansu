@@ -89,14 +89,66 @@ describe("PluginSettingsView", () => {
   });
 });
 
+const instance = { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-IT", timeZone: "Europe/Rome" };
+
+async function page(props: Partial<Parameters<typeof SettingsPage>[0]> = {}, language: "en" | "it" = "en") {
+  const i18n = await createI18n({ language, fetch: async () => new Response("{}", { status: 404 }) });
+  i18n.addResourceBundle(language, "goals", { name: "Savings goals" });
+  return renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <SettingsPage userRole="viewer" settings={[]} instance={instance} {...props} />
+    </I18nextProvider>,
+  );
+}
+
+const sectionLinks = (html: string) =>
+  [...html.matchAll(/<a [^>]*href="(\/settings\/[a-z]+)"/g)].map((match) => match[1]);
+
 describe("SettingsPage", () => {
   it("says so when there is nothing to set", async () => {
-    const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
-    const html = renderToStaticMarkup(
-      <I18nextProvider i18n={i18n}>
-        <SettingsPage settings={[]} />
-      </I18nextProvider>,
-    );
+    const html = await page();
     expect(html).toContain("Nothing to set yet.");
+    expect(html).not.toContain("<nav");
+  });
+
+  it("shows an admin the five sections and opens Instance first, read-only", async () => {
+    const html = await page({ userRole: "admin" });
+    expect(sectionLinks(html)).toEqual([
+      "/settings/instance",
+      "/settings/users",
+      "/settings/plugins",
+      "/settings/appearance",
+      "/settings/backups",
+    ]);
+    expect(html).toMatch(/<a href="\/settings\/instance" aria-current="page"/);
+    expect(html).toMatch(/<h2[^>]*>Instance<\/h2>/);
+    for (const value of ["EUR", "it-IT", "Europe/Rome", "English", "Chosen at setup."]) expect(html).toContain(value);
+  });
+
+  it("opens the asked section, with a placeholder for those later slices fill", async () => {
+    for (const section of ["users", "appearance", "backups"] as const) {
+      const html = await page({ userRole: "admin", section });
+      expect(html).toMatch(new RegExp(`<a href="/settings/${section}" aria-current="page"`));
+      expect(html).toContain("Coming in a later version.");
+    }
+    const plugins = await page({ userRole: "admin", section: "plugins" });
+    expect(plugins).toContain("No plugin has settings you can change.");
+  });
+
+  it("gives an editor only Plugins, and refuses the admin's sections", async () => {
+    const settings = [{ plugin: "goals", title: "goals:name" }];
+    const html = await page({ userRole: "editor", settings });
+    expect(sectionLinks(html)).toEqual(["/settings/plugins"]);
+    expect(html).toMatch(/<a href="\/settings\/plugins\/goals"[^>]*>Savings goals<\/a>/);
+    const refused = await page({ userRole: "editor", settings, section: "backups" });
+    expect(refused).toContain('role="alert"');
+    expect(refused).toContain("Your role cannot open this section.");
+    expect(refused).not.toContain("Coming in a later version.");
+  });
+
+  it("speaks Italian", async () => {
+    const html = await page({ userRole: "admin" }, "it");
+    for (const text of ["Impostazioni", "Istanza", "Utenti", "Aspetto", "Backup", "Fuso orario", "italiano"])
+      expect(html).toContain(text);
   });
 });
