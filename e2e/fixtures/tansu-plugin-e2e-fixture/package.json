@@ -1,0 +1,59 @@
+{
+  "name": "tansu-plugin-e2e-fixture",
+  "version": "1.0.0",
+  "description": "A synthetic plugin the docker smoke test publishes to a local registry and installs. Never published anywhere else.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "ui",
+    "locales",
+    "config.schema.json"
+  ],
+  "tansu": {
+    "manifest": 1,
+    "id": "e2e-fixture",
+    "kind": "analysis",
+    "runtimes": [
+      "node"
+    ],
+    "configSchema": "config.schema.json",
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "board",
+          "title": "e2e-fixture:pages.board",
+          "spec": "ui/board.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "count",
+          "title": "e2e-fixture:kpi.count",
+          "spec": "ui/count.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "board",
+          "icon": "globe",
+          "weight": 50
+        }
+      ]
+    }
+  }
+}

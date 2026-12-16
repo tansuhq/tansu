@@ -1,0 +1,6 @@
+{
+  "name": "E2E fixture",
+  "pages": { "board": "Fixture board" },
+  "kpi": { "count": "Fixture count" },
+  "settings": { "label": "Board label", "labelHelp": "Shown nowhere: the smoke test only looks for the field." }
+}

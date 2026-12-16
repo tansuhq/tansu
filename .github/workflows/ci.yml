@@ -68,3 +68,22 @@ jobs:
         run: |
           size=$(docker image inspect --format '{{.Size}}' tansu:ci)
           echo "tansu:ci (${{ matrix.arch }}): $((size / 1000000)) MB uncompressed" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The docker smoke test (M1-26): the image as a user meets it, with a
+  # fixture plugin installed from a local Verdaccio (scripts/e2e-smoke.sh).
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - run: npm ci --ignore-scripts
+      # The browser for the lockfile's Playwright, with its system libraries.
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: docker build --file apps/server/Dockerfile --tag tansu:e2e .
+      - run: scripts/e2e-smoke.sh tansu:e2e

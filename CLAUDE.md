@@ -36,6 +36,7 @@ npm run build                           # build every workspace, as CI's build j
 npm start                               # run the built server under its supervisor (TANSU_DATA_DIR=/tmp/x for a scratch instance)
 npm run check:pr-title -- "docs: ..."   # check a PR title before opening the PR
 docker compose up --build               # build and run the image on a fresh volume; CI smoke-tests it with scripts/smoke-image.sh
+scripts/e2e-smoke.sh <image>            # the e2e job: Verdaccio, a fixture plugin, Playwright (E2E_CHROMIUM=<path> for a local browser)
 ```
 
 ## Rules

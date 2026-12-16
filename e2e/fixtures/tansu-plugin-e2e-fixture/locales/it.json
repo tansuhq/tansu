@@ -1,0 +1,9 @@
+{
+  "name": "Fixture E2E",
+  "pages": { "board": "Bacheca di prova" },
+  "kpi": { "count": "Conteggio di prova" },
+  "settings": {
+    "label": "Etichetta della bacheca",
+    "labelHelp": "Non compare da nessuna parte: lo smoke test cerca solo il campo."
+  }
+}

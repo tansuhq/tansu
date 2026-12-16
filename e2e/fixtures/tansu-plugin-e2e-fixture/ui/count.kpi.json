@@ -1,0 +1,7 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "e2e-fixture:kpi.count",
+  "data": { "path": "kpi/count" },
+  "format": "number"
+}
