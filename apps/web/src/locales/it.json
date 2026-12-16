@@ -1,0 +1,11 @@
+{
+  "app": {
+    "title": "Tansu",
+    "loading": "Caricamento…"
+  },
+  "plugins": {
+    "count_one": "{{count}} plugin",
+    "count_many": "{{count}} di plugin",
+    "count_other": "{{count}} plugin"
+  }
+}

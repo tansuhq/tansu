@@ -158,6 +158,26 @@ describe("plugin logs (rule 29)", () => {
   });
 });
 
+describe("plugin locales", () => {
+  it("are served from each ready plugin's locales directory, without a session", async () => {
+    const env = layout();
+    env.standard("ledger", {
+      manifest: { locales: "locales" },
+      files: { "locales/en.json": '{"name":"Ledger"}', "locales/it.json": '{"name":"Registro"}' },
+    });
+    env.installed("broken", {
+      manifest: { locales: "locales" },
+      entry: "export default {};\n",
+      files: { "locales/en.json": '{"name":"Broken"}' },
+    });
+    const server = await env.boot();
+    const it_ = await server.app.request("/api/_tansu/locales/ledger/it");
+    expect(it_.status).toBe(200);
+    expect(await it_.json()).toEqual({ name: "Registro" });
+    expect((await server.app.request("/api/_tansu/locales/broken/en")).status).toBe(404);
+  });
+});
+
 describe("plugin loading", () => {
   it("loads a valid standard and installed plugin, records them and becomes ready", async () => {
     const env = layout();
