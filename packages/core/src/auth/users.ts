@@ -143,11 +143,9 @@ export async function resetPassword(
 ): Promise<string> {
   const user = await findUser(db, username);
   if (!user) throw new UserError("no_such_user", "no such user");
-  // 24 characters of a 32-letter alphabet: 120 bits, without modulo bias.
+  // 24 characters of a 32-letter alphabet, 5 random bits each: 120 bits.
   const alphabet = "abcdefghijklmnopqrstuvwxyz234567";
-  const password = [...crypto.getRandomValues(new Uint8Array(24))]
-    .map((byte) => alphabet[byte % alphabet.length])
-    .join("");
+  const password = [...crypto.getRandomValues(new Uint8Array(24))].map((byte) => alphabet[byte & 31]).join("");
   await changePassword(db, hasher, user.id, password, now);
   await clearSecondFactor(db, user.id);
   return password;
