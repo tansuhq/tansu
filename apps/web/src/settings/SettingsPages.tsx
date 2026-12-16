@@ -15,6 +15,7 @@ import {
 } from "./client.ts";
 import { fieldsOf } from "./form.ts";
 import { type AuthStatusState, startAuthStatus } from "./instance-auth.ts";
+import { ManagePlugins } from "./ManagePlugins.tsx";
 import { PluginCatalog } from "./PluginCatalog.tsx";
 import { SettingsFields } from "./SettingsForm.tsx";
 import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
@@ -61,6 +62,7 @@ function PluginsSection({
       )}
       {catalog ? (
         <>
+          <ManagePlugins />
           <h3 className="text-base">{t("settings.catalog.title")}</h3>
           <PluginCatalog />
         </>

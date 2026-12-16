@@ -98,21 +98,25 @@ export function installReducer(state: InstallState, action: InstallAction): Inst
   }
 }
 
-const post = (body: unknown): RequestInit => ({
+export const post = (body: unknown): RequestInit => ({
   method: "POST",
   credentials: "same-origin",
   headers: { "content-type": "application/json", accept: "application/json" },
   body: JSON.stringify(body),
 });
 
-async function refusal(response: Response): Promise<InstallAction> {
+export async function refusal(response: Response): Promise<Extract<InstallAction, { type: "refused" }>> {
   const body = (await response.json().catch(() => ({}))) as { error?: { code?: unknown; message?: unknown } };
   const code = typeof body.error?.code === "string" ? body.error.code : "unknown";
   const detail = typeof body.error?.message === "string" ? body.error.message : null;
   return { type: "refused", code, detail };
 }
 
-const network = (): InstallAction => ({ type: "refused", code: "network", detail: null });
+export const network = (): Extract<InstallAction, { type: "refused" }> => ({
+  type: "refused",
+  code: "network",
+  detail: null,
+});
 
 export type RestartOptions = {
   sleep?: (ms: number) => Promise<void>;
@@ -126,7 +130,13 @@ export type RestartOptions = {
  * answers for a moment after the 202, so an answer only counts once it shows
  * the version asked for or follows a moment when the server did not answer.
  */
-export async function awaitRestart(fetch: Fetch, check: Check, options: RestartOptions = {}): Promise<InstallAction> {
+export async function awaitRestart(
+  fetch: Fetch,
+  check: Pick<Check, "package" | "version">,
+  options: RestartOptions = {},
+  /** Whether a row can only come from the new process; the installed version by default. */
+  isNew: (plugin: LoadedPlugin | null) => boolean = (plugin) => plugin?.version === check.version,
+): Promise<Extract<InstallAction, { type: "restarted" | "timeout" }>> {
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const now = options.now ?? Date.now;
   const interval = options.intervalMs ?? 1000;
@@ -144,7 +154,7 @@ export async function awaitRestart(fetch: Fetch, check: Check, options: RestartO
     }
     const body = (await response.json().catch(() => null)) as { plugins?: LoadedPlugin[] } | null;
     const plugin = body?.plugins?.find((row) => row.package === check.package) ?? null;
-    if (plugin?.version === check.version || wentDown) return { type: "restarted", plugin };
+    if (isNew(plugin) || wentDown) return { type: "restarted", plugin };
   }
   return { type: "timeout" };
 }

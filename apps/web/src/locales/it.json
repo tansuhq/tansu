@@ -188,6 +188,40 @@
         "network": "Tansu non è raggiungibile. Controlla la connessione e riprova.",
         "other": "L'installazione non è riuscita."
       }
+    },
+    "manage": {
+      "installed": "Plugin installati",
+      "noneInstalled": "Nessun plugin installato dal registry.",
+      "disabled": "Disattivato: {{reason}}",
+      "uninstall": "Disinstalla",
+      "leftovers": "Lasciati dai plugin disinstallati",
+      "table_one": "{{name}}: {{count}} riga, {{size}}",
+      "table_many": "{{name}}: {{count}} righe, {{size}}",
+      "table_other": "{{name}}: {{count}} righe, {{size}}",
+      "settingsLeft": "Restano anche le sue impostazioni.",
+      "purge": "Elimina i dati",
+      "uninstallTitle": "Disinstalla {{name}}",
+      "uninstallText": "Il pacchetto viene rimosso e il server si riavvia. Tabelle e impostazioni restano, così una reinstallazione ritrova i dati; puoi eliminarli dopo.",
+      "uninstalling": "Disinstallazione in corso: npm rimuove il pacchetto e viene fatto il backup del database…",
+      "purgeTitle": "Elimina i dati di {{name}}",
+      "purgeText": "Dopo un backup, queste tabelle vengono eliminate con le loro righe, insieme alle impostazioni e ai record di migrazione del plugin: {{tables}}. Solo il ripristino del backup le riporta indietro.",
+      "purging": "Backup del database, poi eliminazione…",
+      "uninstalled": "{{name}} è disinstallato.",
+      "purged": "I dati di {{name}} sono eliminati.",
+      "failedTitle": "Non è andata",
+      "errors": {
+        "installed": "Il plugin è ancora installato: prima disinstallalo.",
+        "not_found": "Di quel plugin non resta nulla.",
+        "not_installed": "Quel pacchetto non è installato.",
+        "standard_plugin": "I plugin standard fanno parte di Tansu e non si possono disinstallare.",
+        "uninstall_failed": "npm non è riuscito a rimuovere il pacchetto. Non è cambiato nulla.",
+        "backup_failed": "Il backup del database non è riuscito, quindi non è cambiato nulla.",
+        "rollback_failed": "La modifica non è riuscita e non è stato possibile ripristinare i plugin precedenti. Controlla il log del server.",
+        "change_pending": "Un'altra modifica ai plugin è in corso o attende un riavvio.",
+        "rolled_back": "Il server non è partito senza il plugin, quindi è stato rimesso. Il motivo è nel log del server.",
+        "timeout": "Il server non è tornato dopo tre minuti. Controlla il log del server.",
+        "network": "Tansu non è raggiungibile. Controlla la connessione e riprova."
+      }
     }
   },
   "page": {

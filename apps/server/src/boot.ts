@@ -12,6 +12,7 @@ import {
   type DatabaseAdapter,
   type LoadedPlugin,
   type LogLevel,
+  leftoverRoutes,
   loadPlugins,
   logSink,
   type PasswordHasher,
@@ -204,6 +205,8 @@ export async function boot({
       );
     const installer = createInstaller({
       versions: readyVersions,
+      standard: () =>
+        new Set(plugins.plugins.flatMap((plugin) => (plugin.source === "standard" ? [plugin.packageName] : []))),
       dir: join(dataDir, "plugins"),
       registry: npmRegistry,
       npm,
@@ -234,6 +237,11 @@ export async function boot({
         reason,
       })),
     );
+    leftoverRoutes(api, {
+      db: database.db,
+      loaded: () => new Set(plugins.plugins.flatMap((plugin) => (plugin.pluginId ? [plugin.pluginId] : []))),
+      backup: () => database.backup(backupDir),
+    });
     catalogRoutes(
       api,
       createPluginCatalog({

@@ -55,6 +55,8 @@ export type InstallerOptions = {
   installed: () => readonly InstalledPlugin[];
   /** The version each loaded package runs, for the dry run; none by default. */
   versions?: () => ReadonlyMap<string, string>;
+  /** The standard plugins' package names: they ship with Tansu and cannot be uninstalled. */
+  standard?: () => ReadonlySet<string>;
   fetch?: typeof fetch;
   now?: () => Date;
   log?: (line: string) => void;
@@ -89,8 +91,12 @@ export type LoadedPluginRow = {
   reason: string | null;
 };
 
+export type UninstallOutcome = { ok: true; package: string; version: string } | Refusal;
+
 export type Installer = {
   install(name: unknown, version: unknown): Promise<InstallOutcome>;
+  /** Removes an installed package through the same snapshot, marker and restart; its data stays. */
+  uninstall(name: unknown): Promise<UninstallOutcome>;
   check(name: unknown, version: unknown): Promise<CheckOutcome>;
 };
 
@@ -222,6 +228,25 @@ export function createInstaller(options: InstallerOptions): Installer {
       };
     },
 
+    async uninstall(name) {
+      if (typeof name !== "string" || !isRegistryName(name))
+        return { ...fail(422, "validation", "name an installed package"), fields: { name: "invalid" } };
+      if (options.standard?.().has(name))
+        return fail(422, "standard_plugin", `${name} ships with Tansu and cannot be uninstalled`);
+      const version = dependencies()[name];
+      if (!version) return fail(404, "not_installed", `${name} is not installed`);
+      if (state !== "idle" || readPendingChange(dir))
+        return fail(409, "change_pending", "another plugin change is running or waits for a restart");
+      state = "busy";
+      let outcome: UninstallOutcome = fail(500, "internal", "the uninstall stopped unexpectedly");
+      try {
+        outcome = await remove(name, version);
+        return outcome;
+      } finally {
+        state = outcome.ok ? "done" : "idle";
+      }
+    },
+
     async install(name, version = "latest") {
       const refused = invalid(name, version);
       if (refused) return refused;
@@ -237,6 +262,52 @@ export function createInstaller(options: InstallerOptions): Installer {
       }
     },
   };
+
+  // The packages npm installed under `dir`, with their exact versions.
+  function dependencies(): Record<string, string> {
+    try {
+      const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { dependencies?: unknown };
+      return typeof pkg.dependencies === "object" && pkg.dependencies !== null
+        ? (pkg.dependencies as Record<string, string>)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  async function remove(name: string, version: string): Promise<UninstallOutcome> {
+    snapshotTree(dir);
+    const undo = async (outcome: Refusal): Promise<Refusal> => {
+      try {
+        await restoreTree(dir, npm);
+      } catch (error) {
+        warn("plugin rollback failed", { package: name, version, reason: message(error) });
+        return fail(500, "rollback_failed", "the uninstall failed and the previous plugins could not be restored");
+      }
+      return outcome;
+    };
+    try {
+      await npm(["uninstall", ...npmFlags(dir), name]);
+    } catch (error) {
+      warn("plugin uninstall failed", { package: name, version, reason: message(error) });
+      return undo(fail(502, "uninstall_failed", `npm could not uninstall ${name}`));
+    }
+    try {
+      await options.backup();
+    } catch (error) {
+      warn("backup before plugin change failed", { package: name, version, reason: message(error) });
+      return undo(fail(500, "backup_failed", "the database backup failed, so the change was undone"));
+    }
+    writePendingChange(dir, {
+      package: name,
+      version,
+      at: now().toISOString(),
+      rolledBack: false,
+      action: "uninstall",
+    });
+    log(JSON.stringify({ level: "info", message: "plugin uninstalled; restarting", package: name, version }));
+    return { ok: true, package: name, version };
+  }
 
   async function run(name: string, version: string): Promise<InstallOutcome> {
     const fetched = await packument(name);
@@ -259,6 +330,8 @@ export function createInstaller(options: InstallerOptions): Installer {
  * answers 202 on success and then calls `restart`, which ends this process
  * so the supervisor starts it again with the new plugin. POST
  * /_tansu/plugins/install/check takes the same body and installs nothing.
+ * POST /_tansu/plugins/uninstall `{ name }` removes an installed package the
+ * same way, keeping its data, and restarts.
  * GET /_tansu/plugins lists what this process loaded.
  */
 export function installRoutes(
@@ -278,6 +351,17 @@ export function installRoutes(
     }
     const { ok: _, ...answer } = outcome;
     return c.json(answer);
+  });
+  api.post("/_tansu/plugins/uninstall", requireRole("admin"), async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const { name } = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+    const outcome = await installer.uninstall(name);
+    if (!outcome.ok) {
+      const { status, code, message: text, fields } = outcome;
+      return c.json({ error: { code, message: text, ...(fields ? { fields } : {}) } }, status);
+    }
+    setImmediate(restart);
+    return c.json({ package: outcome.package, version: outcome.version, restarting: true }, 202);
   });
   // The plugins this process loaded, for the dialog's result after a restart.
   api.get("/_tansu/plugins", requireRole("admin"), (c) => c.json({ plugins: loaded() }));

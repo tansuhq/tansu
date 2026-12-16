@@ -242,7 +242,21 @@ On disk, under `<data>/plugins`: `.previous/` holds the snapshot, `.pending.json
 
 **Uninstall** removes the package and keeps the plugin's tables and settings, so a reinstall finds its data. Settings lists leftover tables with their size.
 
+Settings → Plugins lists the installed third-party plugins, each with Uninstall. `POST /api/_tansu/plugins/uninstall` (admin only), with `{"name": "<package>"}`, takes the same path as an install: snapshot, `npm uninstall`, backup, the `.pending.json` marker (with `"action": "uninstall"`), then a 202 and the restart. If the server then fails to boot twice, the supervisor restores the snapshot. It answers:
+- `422 standard_plugin` for a standard plugin, which ships with the image;
+- `404 not_installed` for a package npm did not install under `<data>/plugins`;
+- otherwise the install's codes, with `uninstall_failed` in place of `install_failed`.
+
 **Purge** is separate and explicit: after a backup, it drops the plugin's tables, its migration records and its settings. It needs the plugin to be uninstalled first.
+
+`GET /api/_tansu/plugins/leftovers` (admin only) lists every plugin id the database knows (from `_tansu_plugins`, `_tansu_migrations` and `_tansu_settings`) that this process did not load. Each entry comes with its tables, their row counts and sizes (from SQLite's `dbstat`, or null where the build lacks it), and whether it left settings. A plugin's tables are those with its prefix (see Tables), minus those with the longer prefix of another known plugin, so purging `yahoo` never touches `yahoo-prices`.
+
+`POST /api/_tansu/plugins/purge`, with `{"pluginId": "<id>"}`, answers:
+- `409 installed` for a plugin this process loaded, ready or disabled;
+- `404 not_found` when nothing is left of it;
+- `500 backup_failed` when the backup fails, and then nothing is dropped.
+
+Otherwise it drops the tables and deletes the plugin's migration records, settings and `_tansu_plugins` row in one transaction.
 
 **Upgrades of the standard plugins** come with the image: a new Tansu version ships new standard plugin versions, and their migrations run at the next boot after a backup.
 

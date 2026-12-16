@@ -186,6 +186,39 @@
         "network": "Tansu cannot be reached. Check the connection and try again.",
         "other": "The install failed."
       }
+    },
+    "manage": {
+      "installed": "Installed plugins",
+      "noneInstalled": "No plugin is installed from the registry.",
+      "disabled": "Disabled: {{reason}}",
+      "uninstall": "Uninstall",
+      "leftovers": "Left behind by uninstalled plugins",
+      "table_one": "{{name}}: {{count}} row, {{size}}",
+      "table_other": "{{name}}: {{count}} rows, {{size}}",
+      "settingsLeft": "Its settings are kept too.",
+      "purge": "Delete data",
+      "uninstallTitle": "Uninstall {{name}}",
+      "uninstallText": "The package is removed and the server restarts. Its tables and settings stay, so a reinstall finds its data; you can delete them afterwards.",
+      "uninstalling": "Uninstalling: npm is removing the package and the database is being backed up…",
+      "purgeTitle": "Delete the data of {{name}}",
+      "purgeText": "After a backup, these tables are dropped with their rows, along with the plugin's settings and migration records: {{tables}}. Only restoring the backup brings them back.",
+      "purging": "Backing up the database, then deleting…",
+      "uninstalled": "{{name}} is uninstalled.",
+      "purged": "The data of {{name}} is deleted.",
+      "failedTitle": "That did not work",
+      "errors": {
+        "installed": "The plugin is still installed: uninstall it first.",
+        "not_found": "Nothing is left of that plugin.",
+        "not_installed": "That package is not installed.",
+        "standard_plugin": "Standard plugins ship with Tansu and cannot be uninstalled.",
+        "uninstall_failed": "npm could not remove the package. Nothing changed.",
+        "backup_failed": "The database backup failed, so nothing changed.",
+        "rollback_failed": "The change failed and the previous plugins could not be restored. Check the server log.",
+        "change_pending": "Another plugin change is running or waits for a restart.",
+        "rolled_back": "The server did not start without the plugin, so it was put back. Check the server log for the reason.",
+        "timeout": "The server has not come back after three minutes. Check the server log.",
+        "network": "Tansu cannot be reached. Check the connection and try again."
+      }
     }
   },
   "page": {
