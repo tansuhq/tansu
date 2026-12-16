@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { SessionUser } from "./auth/client.ts";
 import { FormatContext } from "./blocks/context.ts";
 import type { Catalog } from "./catalog.ts";
 import { buildNav } from "./nav.ts";
@@ -7,18 +8,36 @@ import { parseRoute } from "./routes.ts";
 import { Sidebar } from "./Sidebar.tsx";
 import { PluginSettingsPage, SettingsPage } from "./settings/SettingsPages.tsx";
 
+/** Who is signed in, and the way out. */
+export function Account({ user, signOut }: { user: SessionUser; signOut: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center justify-between gap-2 px-5 py-2">
+      <span className="text-sm text-text-muted">{user.username}</span>
+      <button type="button" onClick={signOut} className="text-sm text-text underline hover:text-text-muted">
+        {t("auth.logout")}
+      </button>
+    </div>
+  );
+}
+
 /** The layout: the sidebar beside the content column, which keeps min-w-0 so wide content scrolls inside it. */
 export function Shell({
   pathname,
   search = "",
   catalog,
   failed,
+  user,
+  signOut,
 }: {
   pathname: string;
   /** The query string, which a custom page receives as `params`. */
   search?: string;
   catalog: Catalog;
   failed: boolean;
+  /** The signed-in user, named beside the logout button. */
+  user?: SessionUser;
+  signOut?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const route = parseRoute(pathname);
@@ -35,6 +54,7 @@ export function Shell({
         <aside className="bg-surface md:w-64 md:shrink-0 md:border-e-hairline">
           <p className="px-5 pt-4 font-display text-lg">{t("app.title")}</p>
           <Sidebar nodes={nodes} pathname={pathname} failed={failed} />
+          {user && signOut ? <Account user={user} signOut={signOut} /> : null}
         </aside>
         <main className="min-w-0 flex-1 p-card">
           {route.name === "home" ? <HomePage widgets={catalog.widgets} /> : null}

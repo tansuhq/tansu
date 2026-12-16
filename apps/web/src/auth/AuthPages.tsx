@@ -1,0 +1,252 @@
+import { type ChangeEvent, type FormEvent, type ReactNode, useReducer } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  amountSample,
+  currencyOptions,
+  type FormState,
+  formHandlers,
+  formReducer,
+  type SessionUser,
+  type SetupForm,
+  type Submitted,
+  setupDefaults,
+  submitLogin,
+  submitSetup,
+} from "./client.ts";
+
+// The two pages a visitor without a session sees: first-boot setup, while
+// no admin exists, and login. Text inputs are 16px so iOS does not zoom.
+
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+const browserFetch: Fetch = (url, init) => globalThis.fetch(url, init);
+
+const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
+const BUTTON =
+  "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
+
+function Field({
+  name,
+  label,
+  error,
+  help,
+  children,
+}: {
+  name: string;
+  label: string;
+  error?: string | undefined;
+  help?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={name} className="text-sm">
+        {label}
+      </label>
+      {children}
+      {help ? <p className="text-sm text-text-muted">{help}</p> : null}
+      {error ? (
+        <p id={`${name}-error`} role="alert" className="text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Card({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+  return (
+    <main className="flex min-h-dvh items-start justify-center bg-background p-card font-sans text-text md:items-center">
+      <section className="flex w-full max-w-md flex-col gap-grid bg-surface p-card">
+        <h1 className="font-display text-2xl">{title}</h1>
+        {intro ? <p className="text-text-muted">{intro}</p> : null}
+        {children}
+      </section>
+    </main>
+  );
+}
+
+type View<T> = {
+  state: FormState<T>;
+  onChange: (name: keyof T, value: string) => void;
+  onSubmit: (event: FormEvent) => void;
+};
+
+type Change<T> = (name: keyof T, value: string) => void;
+
+/** The input's change handler for field `name`. */
+const changeOf =
+  <T,>(onChange: Change<T>, name: keyof T) =>
+  (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    onChange(name, event.target.value);
+
+/** Setup, as data in and events out. */
+export function SetupView({ state, onChange, onSubmit }: View<SetupForm>) {
+  const { t, i18n } = useTranslation();
+  const { values, fields, busy, code } = state;
+  const error = (name: keyof SetupForm) => (fields[name] ? t(`setup.errors.${fields[name]}`) : undefined);
+  const input = (name: keyof SetupForm, type = "text", autoComplete?: string) => (
+    <input
+      id={name}
+      name={name}
+      type={type}
+      required
+      autoComplete={autoComplete}
+      value={values[name]}
+      aria-invalid={fields[name] ? true : undefined}
+      aria-describedby={fields[name] ? `${name}-error` : undefined}
+      onChange={changeOf(onChange, name)}
+      className={CONTROL}
+    />
+  );
+  const sample = amountSample(values.numberLocale, values.baseCurrency || "EUR");
+  return (
+    <Card title={t("setup.title")} intro={t("setup.intro")}>
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-grid">
+        <Field name="username" label={t("setup.username")} error={error("username")}>
+          {input("username", "text", "username")}
+        </Field>
+        <Field name="password" label={t("setup.password")} help={t("setup.passwordHelp")} error={error("password")}>
+          {input("password", "password", "new-password")}
+        </Field>
+        <Field
+          name="baseCurrency"
+          label={t("setup.currency")}
+          help={t("setup.currencyHelp")}
+          error={error("baseCurrency")}
+        >
+          <select
+            id="baseCurrency"
+            name="baseCurrency"
+            required
+            value={values.baseCurrency}
+            onChange={changeOf(onChange, "baseCurrency")}
+            className={CONTROL}
+          >
+            <option value="">{t("settings.choose")}</option>
+            {currencyOptions(i18n.language).map(({ code: currency, label }) => (
+              <option key={currency} value={currency}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field name="language" label={t("setup.language")} error={error("language")}>
+          <select
+            id="language"
+            name="language"
+            value={values.language}
+            onChange={changeOf(onChange, "language")}
+            className={CONTROL}
+          >
+            <option value="en">English</option>
+            <option value="it">Italiano</option>
+          </select>
+        </Field>
+        <Field
+          name="numberLocale"
+          label={t("setup.numberLocale")}
+          help={sample ? t("setup.numberLocaleHelp", { sample }) : undefined}
+          error={error("numberLocale")}
+        >
+          {input("numberLocale")}
+        </Field>
+        <Field name="timeZone" label={t("setup.timeZone")} help={t("setup.timeZoneHelp")} error={error("timeZone")}>
+          {input("timeZone")}
+        </Field>
+        {code ? (
+          <p role="alert" className="text-sm text-bad">
+            {t(`setup.errors.${code}`, { defaultValue: t("auth.failed") })}
+          </p>
+        ) : null}
+        <button type="submit" disabled={busy} className={BUTTON}>
+          {t(busy ? "setup.creating" : "setup.create")}
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+export type LoginForm = { username: string; password: string };
+
+/** Login, as data in and events out. */
+export function LoginView({ state, onChange, onSubmit }: View<LoginForm>) {
+  const { t } = useTranslation();
+  const { values, busy, code } = state;
+  return (
+    <Card title={t("login.title")}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-grid">
+        <Field name="username" label={t("login.username")}>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            required
+            autoComplete="username"
+            value={values.username}
+            onChange={changeOf(onChange, "username")}
+            className={CONTROL}
+          />
+        </Field>
+        <Field name="password" label={t("login.password")}>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={values.password}
+            onChange={changeOf(onChange, "password")}
+            className={CONTROL}
+          />
+        </Field>
+        {code ? (
+          <p role="alert" className="text-sm text-bad">
+            {t(`login.errors.${code}`, { defaultValue: t("auth.failed") })}
+          </p>
+        ) : null}
+        <button type="submit" disabled={busy} className={BUTTON}>
+          {t(busy ? "login.signingIn" : "login.signIn")}
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+/** Wires a form's reducer to a view; `send` posts the values, `signedIn` takes the user on success. */
+function useForm<T>(
+  initial: T,
+  send: (values: T) => Promise<Submitted>,
+  signedIn: (user: SessionUser) => void,
+): View<T> {
+  const [state, dispatch] = useReducer(formReducer<T>, { values: initial, busy: false, fields: {} });
+  return { state, ...formHandlers(state, dispatch, send, signedIn) };
+}
+
+export function SetupPage({
+  signedIn,
+  fetch = browserFetch,
+}: {
+  signedIn: (user: SessionUser) => void;
+  fetch?: Fetch;
+}) {
+  const initial = setupDefaults({
+    languages: globalThis.navigator?.languages ?? [],
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  return <SetupView {...useForm(initial, (values) => submitSetup(fetch, values), signedIn)} />;
+}
+
+export function LoginPage({
+  signedIn,
+  fetch = browserFetch,
+}: {
+  signedIn: (user: SessionUser) => void;
+  fetch?: Fetch;
+}) {
+  const view = useForm<LoginForm>(
+    { username: "", password: "" },
+    (values) => submitLogin(fetch, values.username, values.password),
+    signedIn,
+  );
+  return <LoginView {...view} />;
+}

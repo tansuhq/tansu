@@ -51,6 +51,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 - **Trusted-header mode** is off by default. When on, the header is honoured only from addresses inside `TANSU_TRUSTED_PROXIES`, and stripped from any other request before routing. Settings shows the effective configuration.
 - **API tokens** are random, shown once, stored as a hash, scoped (read-only in v1), revocable, with a last-used time.
 - A lost admin password is reset with a CLI command inside the container: possession of the host is the recovery factor.
+- **First boot.** Until an admin exists, `/setup` (public, like the login page) creates one together with the instance settings, and signs that admin in. The insert carries its own `NOT EXISTS` guard, so concurrent setups create one admin; once an admin exists the endpoint answers `409` before reading the request. Whoever reaches a fresh instance first becomes its admin: expose it only after setup.
 
 ### Requests
 

@@ -45,6 +45,12 @@ export function navigate(href: string, browser: Browser = window): void {
   browser.dispatchEvent(new Event(NAVIGATED));
 }
 
+/** Like navigate, but replaces the current entry: for a redirect, which Back should skip. */
+export function redirect(href: string, browser: Browser = window): void {
+  browser.history.replaceState(null, "", href);
+  browser.dispatchEvent(new Event(NAVIGATED));
+}
+
 /** Calls `onChange` after each navigate() and each back or forward; returns the unsubscribe. */
 export function subscribe(onChange: () => void, browser: Browser = window): () => void {
   browser.addEventListener("popstate", onChange);

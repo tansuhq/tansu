@@ -13,6 +13,7 @@ import {
   loadPlugins,
   logSink,
   type PasswordHasher,
+  readInstanceSettings,
   readPluginConfigs,
   runMigrations,
 } from "@tansuhq/core";
@@ -44,7 +45,7 @@ export const coreVersion = (): string => JSON.parse(readFileSync(corePackage(), 
 
 /**
  * The instance settings plugins see as `api.instance` until the setup
- * wizard (M1-11) stores the admin's choice.
+ * wizard stores the admin's choice in `_tansu_settings`.
  */
 export const PROVISIONAL_INSTANCE: Instance = Object.freeze({
   baseCurrency: "EUR",
@@ -52,6 +53,10 @@ export const PROVISIONAL_INSTANCE: Instance = Object.freeze({
   numberLocale: "en-US",
   timeZone: "UTC",
 });
+
+/** The settings plugins see, without the UI language. */
+const instanceOf = ({ baseCurrency, currencyExponent, numberLocale, timeZone }: Instance): Instance =>
+  Object.freeze({ baseCurrency, currencyExponent, numberLocale, timeZone });
 
 /**
  * Boot steps 2 to 7 of docs/architecture/overview.md (contract resolution
@@ -103,22 +108,30 @@ export async function boot({
     await runMigrations(database, [{ owner: CORE_MIGRATIONS_OWNER, migrations: readMigrations(coreMigrationsDir()) }], {
       backupDir,
     });
+    // The admin's choice from setup, once there is one.
+    let current = instanceOf((await readInstanceSettings(database.db)) ?? instance);
     const discovered = discoverPlugins({ standardDir: standardPluginsDir, installedDir: join(dataDir, "plugins") });
     host = await loadPlugins({
       adapter: database,
       discovered,
       coreVersion: coreVersion(),
       runtime: "node",
-      instance,
+      instance: current,
       backupDir,
       log: sink,
       configs: await readPluginConfigs(database.db),
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
       ...(contracts ? { contracts } : {}),
     });
+    const plugins = host;
     api = createApi({
       db: database.db,
       hasher,
+      // No restart: plugins, the catalog and the shell see the new settings at once.
+      onSetup: (settings) => {
+        current = instanceOf(settings);
+        plugins.setInstance(current);
+      },
       secure: publicUrl?.startsWith("https:") ?? false,
       // Requests built in tests have no socket behind them.
       clientAddress: (c) => {
@@ -155,7 +168,7 @@ export async function boot({
       ),
     );
     const configSchemas = readConfigSchemas(specSources, sink);
-    uiRoutes(api, host.plugins, readSpecs(specSources, sink), instance, configSchemas);
+    uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas);
     pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host });
   } catch (error) {
     host?.stop();
