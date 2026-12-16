@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from "react";
+import { isSection, type Section } from "./settings/sections.ts";
 
 // The shell's routes (ADR 0009): Home and Settings belong to the core; every
 // plugin page lives under /p/<plugin id>/<page id>. History-API navigation,
-// no router library: three routes do not need one.
+// no router library: a handful of routes do not need one.
 
 export type Route =
   | { name: "home" }
   | { name: "settings" }
+  | { name: "settings-section"; section: Section }
   | { name: "plugin-settings"; plugin: string }
   | { name: "page"; plugin: string; page: string }
   | { name: "not-found" };
@@ -23,6 +25,8 @@ export function parseRoute(pathname: string): Route {
   const parts = pathname.replace(/\/+$/, "").split("/").slice(1);
   if (parts.length === 0) return { name: "home" };
   if (parts.length === 1 && parts[0] === "settings") return { name: "settings" };
+  if (parts.length === 2 && parts[0] === "settings" && isSection(parts[1] ?? ""))
+    return { name: "settings-section", section: parts[1] as Section };
   if (parts.length === 3 && parts[0] === "settings" && parts[1] === "plugins") {
     const plugin = decode(parts[2] ?? "");
     if (plugin) return { name: "plugin-settings", plugin };

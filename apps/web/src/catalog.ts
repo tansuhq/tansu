@@ -15,7 +15,12 @@ export type CatalogWidget = {
   size: { w: number; h: number };
   spec: BlockSpec;
 };
-export type CatalogInstance = { baseCurrency: string; currencyExponent: number; numberLocale: string };
+export type CatalogInstance = {
+  baseCurrency: string;
+  currencyExponent: number;
+  numberLocale: string;
+  timeZone: string;
+};
 export type Catalog = {
   instance: CatalogInstance;
   pages: CatalogPage[];
@@ -28,7 +33,7 @@ export type Catalog = {
 
 /** Until the catalog arrives, or with nobody signed in: nothing to show, and the server's provisional number settings. */
 export const EMPTY_CATALOG: Catalog = Object.freeze({
-  instance: Object.freeze({ baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US" }),
+  instance: Object.freeze({ baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "UTC" }),
   pages: [],
   widgets: [],
   nav: [],

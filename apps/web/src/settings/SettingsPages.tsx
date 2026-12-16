@@ -1,6 +1,8 @@
 import { type MouseEvent, type ReactNode, useContext, useEffect, useReducer } from "react";
 import { useTranslation } from "react-i18next";
+import type { SessionUser } from "../auth/client.ts";
 import { FormatContext } from "../blocks/context.ts";
+import type { CatalogInstance } from "../catalog.ts";
 import { followLink } from "../routes.ts";
 import {
   formEvents,
@@ -12,38 +14,120 @@ import {
 } from "./client.ts";
 import { fieldsOf } from "./form.ts";
 import { SettingsFields } from "./SettingsForm.tsx";
+import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
 
 const browserFetch = (url: string, init?: RequestInit) => globalThis.fetch(url, init);
 
-/** Settings: for now, the plugins whose settings this user may see. */
-export function SettingsPage({ settings }: { settings: readonly { plugin: string; title: string }[] }) {
+const linkClass = "flex h-control items-center px-3 text-text hover:bg-surface-sunken active:bg-surface-raised";
+
+function Link({ href, current = false, children }: { href: string; current?: boolean; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      aria-current={current ? "page" : undefined}
+      onClick={(event: MouseEvent<HTMLAnchorElement>) => followLink(event, href)}
+      className={current ? `${linkClass} bg-surface-sunken` : linkClass}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** Settings → Plugins: the plugins whose settings this user may see. */
+function PluginsSection({ settings }: { settings: readonly { plugin: string; title: string }[] }) {
   const { t } = useTranslation();
+  return settings.length === 0 ? (
+    <p className="text-text-muted">{t("settings.noPlugins")}</p>
+  ) : (
+    <ul className="flex flex-col gap-1">
+      {settings.map(({ plugin, title }) => (
+        <li key={plugin}>
+          <Link href={`/settings/plugins/${encodeURIComponent(plugin)}`}>{t(title)}</Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Settings → Instance: what the admin chose at setup, read-only for now. */
+function InstanceSection({ instance }: { instance: CatalogInstance }) {
+  const { t, i18n } = useTranslation();
+  const language = new Intl.DisplayNames([i18n.language], { type: "language" }).of(i18n.language) ?? i18n.language;
+  const rows: [string, string][] = [
+    ["settings.instance.currency", instance.baseCurrency],
+    ["settings.instance.language", language],
+    ["settings.instance.numberLocale", instance.numberLocale],
+    ["settings.instance.timeZone", instance.timeZone],
+  ];
+  return (
+    <>
+      <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-grid gap-y-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-text-muted">{t(label)}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-text-muted">{t("settings.instance.readOnly")}</p>
+    </>
+  );
+}
+
+/**
+ * Settings, at /settings or /settings/<section>: the sections the user's role
+ * may open, and the chosen one (the first, at /settings).
+ */
+export function SettingsPage({
+  section,
+  userRole,
+  settings,
+  instance,
+}: {
+  section?: Section;
+  userRole: SessionUser["role"];
+  settings: readonly { plugin: string; title: string }[];
+  instance: CatalogInstance;
+}) {
+  const { t } = useTranslation();
+  const visible = sectionsFor(userRole, settings.length > 0);
+  const choice = pickSection(visible, section);
+  let body: ReactNode;
+  if (choice.show === "empty") body = <p className="text-text-muted">{t("settings.empty")}</p>;
+  else if (choice.show === "forbidden")
+    body = (
+      <p role="alert" className="text-bad">
+        {t("settings.forbidden")}
+      </p>
+    );
+  else
+    body = (
+      <>
+        <h2 className="text-lg">{t(`settings.section.${choice.section}`)}</h2>
+        {choice.section === "plugins" ? <PluginsSection settings={settings} /> : null}
+        {choice.section === "instance" ? <InstanceSection instance={instance} /> : null}
+        {choice.section === "users" || choice.section === "appearance" || choice.section === "backups" ? (
+          <p className="text-text-muted">{t("settings.later")}</p>
+        ) : null}
+      </>
+    );
   return (
     <section className="flex flex-col gap-grid">
       <h1 className="font-display text-2xl">{t("settings.title")}</h1>
-      {settings.length === 0 ? (
-        <p className="text-text-muted">{t("settings.empty")}</p>
-      ) : (
-        <>
-          <h2 className="text-lg">{t("settings.plugins")}</h2>
-          <ul className="flex flex-col gap-1">
-            {settings.map(({ plugin, title }) => {
-              const href = `/settings/plugins/${encodeURIComponent(plugin)}`;
-              return (
-                <li key={plugin}>
-                  <a
-                    href={href}
-                    onClick={(event: MouseEvent<HTMLAnchorElement>) => followLink(event, href)}
-                    className="flex h-control items-center px-3 text-text hover:bg-surface-sunken active:bg-surface-raised"
-                  >
-                    {t(title)}
-                  </a>
-                </li>
-              );
-            })}
+      {visible.length > 0 ? (
+        <nav aria-label={t("settings.sections")}>
+          <ul className="flex flex-wrap gap-1">
+            {visible.map((item) => (
+              <li key={item}>
+                <Link href={sectionHref(item)} current={choice.show === "section" && choice.section === item}>
+                  {t(`settings.section.${item}`)}
+                </Link>
+              </li>
+            ))}
           </ul>
-        </>
-      )}
+        </nav>
+      ) : null}
+      {body}
     </section>
   );
 }

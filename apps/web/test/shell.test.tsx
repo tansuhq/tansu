@@ -10,7 +10,7 @@ const kpi: KpiSpec = { spec: 1, type: "kpi", title: "goals:kpi.saved", data: { p
 const page = (title: string): PageSpec => ({ spec: 1, type: "page", title, blocks: [{ block: kpi, span: { md: 6 } }] });
 
 const catalog: Catalog = {
-  instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US" },
+  instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "Europe/Rome" },
   pages: [
     { plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "spec", spec: page("goals:pages.goals") },
     { plugin: "budget", id: "month", title: "budget:pages.month", kind: "spec", spec: page("budget:pages.month") },
@@ -77,6 +77,9 @@ describe("Shell", () => {
     expect(pluginSettings).toContain('aria-busy="true"');
     expect(pluginSettings).toMatch(/<a href="\/settings" aria-current="page"/);
     expect(await render("/settings/plugins/budget")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
+    const section = await render("/settings/plugins");
+    expect(section).toMatch(/<a href="\/settings\/plugins" aria-current="page"/);
+    expect(await render("/settings/backups")).toContain("Your role cannot open this section.");
     expect(await render("/nowhere")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
     expect(await render("/p/goals/secret")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
   });

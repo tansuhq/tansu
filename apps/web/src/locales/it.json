@@ -22,12 +22,29 @@
   "settings": {
     "title": "Impostazioni",
     "empty": "Ancora niente da impostare.",
-    "plugins": "Plugin",
     "choose": "Scegli…",
     "onePerLine": "Uno per riga.",
     "save": "Salva",
     "saving": "Salvataggio…",
-    "saved": "Salvato."
+    "saved": "Salvato.",
+    "sections": "Sezioni delle impostazioni",
+    "noPlugins": "Nessun plugin ha impostazioni che puoi modificare.",
+    "forbidden": "Il tuo ruolo non può aprire questa sezione.",
+    "later": "Arriva in una versione successiva.",
+    "section": {
+      "instance": "Istanza",
+      "users": "Utenti",
+      "plugins": "Plugin",
+      "appearance": "Aspetto",
+      "backups": "Backup"
+    },
+    "instance": {
+      "currency": "Valuta di base",
+      "language": "Lingua",
+      "numberLocale": "Formato dei numeri",
+      "timeZone": "Fuso orario",
+      "readOnly": "Scelti durante la configurazione iniziale. Potrai modificarli in una versione successiva."
+    }
   },
   "page": {
     "loading": "Caricamento della pagina…",

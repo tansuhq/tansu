@@ -9,6 +9,8 @@ describe("parseRoute", () => {
     expect(parseRoute("/p/savings-goals/goals")).toEqual({ name: "page", plugin: "savings-goals", page: "goals" });
     expect(parseRoute("/p/a%2Fb/c")).toEqual({ name: "page", plugin: "a/b", page: "c" });
     expect(parseRoute("/settings/plugins/savings-goals")).toEqual({ name: "plugin-settings", plugin: "savings-goals" });
+    expect(parseRoute("/settings/backups")).toEqual({ name: "settings-section", section: "backups" });
+    expect(parseRoute("/settings/plugins/")).toEqual({ name: "settings-section", section: "plugins" });
   });
 
   it("answers not-found for anything else", () => {
@@ -16,7 +18,7 @@ describe("parseRoute", () => {
       "/p/goals",
       "/p/goals/a/b",
       "/settings/x",
-      "/settings/plugins",
+      "/settings/instance/x",
       "/settings/plugins/%E0",
       "/nope",
       "/p//x",

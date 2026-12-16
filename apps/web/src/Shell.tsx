@@ -58,7 +58,14 @@ export function Shell({
         </aside>
         <main className="min-w-0 flex-1 p-card">
           {route.name === "home" ? <HomePage widgets={catalog.widgets} /> : null}
-          {route.name === "settings" ? <SettingsPage settings={catalog.settings} /> : null}
+          {route.name === "settings" || route.name === "settings-section" ? (
+            <SettingsPage
+              {...(route.name === "settings-section" ? { section: route.section } : {})}
+              userRole={user?.role ?? "viewer"}
+              settings={catalog.settings}
+              instance={catalog.instance}
+            />
+          ) : null}
           {route.name === "plugin-settings" ? (
             catalog.settings.some((entry) => entry.plugin === route.plugin) ? (
               <PluginSettingsPage key={route.plugin} plugin={route.plugin} title={`${route.plugin}:name`} />
