@@ -3,3 +3,6 @@ export { ICON_NAMES, ICONS, type Icon, type IconName, iconFor, isIconName } from
 export { IDENTITY_HUES, TOKENS, type TokenKind } from "./tokens.ts";
 
 export const packageName = "@tansuhq/ui";
+
+/** This package's version, which a custom page's `ui.sdk` range is checked against (ADR 0023); a test keeps it equal to package.json. */
+export const VERSION = "0.0.0";

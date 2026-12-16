@@ -29,7 +29,9 @@
     "saved": "Salvato."
   },
   "page": {
-    "pending": "Questa pagina non si può ancora mostrare."
+    "loading": "Caricamento della pagina…",
+    "failed": "Non è stato possibile caricare questa pagina. Ricarica per riprovare; se continua a fallire, il plugin potrebbe richiedere un aggiornamento.",
+    "incompatible": "Questa pagina è fatta per Tansu UI {{range}}, ma questo server usa la {{version}}. Un amministratore deve aggiornare il plugin."
   },
   "notFound": {
     "title": "Pagina non trovata",

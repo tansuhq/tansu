@@ -14,5 +14,7 @@ export function App({ fetch = browserFetch }: { fetch?: Fetch }) {
   const pathname = usePathname();
   const [state, setState] = useState<CatalogState>({ catalog: EMPTY_CATALOG, failed: false });
   useEffect(() => watchCatalog(fetch, (namespaces) => i18n.loadNamespaces(namespaces), setState), [fetch, i18n]);
-  return <Shell pathname={pathname} catalog={state.catalog} failed={state.failed} />;
+  // Read at each render: usePathname re-renders on every navigation.
+  const search = globalThis.location?.search ?? "";
+  return <Shell pathname={pathname} search={search} catalog={state.catalog} failed={state.failed} />;
 }

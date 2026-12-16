@@ -1,7 +1,8 @@
 {
   "name": "Greeting consumer",
   "pages": {
-    "greetings": "Greetings"
+    "greetings": "Greetings",
+    "hello": "Hello"
   },
   "kpi": {
     "served": "Greetings served",

@@ -1,18 +1,47 @@
 {
   "files": [],
   "references": [
-    { "path": "apps/server" },
-    { "path": "apps/web" },
-    { "path": "packages/core" },
-    { "path": "packages/adapter-node" },
-    { "path": "packages/sdk" },
-    { "path": "packages/sdk/tsconfig.testing.json" },
-    { "path": "packages/contracts" },
-    { "path": "packages/ui" },
-    { "path": "packages/cli" },
-    { "path": "plugins/greeting-provider" },
-    { "path": "plugins/greeting-provider/tsconfig.test.json" },
-    { "path": "plugins/greeting-consumer" },
-    { "path": "plugins/greeting-consumer/tsconfig.test.json" }
+    {
+      "path": "apps/server"
+    },
+    {
+      "path": "apps/web"
+    },
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/adapter-node"
+    },
+    {
+      "path": "packages/sdk"
+    },
+    {
+      "path": "packages/sdk/tsconfig.testing.json"
+    },
+    {
+      "path": "packages/contracts"
+    },
+    {
+      "path": "packages/ui"
+    },
+    {
+      "path": "packages/cli"
+    },
+    {
+      "path": "plugins/greeting-provider"
+    },
+    {
+      "path": "plugins/greeting-provider/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/greeting-consumer"
+    },
+    {
+      "path": "plugins/greeting-consumer/tsconfig.pages.json"
+    },
+    {
+      "path": "plugins/greeting-consumer/tsconfig.test.json"
+    }
   ]
 }

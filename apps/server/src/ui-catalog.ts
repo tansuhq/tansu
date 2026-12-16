@@ -14,7 +14,16 @@ import { type Specs, specKey } from "./specs.ts";
 
 export type CatalogPage =
   | { plugin: string; id: string; title: string; kind: "spec"; spec: PageSpec }
-  | { plugin: string; id: string; title: string; kind: "module" };
+  | {
+      plugin: string;
+      id: string;
+      title: string;
+      kind: "module";
+      /** The page's ESM entry, served from the plugin's package (ADR 0023). */
+      url: string;
+      /** The `@tansuhq/ui` range the page was built against; the shell refuses to mount it outside that range. */
+      sdk: string;
+    };
 export type CatalogWidget = {
   plugin: string;
   id: string;
@@ -45,6 +54,12 @@ export type UiCatalog = {
   disabled?: DisabledItem[];
 };
 
+/** Where /plugins/<id>/<version>/… serves a file of the plugin's package (apps/server/src/plugin-assets.ts). */
+export const pluginAssetUrl = (plugin: string, version: string, path: string): string =>
+  ["/plugins", plugin, version, ...path.split("/")]
+    .map((part, i) => (i === 0 ? part : encodeURIComponent(part)))
+    .join("/");
+
 /** The ready plugins' pages, widgets, nav entries and settings that `role` may see, in load order. */
 export function uiCatalog(
   plugins: readonly LoadedPlugin[],
@@ -62,7 +77,7 @@ export function uiCatalog(
     settings: [],
   };
   const disabled: DisabledItem[] = [];
-  for (const { state, pluginId: plugin, manifest } of plugins) {
+  for (const { state, pluginId: plugin, manifest, version } of plugins) {
     const schema = plugin && state === "ready" ? configSchemas.get(plugin) : undefined;
     // An admin also sees a broken settings schema, to read why.
     if (
@@ -77,7 +92,13 @@ export function uiCatalog(
       if (!hasRole(role, page.role ?? "viewer")) continue;
       const item = { plugin, id: page.id, title: page.title };
       if (page.module) {
-        catalog.pages.push({ ...item, kind: "module" });
+        // The manifest schema requires ui.sdk beside a custom page.
+        catalog.pages.push({
+          ...item,
+          kind: "module",
+          url: pluginAssetUrl(plugin, version ?? "", page.module),
+          sdk: ui.sdk ?? "",
+        });
       } else {
         const resolved = specs.get(specKey(plugin, "page", page.id));
         if (!resolved?.ok) {

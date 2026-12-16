@@ -20,6 +20,7 @@ import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { createServer } from "./http.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
+import { pluginAssets } from "./plugin-assets.ts";
 import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { readSpecs } from "./specs.ts";
 import { uiRoutes } from "./ui-catalog.ts";
@@ -90,7 +91,7 @@ export async function boot({
   /** The contracts plugins may use; defaults to @tansuhq/contracts' registry. */
   contracts?: ReadonlyMap<string, ContractDefinition>;
 }): Promise<Booted> {
-  const { app, markReady, mountApi } = createServer({ webRoot });
+  const { app, markReady, mountApi, mountPluginAssets } = createServer({ webRoot });
   const sink = logSink({ level: logLevel, write: log });
   listen(app);
   mkdirSync(dataDir, { recursive: true });
@@ -143,6 +144,16 @@ export async function boot({
         ? [{ id: plugin.pluginId, dir, manifest: plugin.manifest }]
         : [];
     });
+    mountPluginAssets(
+      pluginAssets(
+        host.plugins.flatMap((plugin) => {
+          const dir = location.get(plugin.packageName);
+          return plugin.state === "ready" && plugin.pluginId && plugin.version && dir
+            ? [{ id: plugin.pluginId, version: plugin.version, dir }]
+            : [];
+        }),
+      ),
+    );
     const configSchemas = readConfigSchemas(specSources, sink);
     uiRoutes(api, host.plugins, readSpecs(specSources, sink), instance, configSchemas);
     pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host });

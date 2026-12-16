@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.pages.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "lib": ["ES2024", "DOM"],
+    "types": [],
+    "jsx": "react-jsx"
+  },
+  "include": ["src/pages"],
+  "references": [{ "path": "../../packages/ui" }]
+}

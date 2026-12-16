@@ -4,7 +4,7 @@ import type { KpiSpec, PageSpec, ResolvedSpec } from "@tansuhq/ui/spec";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { specKey } from "../src/specs.ts";
-import { type UiCatalog, uiCatalog, uiRoutes } from "../src/ui-catalog.ts";
+import { pluginAssetUrl, type UiCatalog, uiCatalog, uiRoutes } from "../src/ui-catalog.ts";
 
 function plugin(id: string, ui: PluginManifest["ui"], state: LoadedPlugin["state"] = "ready"): LoadedPlugin {
   return {
@@ -20,6 +20,7 @@ function plugin(id: string, ui: PluginManifest["ui"], state: LoadedPlugin["state
 }
 
 const goals = plugin("goals", {
+  sdk: "^0.1.0",
   pages: [
     { id: "overview", title: "goals:pages.overview", spec: "ui/overview.page.json" },
     { id: "simulator", title: "goals:pages.simulator", module: "ui/simulator.js", role: "editor" },
@@ -87,6 +88,14 @@ describe("uiCatalog", () => {
       ["simulator", "module"],
       ["audit", "spec"],
     ]);
+    expect(admin.pages.find((p) => p.id === "simulator")).toEqual({
+      plugin: "goals",
+      id: "simulator",
+      title: "goals:pages.simulator",
+      kind: "module",
+      url: "/plugins/goals/1.0.0/ui/simulator.js",
+      sdk: "^0.1.0",
+    });
     expect(admin.nav.map((entry) => entry.page)).toEqual(["overview", "simulator", "audit"]);
     expect(admin.disabled).toEqual([
       { plugin: "goals", kind: "page", id: "broken", reason: "ui/broken.page.json at blocks: too small" },
@@ -150,5 +159,13 @@ describe("uiRoutes", () => {
 
   it("refuses an anonymous request", async () => {
     expect((await app(undefined).request("/api/_tansu/ui")).status).toBe(401);
+  });
+});
+
+describe("pluginAssetUrl", () => {
+  it("encodes each segment of the path inside the package", () => {
+    expect(pluginAssetUrl("goals", "1.0.0-rc.1", "dist/pages/a b.js")).toBe(
+      "/plugins/goals/1.0.0-rc.1/dist/pages/a%20b.js",
+    );
   });
 });

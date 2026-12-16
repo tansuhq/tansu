@@ -8,7 +8,18 @@ import { Sidebar } from "./Sidebar.tsx";
 import { PluginSettingsPage, SettingsPage } from "./settings/SettingsPages.tsx";
 
 /** The layout: the sidebar beside the content column, which keeps min-w-0 so wide content scrolls inside it. */
-export function Shell({ pathname, catalog, failed }: { pathname: string; catalog: Catalog; failed: boolean }) {
+export function Shell({
+  pathname,
+  search = "",
+  catalog,
+  failed,
+}: {
+  pathname: string;
+  /** The query string, which a custom page receives as `params`. */
+  search?: string;
+  catalog: Catalog;
+  failed: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const route = parseRoute(pathname);
   const nodes = buildNav(catalog.nav, (key) => t(key), i18n.language);
@@ -35,7 +46,9 @@ export function Shell({ pathname, catalog, failed }: { pathname: string; catalog
               <NotFoundPage />
             )
           ) : null}
-          {route.name === "page" ? <PluginPage catalog={catalog} plugin={route.plugin} page={route.page} /> : null}
+          {route.name === "page" ? (
+            <PluginPage catalog={catalog} plugin={route.plugin} page={route.page} search={search} />
+          ) : null}
           {route.name === "not-found" ? <NotFoundPage /> : null}
         </main>
       </div>

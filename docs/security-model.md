@@ -62,7 +62,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 ### The browser
 
 - A strict CSP, served by the server and checked by a test: `default-src 'self'`; `script-src 'self'` plus the hash of the inline import map and of the theme bootstrap script; `object-src 'none'`; `base-uri 'none'`; `frame-ancestors 'none'`; `form-action 'self'`; `connect-src 'self'`. Styles allow inline attributes because Radix and the chart renderer position elements with them; tightening that to `style-src-attr` is a Phase 1 task.
-- Plugin bundles, fonts and assets are served same-origin from the installed package, with paths resolved and confined to the package directory.
+- Plugin bundles, fonts and assets are served same-origin at `/plugins/<id>/<version>/…` from a ready plugin's package, without a session, like the shell's own bundle: only the running version answers, and a path that leaves the package directory, through `..` or a link, is a 404.
 - Declarative specs carry no HTML or script; data strings render as text ([declarative spec](ui/declarative-spec.md#principles)).
 - Theme CSS is limited to custom properties and `@font-face` with local fonts, so a theme cannot read the page through selectors or send it out through `url()` ([theming](theming.md#theme-plugins)).
 - `Cross-Origin-Opener-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, and a `Permissions-Policy` that turns off what Tansu does not use.
