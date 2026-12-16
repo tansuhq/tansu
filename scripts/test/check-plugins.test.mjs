@@ -102,7 +102,7 @@ test("fails a plugin that reaches past the SDK boundary (rule 32)", () => {
     writeFileSync(source, `${line}\n`);
     const result = run(root);
     assert.equal(result.status, 1, line);
-    assert.match(result.stderr, new RegExp(`src/extra\\.ts:1: imports ${specifier.replace(/[./]/g, "\\$&")}`), line);
+    assert.ok(result.stderr.includes(`src/extra.ts:1: imports ${specifier} `), `${line}\n${result.stderr}`);
     assert.match(result.stderr, /rule 32/);
   }
 
