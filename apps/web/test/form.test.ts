@@ -237,6 +237,7 @@ describe("formEvents", () => {
     const actions: FormAction[] = [];
     const sent: unknown[] = [];
     let refreshed = 0;
+    let closed = 0;
     const events = formEvents({
       spec: { fields, submit: { method, path: "entries", label: "ledger:go" } },
       state: { ...formStart({ amount: "" }), values: { amount } },
@@ -252,8 +253,11 @@ describe("formEvents", () => {
       refresh: () => {
         refreshed += 1;
       },
+      close: () => {
+        closed += 1;
+      },
     });
-    return { events, actions, sent, refreshed: () => refreshed };
+    return { events, actions, sent, refreshed: () => refreshed, closed: () => closed };
   }
 
   it("refuses to send fields that do not parse", () => {
@@ -272,11 +276,22 @@ describe("formEvents", () => {
     expect(refreshed()).toBe(1);
   });
 
-  it("does not refresh when the server refuses", async () => {
-    const { events, refreshed } = harness("POST", "3", { kind: "stale" });
+  it("closes an edit dialog once saved, and on a reload", async () => {
+    const saved = harness("POST", "3");
+    saved.events.onSubmit();
+    await settle();
+    expect(saved.closed()).toBe(1);
+    const stale = harness("POST", "3");
+    stale.events.onReload();
+    expect(stale.closed()).toBe(1);
+  });
+
+  it("does not refresh or close when the server refuses", async () => {
+    const { events, refreshed, closed } = harness("POST", "3", { kind: "stale" });
     events.onSubmit();
     await settle();
     expect(refreshed()).toBe(0);
+    expect(closed()).toBe(0);
   });
 
   it("asks before a delete, and sends on confirmation", async () => {

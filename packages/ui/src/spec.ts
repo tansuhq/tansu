@@ -44,6 +44,18 @@ export const KpiSpecSchema = z.strictObject({
 });
 export type KpiSpec = z.infer<typeof KpiSpecSchema>;
 
+const PackageFileSchema = z
+  .string()
+  .min(1)
+  .refine(
+    (path) =>
+      !path.startsWith("/") &&
+      !path.includes("\\") &&
+      !/^[A-Za-z]:/.test(path) &&
+      path.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
+    "a relative path inside the package",
+  );
+
 const FIELD = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** A property of a row in a block's response. */
 export const FieldNameSchema = z.string().regex(FIELD, "a field name, such as amount or created_at").max(64);
@@ -65,39 +77,6 @@ export type TableColumn = z.infer<typeof TableColumnSchema>;
 
 export const SortSchema = z.strictObject({ field: FieldNameSchema, direction: z.enum(["asc", "desc"]) });
 export type Sort = z.infer<typeof SortSchema>;
-
-export const TableSpecSchema = z
-  .strictObject({
-    spec: z.literal(1),
-    type: z.literal("table"),
-    title: SpecKeySchema,
-    data: DataBindingSchema,
-    columns: z.array(TableColumnSchema).min(1).max(MAX_TABLE_COLUMNS),
-    sort: SortSchema.optional(),
-    paging: z.enum(["none", "cursor"]).optional(),
-    empty: SpecKeySchema.optional(),
-  })
-  .check((ctx) => {
-    const { columns, sort } = ctx.value;
-    const fields = columns.map((column) => column.field);
-    fields.forEach((field, index) => {
-      if (fields.indexOf(field) !== index)
-        ctx.issues.push({
-          code: "custom",
-          input: field,
-          path: ["columns", index, "field"],
-          message: "a repeated column",
-        });
-    });
-    if (sort && !fields.includes(sort.field))
-      ctx.issues.push({
-        code: "custom",
-        input: sort.field,
-        path: ["sort", "field"],
-        message: "not one of the columns",
-      });
-  });
-export type TableSpec = z.infer<typeof TableSpecSchema>;
 
 export const INPUTS = ["text", "textarea", "number", "money", "percent", "date", "month", "select", "toggle"] as const;
 export type Input = (typeof INPUTS)[number];
@@ -168,6 +147,47 @@ export const FormSpecSchema = z
     });
   });
 export type FormSpec = z.infer<typeof FormSpecSchema>;
+
+export const TableSpecSchema = z
+  .strictObject({
+    spec: z.literal(1),
+    type: z.literal("table"),
+    title: SpecKeySchema,
+    data: DataBindingSchema,
+    columns: z.array(TableColumnSchema).min(1).max(MAX_TABLE_COLUMNS),
+    sort: SortSchema.optional(),
+    paging: z.enum(["none", "cursor"]).optional(),
+    empty: SpecKeySchema.optional(),
+    /** A form that edits a row, opened in a dialog: a file in the package, or inline. */
+    edit: z.strictObject({ form: z.union([PackageFileSchema, FormSpecSchema]) }).optional(),
+  })
+  .check((ctx) => {
+    const { columns, sort } = ctx.value;
+    const fields = columns.map((column) => column.field);
+    fields.forEach((field, index) => {
+      if (fields.indexOf(field) !== index)
+        ctx.issues.push({
+          code: "custom",
+          input: field,
+          path: ["columns", index, "field"],
+          message: "a repeated column",
+        });
+    });
+    if (sort && !fields.includes(sort.field))
+      ctx.issues.push({
+        code: "custom",
+        input: sort.field,
+        path: ["sort", "field"],
+        message: "not one of the columns",
+      });
+  });
+export type TableSpec = z.infer<typeof TableSpecSchema>;
+
+/** A table's edit form, once `resolveSpec` read its file in: what the shell receives. */
+export function editForm(spec: Pick<TableSpec, "edit">): FormSpec | null {
+  const form = spec.edit?.form;
+  return form && typeof form === "object" ? form : null;
+}
 
 /** Colour roles a series may name (docs/theming.md, Colour roles). */
 export const ROLES = [
@@ -287,18 +307,6 @@ const COLUMNS = z.int().min(1).max(12);
 export const SpanSchema = z.strictObject({ sm: COLUMNS.optional(), md: COLUMNS.optional(), lg: COLUMNS.optional() });
 export type Span = z.infer<typeof SpanSchema>;
 
-const PackageFileSchema = z
-  .string()
-  .min(1)
-  .refine(
-    (path) =>
-      !path.startsWith("/") &&
-      !path.includes("\\") &&
-      !/^[A-Za-z]:/.test(path) &&
-      path.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
-    "a relative path inside the package",
-  );
-
 export const MAX_PAGE_BLOCKS = 24;
 
 /** A page as written: each block a file in the package or an inline object. */
@@ -346,22 +354,32 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
       throw new Error(`${path}: ${error instanceof Error ? error.message : "unreadable"}`);
     }
   };
+  // A table's edit form file, read in; a problem names the form's file.
+  const withForm = <T extends { type: string }>(block: T): T => {
+    const form = block.type === "table" ? (block as unknown as TableSpec).edit?.form : undefined;
+    if (typeof form !== "string") return block;
+    const parsed = FormSpecSchema.safeParse(load(form));
+    if (!parsed.success) throw new Error(describe(parsed.error, form));
+    return { ...block, edit: { form: parsed.data } };
+  };
   try {
     if (kind === "widget") {
       const widget = WidgetSpecSchema.safeParse(load(file));
-      return widget.success ? { ok: true, spec: widget.data } : { ok: false, reason: describe(widget.error, file) };
+      return widget.success
+        ? { ok: true, spec: withForm(widget.data) }
+        : { ok: false, reason: describe(widget.error, file) };
     }
     const page = PageSpecFileSchema.safeParse(load(file));
     if (!page.success) return { ok: false, reason: describe(page.error, file) };
     const blocks = [];
     for (const { block, span } of page.data.blocks) {
       if (typeof block !== "string") {
-        blocks.push({ block, ...(span ? { span } : {}) });
+        blocks.push({ block: withForm(block), ...(span ? { span } : {}) });
         continue;
       }
       const parsed = BlockSpecSchema.safeParse(load(block));
       if (!parsed.success) return { ok: false, reason: describe(parsed.error, block) };
-      blocks.push({ block: parsed.data, ...(span ? { span } : {}) });
+      blocks.push({ block: withForm(parsed.data), ...(span ? { span } : {}) });
     }
     return { ok: true, spec: { ...page.data, blocks } };
   } catch (error) {

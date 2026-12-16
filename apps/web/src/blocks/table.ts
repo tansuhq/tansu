@@ -150,3 +150,24 @@ export function pageArrived(previous: Later, outcome: Outcome, log: (message: st
     failed: false,
   };
 }
+
+export type RowAction = { kind: "edit" } | { kind: "source"; href: string } | null;
+
+/**
+ * What a row offers. A row with a `sourceUrl` was written by a connector
+ * and is read-only: a link to its source, only for an http or https URL
+ * with no credentials. Otherwise the edit form when the table has one.
+ */
+export function rowAction(row: Row, editable: boolean): RowAction {
+  if (row.sourceUrl !== undefined && row.sourceUrl !== null) {
+    if (typeof row.sourceUrl !== "string") return null;
+    try {
+      const url = new URL(row.sourceUrl);
+      if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return null;
+      return { kind: "source", href: url.href };
+    } catch {
+      return null;
+    }
+  }
+  return editable ? { kind: "edit" } : null;
+}

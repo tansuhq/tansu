@@ -213,6 +213,11 @@
     },
     "chart": {
       "trend": "Tendenza di {{series}}"
+    },
+    "table": {
+      "actions": "Azioni",
+      "edit": "Modifica",
+      "source": "Origine"
     }
   },
   "validation": {

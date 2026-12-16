@@ -221,7 +221,17 @@ function useLoadedOptions(plugin: string, spec: FormSpec): Record<string, Option
   return loaded;
 }
 
-export function FormBlock({ plugin, spec, row }: { plugin: string; spec: FormSpec; row?: EditedRow }) {
+export function FormBlock({
+  plugin,
+  spec,
+  row,
+  onClose,
+}: {
+  plugin: string;
+  spec: FormSpec;
+  row?: EditedRow;
+  onClose?: () => void;
+}) {
   const scope = useScope();
   const { currencyExponent: exponent } = useContext(FormatContext);
   const initial = useMemo(() => initialValues(spec, exponent, row), [spec, exponent, row]);
@@ -237,6 +247,7 @@ export function FormBlock({ plugin, spec, row }: { plugin: string; spec: FormSpe
     ...(row ? { row } : {}),
     submit: (body) => submitForm((url, init) => globalThis.fetch(url, init), plugin, spec, body),
     refresh: scope.refresh,
+    ...(onClose ? { close: onClose } : {}),
   });
   return <FormView spec={spec} state={state} options={options} events={events} />;
 }

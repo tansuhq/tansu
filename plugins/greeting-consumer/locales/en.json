@@ -32,6 +32,10 @@
     "add": "Add",
     "taken": "That name is already in the table."
   },
+  "rename": {
+    "title": "Rename",
+    "save": "Save"
+  },
   "settings": {
     "shout": "Shout",
     "shoutHelp": "Greet in capital letters."
