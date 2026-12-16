@@ -2,9 +2,10 @@ import { useTranslation } from "react-i18next";
 import { FormatContext } from "./blocks/context.ts";
 import type { Catalog } from "./catalog.ts";
 import { buildNav } from "./nav.ts";
-import { HomePage, NotFoundPage, PluginPage, SettingsPage } from "./pages/index.tsx";
+import { HomePage, NotFoundPage, PluginPage } from "./pages/index.tsx";
 import { parseRoute } from "./routes.ts";
 import { Sidebar } from "./Sidebar.tsx";
+import { PluginSettingsPage, SettingsPage } from "./settings/SettingsPages.tsx";
 
 /** The layout: the sidebar beside the content column, which keeps min-w-0 so wide content scrolls inside it. */
 export function Shell({ pathname, catalog, failed }: { pathname: string; catalog: Catalog; failed: boolean }) {
@@ -26,7 +27,14 @@ export function Shell({ pathname, catalog, failed }: { pathname: string; catalog
         </aside>
         <main className="min-w-0 flex-1 p-card">
           {route.name === "home" ? <HomePage widgets={catalog.widgets} /> : null}
-          {route.name === "settings" ? <SettingsPage /> : null}
+          {route.name === "settings" ? <SettingsPage settings={catalog.settings} /> : null}
+          {route.name === "plugin-settings" ? (
+            catalog.settings.some((entry) => entry.plugin === route.plugin) ? (
+              <PluginSettingsPage key={route.plugin} plugin={route.plugin} title={`${route.plugin}:name`} />
+            ) : (
+              <NotFoundPage />
+            )
+          ) : null}
           {route.name === "page" ? <PluginPage catalog={catalog} plugin={route.plugin} page={route.page} /> : null}
           {route.name === "not-found" ? <NotFoundPage /> : null}
         </main>

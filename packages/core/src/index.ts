@@ -74,3 +74,12 @@ export {
   SETUP_TIMEOUT_MS,
 } from "./plugins/loader.ts";
 export { plugins } from "./plugins/schema.ts";
+export {
+  type FieldErrors,
+  type PluginConfig,
+  readPluginConfig,
+  readPluginConfigs,
+  validateConfig,
+  writePluginConfig,
+} from "./settings/config.ts";
+export { settings } from "./settings/schema.ts";

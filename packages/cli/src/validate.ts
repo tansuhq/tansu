@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { PluginManifestSchema, referencedPaths, SemverRangeSchema } from "@tansuhq/sdk";
+import { checkConfigSchema, PluginManifestSchema, referencedPaths, SemverRangeSchema } from "@tansuhq/sdk";
 import { isIconName } from "@tansuhq/ui";
 import { resolveSpec } from "@tansuhq/ui/spec";
 
@@ -86,10 +86,10 @@ export function validatePlugin(dir: string): Problem[] {
   if (manifest.configSchema && kindOf(join(dir, manifest.configSchema)) === "file") {
     try {
       const schema = JSON.parse(readFileSync(join(dir, manifest.configSchema), "utf8"));
-      if (schema?.type !== "object")
+      for (const problem of checkConfigSchema(schema))
         problems.push({
           field: "tansu.configSchema",
-          message: `${manifest.configSchema}: the root must be "type": "object"`,
+          message: `${manifest.configSchema}: ${problem.path}: ${problem.message}`,
         });
     } catch {
       problems.push({ field: "tansu.configSchema", message: `${manifest.configSchema}: not valid JSON` });

@@ -9,5 +9,9 @@
     "length": "Lunghezza di un saluto",
     "weather": "Probabilità di una risposta cordiale",
     "noWeather": "Serve un plugin meteo, che nessuno ha scritto"
+  },
+  "settings": {
+    "shout": "Urla",
+    "shoutHelp": "Saluta in maiuscolo."
   }
 }

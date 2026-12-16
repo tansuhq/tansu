@@ -19,7 +19,13 @@
   },
   "settings": {
     "title": "Settings",
-    "empty": "Nothing to set yet."
+    "empty": "Nothing to set yet.",
+    "plugins": "Plugins",
+    "choose": "Choose…",
+    "onePerLine": "One per line.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved."
   },
   "page": {
     "pending": "This page cannot be shown yet."
@@ -31,5 +37,19 @@
   "blocks": {
     "error": "This could not be loaded.",
     "empty": "Nothing to show yet."
+  },
+  "validation": {
+    "type": "Not the right kind of value.",
+    "required": "Required.",
+    "choice": "Pick one of the options.",
+    "tooSmall": "Too small.",
+    "tooLarge": "Too large.",
+    "tooShort": "Too short.",
+    "tooLong": "Too long.",
+    "tooFew": "Too few items.",
+    "tooMany": "Too many items.",
+    "pattern": "Not in the expected form.",
+    "format": "Not in the expected format.",
+    "unknown": "Not a known setting."
   }
 }

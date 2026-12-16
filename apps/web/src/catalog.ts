@@ -20,6 +20,8 @@ export type Catalog = {
   pages: CatalogPage[];
   widgets: CatalogWidget[];
   nav: NavEntry[];
+  /** Plugins with settings this user may see. */
+  settings: { plugin: string; title: string }[];
   disabled?: { plugin: string; kind: "page" | "widget"; id: string; reason: string }[];
 };
 
@@ -29,6 +31,7 @@ export const EMPTY_CATALOG: Catalog = Object.freeze({
   pages: [],
   widgets: [],
   nav: [],
+  settings: [],
 }) as unknown as Catalog;
 
 export const CATALOG_URL = "/api/_tansu/ui";

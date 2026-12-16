@@ -47,6 +47,12 @@ export type PluginHost = {
   stop(): void;
   /** For the admin: single contracts with several providers and no choice. */
   warnings: readonly string[];
+  /**
+   * Hands a ready plugin its new settings: `api.config` changes, then its
+   * config.changed listeners run in turn; one that throws is logged, never
+   * thrown back. No restart.
+   */
+  setConfig(pluginId: string, config: Readonly<Record<string, unknown>>): Promise<void>;
 };
 
 export type LoadOptions = {
@@ -63,6 +69,8 @@ export type LoadOptions = {
   contracts?: ReadonlyMap<string, ContractDefinition>;
   /** The admin's provider choices; stored by a later slice. */
   choices?: ContractChoices;
+  /** Each plugin's stored settings, by plugin id; `{}` for one without. */
+  configs?: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -184,6 +192,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
   // Step 5: import and set up, one plugin at a time.
   const timeout = options.setupTimeoutMs ?? SETUP_TIMEOUT_MS;
   const routeApps = new Map<Candidate, Hono<RouteEnv>>();
+  const handles = new Map<Candidate, ReturnType<typeof createHostApi>>();
   for (const candidate of live()) {
     const manifest = candidate.manifest as PluginManifest;
     if (manifest.kind === "theme") continue;
@@ -193,7 +202,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
       manifest,
       broker,
       db: adapter.db,
-      config: {},
+      config: options.configs?.get(manifest.id) ?? {},
       instance: options.instance,
       now,
       log,
@@ -226,6 +235,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
         routeApps.set(candidate, sub);
       }
       candidate.registrations = handle.registrations;
+      handles.set(candidate, handle);
     } catch (error) {
       disable(candidate, `setup: ${message(error)}`, error);
     } finally {
@@ -264,6 +274,27 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     },
     stop: () => controller.abort(),
     warnings: broker.warnings,
+    setConfig: async (pluginId, config) => {
+      const candidate = candidates.find((c) => c.pluginId === pluginId && c.state === "ready");
+      const handle = candidate && handles.get(candidate);
+      if (!handle) throw new Error(`plugins: ${pluginId} is not a ready plugin`);
+      handle.setConfig(config);
+      for (const { event, listener } of handle.registrations.listeners) {
+        if (event !== "config.changed") continue;
+        try {
+          await listener({ config: handle.api.config } as never);
+        } catch (error) {
+          log(
+            JSON.stringify({
+              level: "error",
+              message: "config.changed listener failed",
+              plugin: pluginId,
+              error: message(error),
+            }),
+          );
+        }
+      }
+    },
   };
 }
 

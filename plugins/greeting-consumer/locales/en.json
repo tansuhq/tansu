@@ -9,5 +9,9 @@
     "length": "Length of a greeting",
     "weather": "Chance of a friendly reply",
     "noWeather": "Needs a weather plugin, which nobody has written"
+  },
+  "settings": {
+    "shout": "Shout",
+    "shoutHelp": "Greet in capital letters."
   }
 }

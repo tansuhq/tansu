@@ -14,6 +14,13 @@ describe("greeting-consumer", () => {
     harness.close();
   });
 
+  it("shouts once the shout setting is on, without a restart", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    await harness.dispatch("config.changed", { config: { shout: true } });
+    expect(await (await harness.request("/message?name=Ada")).json()).toEqual({ text: "HI ADA" });
+    harness.close();
+  });
+
   it("greets the world when no name is given", async () => {
     const harness = await createHarness({ dir, plugin, providers });
     expect(await (await harness.request("/message")).json()).toEqual({ text: "Hi world" });

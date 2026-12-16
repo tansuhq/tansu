@@ -2,8 +2,8 @@ import type { Greeting, SingleClient } from "@tansuhq/contracts";
 import { definePlugin } from "@tansuhq/sdk";
 
 // Toy consumer of greeting@1: one route that asks whichever plugin provides
-// the contract, and the data behind its declarative page and Home widget. It
-// never ships in a release image (M9-05).
+// the contract, one setting, and the data behind its declarative page and
+// Home widget. It never ships in a release image (M9-05).
 
 export default definePlugin({
   setup(api) {
@@ -16,7 +16,8 @@ export default definePlugin({
         try {
           const greeting = await hello(c.req.query("name") ?? "world");
           served += 1;
-          return c.json(greeting);
+          // Read on every request: a saved setting applies without a restart.
+          return c.json(api.config.shout === true ? { text: greeting.text.toUpperCase() } : greeting);
         } catch (error) {
           if ((error as { code?: unknown }).code === "invalid_input")
             return c.json({ error: { code: "invalid_input", message: "the name must be 1 to 100 characters" } }, 400);

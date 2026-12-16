@@ -14,7 +14,8 @@ type LinkProps = { href: string; icon: string; title: string; pathname: string }
 
 function SidebarLink({ href, icon, title, pathname }: LinkProps) {
   const Icon = iconFor(icon);
-  const current = pathname === href;
+  // Settings stays current on its sub-pages.
+  const current = pathname === href || (href === "/settings" && pathname.startsWith("/settings/"));
   return (
     <a
       href={href}

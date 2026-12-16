@@ -13,12 +13,14 @@ import {
   loadPlugins,
   logSink,
   type PasswordHasher,
+  readPluginConfigs,
   runMigrations,
 } from "@tansuhq/core";
 import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { createServer } from "./http.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
+import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { readSpecs } from "./specs.ts";
 import { uiRoutes } from "./ui-catalog.ts";
 
@@ -109,6 +111,7 @@ export async function boot({
       instance,
       backupDir,
       log: sink,
+      configs: await readPluginConfigs(database.db),
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
       ...(contracts ? { contracts } : {}),
     });
@@ -136,11 +139,13 @@ export async function boot({
     localeRoutes(api, readLocales(sources, sink));
     const specSources = host.plugins.flatMap((plugin) => {
       const dir = location.get(plugin.packageName);
-      return plugin.state === "ready" && plugin.pluginId && plugin.manifest?.ui && dir
+      return plugin.state === "ready" && plugin.pluginId && plugin.manifest && dir
         ? [{ id: plugin.pluginId, dir, manifest: plugin.manifest }]
         : [];
     });
-    uiRoutes(api, host.plugins, readSpecs(specSources, sink), instance);
+    const configSchemas = readConfigSchemas(specSources, sink);
+    uiRoutes(api, host.plugins, readSpecs(specSources, sink), instance, configSchemas);
+    pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host });
   } catch (error) {
     host?.stop();
     await database.close();

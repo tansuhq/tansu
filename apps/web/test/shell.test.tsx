@@ -17,6 +17,7 @@ const catalog: Catalog = {
     { plugin: "budget", id: "year", title: "budget:pages.year", kind: "module" },
   ],
   widgets: [],
+  settings: [{ plugin: "goals", title: "goals:name" }],
   nav: [
     { plugin: "goals", page: "goals", title: "goals:pages.goals", icon: "target", weight: 60 },
     { plugin: "budget", page: "month", title: "budget:pages.month", icon: "wallet", weight: 10, group: "budget:nav" },
@@ -29,7 +30,7 @@ async function render(
   { failed = false, language = "en" as Language, widgets = catalog.widgets } = {},
 ) {
   const i18n = await createI18n({ language, fetch: async () => new Response("{}", { status: 404 }) });
-  i18n.addResourceBundle("en", "goals", { pages: { goals: "Goals" }, kpi: { saved: "Saved" } });
+  i18n.addResourceBundle("en", "goals", { name: "Savings goals", pages: { goals: "Goals" }, kpi: { saved: "Saved" } });
   i18n.addResourceBundle("en", "budget", { pages: { month: "Month", year: "Year" }, nav: "Budget" });
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
@@ -60,13 +61,20 @@ describe("Shell", () => {
   });
 
   it("renders Settings, and not-found for an unknown path or a page the catalog lacks", async () => {
-    expect(await render("/settings")).toMatch(/<h1[^>]*>Settings<\/h1>/);
+    const settings = await render("/settings");
+    expect(settings).toMatch(/<h1[^>]*>Settings<\/h1>/);
+    expect(settings).toMatch(/<a href="\/settings\/plugins\/goals"[^>]*>Savings goals<\/a>/);
+    const pluginSettings = await render("/settings/plugins/goals");
+    expect(pluginSettings).toMatch(/<h1[^>]*>Savings goals<\/h1>/);
+    expect(pluginSettings).toContain('aria-busy="true"');
+    expect(pluginSettings).toMatch(/<a href="\/settings" aria-current="page"/);
+    expect(await render("/settings/plugins/budget")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
     expect(await render("/nowhere")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
     expect(await render("/p/goals/secret")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
   });
 
   it("gives every tappable element hover: and active: states", async () => {
-    for (const path of ["/", "/p/goals/goals", "/nowhere"]) {
+    for (const path of ["/", "/p/goals/goals", "/nowhere", "/settings"]) {
       const html = await render(path);
       const tappable = [...html.matchAll(/<(a|summary|button)\b[^>]*>/g)].map((match) => match[0]);
       expect(tappable.length).toBeGreaterThan(0);

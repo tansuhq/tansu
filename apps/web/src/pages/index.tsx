@@ -34,16 +34,6 @@ export function HomePage({ widgets }: { widgets: readonly CatalogWidget[] }) {
   );
 }
 
-export function SettingsPage() {
-  const { t } = useTranslation();
-  return (
-    <section>
-      <h1 className="font-display text-2xl">{t("settings.title")}</h1>
-      <p className="text-text-muted">{t("settings.empty")}</p>
-    </section>
-  );
-}
-
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (
