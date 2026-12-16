@@ -79,6 +79,7 @@ const ROUTES: Record<string, Role | "public"> = {
   "GET /api/_tansu/locales/:ns/:lang": "public",
   "GET /api/_tansu/plugins/:id/config": "viewer",
   "PUT /api/_tansu/plugins/:id/config": "admin",
+  "GET /api/_tansu/plugins/catalog": "admin",
   "POST /api/_tansu/plugins/install": "admin",
 };
 

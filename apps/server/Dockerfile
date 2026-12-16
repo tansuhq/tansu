@@ -22,7 +22,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 # The application stays owned by root and read-only to the server; only
 # /data belongs to `node`.
-COPY --from=build /app/package.json /app/package-lock.json ./
+# verified.json is optional: the [n] glob lets the copy succeed without it.
+COPY --from=build /app/package.json /app/package-lock.json /app/verified.jso[n] ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/server/package.json ./apps/server/
 COPY --from=build /app/apps/server/dist ./apps/server/dist

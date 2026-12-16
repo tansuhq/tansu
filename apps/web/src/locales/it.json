@@ -137,6 +137,15 @@
         "too_many_attempts": "Troppi codici sbagliati. Aspetta qualche minuto e riprova.",
         "offline": "Il server non risponde. Riprova."
       }
+    },
+    "catalog": {
+      "title": "Plugin disponibili",
+      "verified": "Verificato",
+      "installed": "Installato: {{version}}",
+      "unverified": "Non verificato: i maintainer di Tansu non hanno esaminato questo plugin. Una volta installato, può leggere e modificare tutti i tuoi dati.",
+      "empty": "Il registry non elenca alcun plugin.",
+      "unreachable": "Il registry dei plugin non è raggiungibile. Controlla la rete o TANSU_NPM_REGISTRY.",
+      "stale": "Il registry non è raggiungibile in questo momento: questo è l'elenco del {{when}}."
     }
   },
   "page": {

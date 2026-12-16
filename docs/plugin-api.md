@@ -205,6 +205,10 @@ Admin only, from Settings → Plugins. The mechanics are in [ADR 0022](adr/0022-
 
 **Catalog.** The core searches the npm registry (`TANSU_NPM_REGISTRY`, default the public registry) for packages with the keyword `tansu-plugin`, and marks those listed in this repository's `verified.json`, which only humans edit. Unverified plugins carry a warning.
 
+`GET /api/_tansu/plugins/catalog` (admin only) answers `{ plugins, fetchedAt, stale }`: each plugin's `name`, `description` (or null), the registry's latest `version`, `verified`, and the `installed` version (or null), verified ones first. The search is npm's `/-/v1/search?text=keywords:tansu-plugin`, which Verdaccio also serves; a package must also list the keyword itself, and at most 1,000 are read. The answer is cached for 15 minutes. When a refresh fails, the last list comes back with `stale: true`; with no list yet, `502 registry_unreachable`.
+
+`verified.json` sits at the repository root as `{ "packages": ["<package name>", ...] }` and ships in the image, so a mark changes with a release. Without the file nothing is verified; a malformed file is logged and verifies nothing.
+
 **Install or upgrade.**
 
 1. The admin picks a package and a version. The core resolves it to an exact version and reads its manifest from the registry metadata, without installing.

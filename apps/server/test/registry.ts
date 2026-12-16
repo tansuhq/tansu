@@ -7,7 +7,8 @@ import { join } from "node:path";
 
 // A stand-in npm registry for the install pipeline's tests: it serves a
 // packument per package and the tarballs `npm pack` made from fixture
-// directories written here. No network beyond 127.0.0.1.
+// directories written here, and answers npm's search API. No network beyond
+// 127.0.0.1.
 
 export type FixturePackage = {
   /** package.json, written as is. */
@@ -57,6 +58,26 @@ export async function startRegistry(packages: readonly FixturePackage[]): Promis
         res.statusCode = 404;
         res.end();
       }
+      return;
+    }
+    if (path.startsWith("/-/v1/search?")) {
+      // npm's search API, enough of it for the catalog: `keywords:<k>`, from, size.
+      const query = new URLSearchParams(path.slice("/-/v1/search?".length));
+      const keyword = (query.get("text") ?? "").replace(/^keywords:/, "");
+      const matches = [...packuments.values()]
+        .map((entry) => entry.versions[entry["dist-tags"].latest ?? ""] as Record<string, unknown>)
+        .filter((latest) => Array.isArray(latest.keywords) && latest.keywords.includes(keyword));
+      const from = Number(query.get("from") ?? 0);
+      const objects = matches.slice(from, from + Number(query.get("size") ?? 20)).map((latest) => ({
+        package: {
+          name: latest.name,
+          version: latest.version,
+          description: latest.description,
+          keywords: latest.keywords,
+        },
+      }));
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ objects, total: matches.length }));
       return;
     }
     const doc = packuments.get(path.slice(1));

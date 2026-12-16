@@ -6,7 +6,9 @@ import { argon2idHasher, discoverPlugins, openDatabase, readMigrations } from "@
 import { CONTRACTS, type ContractDefinition } from "@tansuhq/contracts";
 import {
   CORE_MIGRATIONS_OWNER,
+  catalogRoutes,
   createApi,
+  createPluginCatalog,
   type DatabaseAdapter,
   type LoadedPlugin,
   type LogLevel,
@@ -84,6 +86,8 @@ export async function boot({
   setupTimeoutMs,
   contracts,
   npmRegistry = "https://registry.npmjs.org/",
+  verified = new Set(),
+  registryFetch,
   npm = npmRunner(),
   restart = () => {},
 }: {
@@ -107,6 +111,10 @@ export async function boot({
   contracts?: ReadonlyMap<string, ContractDefinition>;
   /** TANSU_NPM_REGISTRY, ending in a slash. */
   npmRegistry?: string;
+  /** The package names verified.json lists, for the catalog's marks. */
+  verified?: ReadonlySet<string>;
+  /** How the catalog reaches the registry; the global fetch by default. */
+  registryFetch?: typeof fetch;
   npm?: Npm;
   /** Ends the process so the supervisor starts it again, after a plugin change. */
   restart?: () => void;
@@ -210,6 +218,21 @@ export async function boot({
       log: sink,
     });
     installRoutes(api, installer, restart);
+    catalogRoutes(
+      api,
+      createPluginCatalog({
+        registry: npmRegistry,
+        verified,
+        log: sink,
+        ...(registryFetch ? { fetch: registryFetch } : {}),
+      }),
+      () =>
+        new Map(
+          plugins.plugins.flatMap((plugin) =>
+            plugin.state === "ready" && plugin.version ? [[plugin.packageName, plugin.version] as const] : [],
+          ),
+        ),
+    );
   } catch (error) {
     host?.stop();
     await database.close();
