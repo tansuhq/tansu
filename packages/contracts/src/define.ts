@@ -63,6 +63,3 @@ export function defineContract<const Id extends string, const Methods extends Re
     throw new Error(`defineContract: ${definition.id}: an ingestion contract has one method, ingest`);
   return Object.freeze({ ...definition, methods: Object.freeze({ ...definition.methods }) });
 }
-
-/** Every contract the core knows, by id. The toy contract and each milestone's contracts join it. */
-export const CONTRACTS: ReadonlyMap<string, ContractDefinition> = new Map();

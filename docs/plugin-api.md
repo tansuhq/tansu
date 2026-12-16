@@ -239,7 +239,7 @@ An admin can also force safe mode with `TANSU_SAFE_MODE=1`, for a plugin that br
 
 ## Testing a plugin
 
-`@tansuhq/sdk/testing` provides a harness: an in-memory SQLite with the plugin's migrations applied, a fixed clock, a fake instance, fake providers for required contracts, and a request helper for routes. A provider imports the contract's conformance suite from `@tansuhq/contracts/conformance` and runs it against its implementation (rule 20). Fixtures are synthetic.
+`@tansuhq/sdk/testing` provides a harness: an in-memory SQLite with the plugin's migrations applied, a fixed clock, a fake instance, fake providers for required contracts, and a request helper for routes. A provider imports the contract's conformance suite from `@tansuhq/contracts/conformance` and runs it against its implementation (rule 20): `conformanceSuite("greeting@1").cases`, each run with `harness.provided("greeting@1")`, as [`greeting-provider`'s test](../plugins/greeting-provider/test/provider.test.ts) does. Fixtures are synthetic.
 
 ```ts
 import { createHarness } from "@tansuhq/sdk/testing";

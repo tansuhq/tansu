@@ -16,5 +16,9 @@
     "@tansuhq/core": "0.0.0",
     "@tansuhq/sdk": "0.0.0",
     "hono": "5.0.3"
+  },
+  "devDependencies": {
+    "@tansuhq/plugin-greeting-consumer": "0.0.0",
+    "@tansuhq/plugin-greeting-provider": "0.0.0"
   }
 }

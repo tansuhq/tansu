@@ -19,6 +19,12 @@
     },
     {
       "path": "../../packages/contracts"
+    },
+    {
+      "path": "../../plugins/greeting-provider"
+    },
+    {
+      "path": "../../plugins/greeting-consumer"
     }
   ]
 }

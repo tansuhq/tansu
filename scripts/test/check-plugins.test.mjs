@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 const script = join(import.meta.dirname, "..", "check-plugins.mjs");
 const fixture = join(import.meta.dirname, "..", "..", "packages", "cli", "test", "fixtures", "savings-goals");
+const provider = join(import.meta.dirname, "..", "..", "plugins", "greeting-provider");
 
 const run = (root) => spawnSync(process.execPath, ["--conditions=@tansuhq/source", script, root], { encoding: "utf8" });
 
@@ -50,4 +51,19 @@ test("fails a plugin that names another plugin's table (rule 19)", () => {
   const result = run(root);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /0002_copy_balances\.sql:1: FROM names expenses_items/);
+});
+
+test("fails a provider whose tests do not run the contract's conformance suite (rule 20)", () => {
+  const root = mkdtempSync(join(tmpdir(), "tansu-plugins-"));
+  const dir = join(root, "plugins", "greeting-provider");
+  cpSync(provider, dir, {
+    recursive: true,
+    filter: (path) => !path.includes("node_modules") && !path.includes("dist"),
+  });
+  assert.equal(run(root).status, 0);
+
+  writeFileSync(join(dir, "test", "provider.test.ts"), "// no conformance here\n");
+  const result = run(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /provides greeting@1 but no test runs its conformance suite/);
 });

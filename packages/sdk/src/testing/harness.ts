@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { CONTRACTS, type ContractDefinition } from "@tansuhq/contracts";
+import { CONTRACTS, type ContractDefinition, validatingClient } from "@tansuhq/contracts";
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { Hono, type MiddlewareHandler } from "hono";
 import type {
@@ -92,41 +92,6 @@ export type Harness = {
   /** Aborts `api.signal` and closes the database. */
   close(): void;
 };
-
-export class HarnessContractError extends Error {
-  constructor(
-    readonly code: "invalid_input" | "invalid_output",
-    contractId: string,
-    method: string,
-  ) {
-    super(`${contractId}.${method}: ${code.replace("_", " ")}`);
-    this.name = "HarnessContractError";
-  }
-}
-
-/** A client that validates input and output against the contract, as the core's broker does. */
-function contractClient(contract: ContractDefinition, implementation: Implementation, provider: string) {
-  const call = async (method: string, input: unknown) => {
-    const schemas = contract.methods[method] as ContractDefinition["methods"][string];
-    const parsedInput = schemas.input.safeParse(input);
-    if (!parsedInput.success) throw new HarnessContractError("invalid_input", contract.id, method);
-    const parsedOutput = schemas.output.safeParse(
-      await (implementation[method] as (input: unknown) => unknown)(parsedInput.data),
-    );
-    if (!parsedOutput.success) throw new HarnessContractError("invalid_output", contract.id, method);
-    return parsedOutput.data;
-  };
-  return Object.freeze(
-    Object.fromEntries(
-      Object.keys(contract.methods).map((method) => [
-        method,
-        contract.cardinality === "single"
-          ? (input: unknown) => call(method, input)
-          : async (input: unknown) => [{ provider, result: await call(method, input) }],
-      ]),
-    ),
-  );
-}
 
 async function readManifest(dir: string): Promise<PluginManifest> {
   let packageJson: { tansu?: unknown };
@@ -239,7 +204,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
         if (!declares("requires", contractId) && !declares("optional", contractId))
           throw new Error(`${id}: does not declare ${contractId} in requires or optional`);
         const fake = fakes[contractId];
-        return fake ? contractClient(contractOf(contractId), fake, "test-provider") : null;
+        return fake ? validatingClient(contractOf(contractId), fake as never, "test-provider") : null;
       },
     },
     emit(event, payload) {
@@ -331,7 +296,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     provided(contractId) {
       const implementation = provided.get(contractId);
       if (!implementation) throw new Error(`${id} does not provide ${contractId}`);
-      return contractClient(contractOf(contractId), implementation, id);
+      return validatingClient(contractOf(contractId), implementation as never, id);
     },
     async dispatch(event, payload) {
       if (event === "config.changed") config = Object.freeze({ ...(payload as HostEvents["config.changed"]).config });
