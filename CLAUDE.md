@@ -58,7 +58,7 @@ scripts/e2e-smoke.sh <image>            # the e2e job: Verdaccio, a fixture plug
 
 ### Architecture (`docs/architecture/overview.md`)
 
-- The core knows nothing about finance. Plugins never import each other or read each other's tables: they use contracts (`docs/contracts/v1.md`).
+- The core knows nothing about finance. Plugins never import the core or each other, nor read each other's tables: they use the SDK and contracts (`docs/contracts/v1.md`, rule 32).
 - Portable packages (core, sdk, contracts, standard plugins) import no `node:*` module (rule 12).
 - Migrations are hand-written SQL, append-only; never run `drizzle-kit generate` (rules 3, 13).
 - Money is a safe integer in minor units, never a float; monthly series are keyed `YYYY-MM` (rule 21, ADR 0019).
