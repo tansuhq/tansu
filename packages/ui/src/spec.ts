@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FORMATS } from "./format.ts";
 
 // The declarative UI spec, version 1 (docs/ui/declarative-spec.md, ADR 0024):
-// `kpi`, `table`, `form` and `page` for now; `chart` joins in M2-15. The
+// `kpi`, `chart` (line, bar and area so far), `table`, `form` and `page`. The
 // server validates every spec file at boot, the CLI before publishing, and
 // the shell trusts what the server sends. Exported from `@tansuhq/ui/spec`
 // without React, so the server and the CLI can load it.
@@ -169,8 +169,88 @@ export const FormSpecSchema = z
   });
 export type FormSpec = z.infer<typeof FormSpecSchema>;
 
-/** A block a page can show; `chart` joins here. */
-export const BlockSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema, TableSpecSchema, FormSpecSchema]);
+/** Colour roles a series may name (docs/theming.md, Colour roles). */
+export const ROLES = [
+  "good",
+  "bad",
+  "bad-soft",
+  "ink",
+  "neutral",
+  "id-1",
+  "id-2",
+  "id-3",
+  "id-4",
+  "id-5",
+  "id-6",
+  "id-7",
+  "id-8",
+  "id-9",
+] as const;
+export type Role = (typeof ROLES)[number];
+
+export const MAX_CHART_SERIES = 12;
+
+const AxisSchema = z.strictObject({ format: z.enum(FORMATS), decimals: z.int().min(0).max(6).optional() });
+
+export const ChartSeriesSchema = z.strictObject({
+  key: FieldNameSchema,
+  label: SpecKeySchema,
+  role: z.enum(ROLES),
+  /** Series with the same stack id pile up. */
+  stack: z
+    .string()
+    .regex(/^[a-z][A-Za-z0-9-]{0,31}$/, "a stack id, such as total")
+    .optional(),
+  axis: z.enum(["left", "right"]).optional(),
+  /** `line` over a bar chart. */
+  kind: z.enum(["line", "bar"]).optional(),
+  dashed: z.boolean().optional(),
+});
+export type ChartSeries = z.infer<typeof ChartSeriesSchema>;
+
+export const CartesianChartSchema = z
+  .strictObject({
+    kind: z.enum(["line", "bar", "area"]),
+    x: z.strictObject({ format: z.enum(FORMATS).optional() }).optional(),
+    y: AxisSchema,
+    y2: AxisSchema.optional(),
+    series: z.array(ChartSeriesSchema).min(1).max(MAX_CHART_SERIES),
+    /** A series key that gets a least-squares trend line. */
+    trend: FieldNameSchema.optional(),
+  })
+  .check((ctx) => {
+    const { series, trend, y2 } = ctx.value;
+    const keys = series.map((item) => item.key);
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.issues.push({ code: "custom", input: ctx.value, path, message });
+    keys.forEach((key, index) => {
+      if (keys.indexOf(key) !== index) issue(["series", index, "key"], "a repeated series");
+    });
+    series.forEach((item, index) => {
+      if (item.axis === "right" && !y2) issue(["series", index, "axis"], "a right axis needs y2");
+    });
+    if (y2 && !series.some((item) => item.axis === "right")) issue(["y2"], "no series uses the right axis");
+    if (trend !== undefined && !keys.includes(trend)) issue(["trend"], "not one of the series");
+  });
+export type CartesianChart = z.infer<typeof CartesianChartSchema>;
+
+export const ChartSpecSchema = z.strictObject({
+  spec: z.literal(1),
+  type: z.literal("chart"),
+  title: SpecKeySchema,
+  data: DataBindingSchema,
+  chart: CartesianChartSchema,
+  empty: SpecKeySchema.optional(),
+});
+export type ChartSpec = z.infer<typeof ChartSpecSchema>;
+
+/** A block a page can show. */
+export const BlockSpecSchema = z.discriminatedUnion("type", [
+  KpiSpecSchema,
+  ChartSpecSchema,
+  TableSpecSchema,
+  FormSpecSchema,
+]);
 export type BlockSpec = z.infer<typeof BlockSpecSchema>;
 
 const COLUMNS = z.int().min(1).max(12);
@@ -212,7 +292,7 @@ export const PageSpecSchema = PageSpecFileSchema.extend({
 export type PageSpec = z.infer<typeof PageSpecSchema>;
 
 /** A Home widget: any block but `page` and `form`. */
-export const WidgetSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema, TableSpecSchema]);
+export const WidgetSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema, ChartSpecSchema, TableSpecSchema]);
 export type WidgetSpec = z.infer<typeof WidgetSpecSchema>;
 
 export type ResolvedSpec = { ok: true; spec: PageSpec | WidgetSpec } | { ok: false; reason: string };
@@ -262,6 +342,27 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
 /** The response a `kpi` block expects. */
 export const KpiDataSchema = z.object({ value: z.number().nullable(), previous: z.number().nullable().optional() });
 export type KpiData = z.infer<typeof KpiDataSchema>;
+
+export const MAX_CHART_POINTS = 1000;
+
+/** The response a cartesian `chart` expects: the x values, and each series' values in the same order. */
+export const ChartDataSchema = z
+  .object({
+    x: z.array(z.union([z.string().max(64), z.number()])).max(MAX_CHART_POINTS),
+    series: z.array(z.object({ key: z.string(), values: z.array(z.number().nullable()) })).max(MAX_CHART_SERIES * 2),
+  })
+  .check((ctx) => {
+    ctx.value.series.forEach((series, index) => {
+      if (series.values.length !== ctx.value.x.length)
+        ctx.issues.push({
+          code: "custom",
+          input: series.values,
+          path: ["series", index, "values"],
+          message: "one value per x",
+        });
+    });
+  });
+export type ChartData = z.infer<typeof ChartDataSchema>;
 
 export const MAX_TABLE_ROWS = 500;
 

@@ -166,6 +166,9 @@
       "failed": "This could not be saved. Try again.",
       "confirmDelete": "This cannot be undone. Go ahead?",
       "cancel": "Cancel"
+    },
+    "chart": {
+      "trend": "Trend of {{series}}"
     }
   },
   "validation": {

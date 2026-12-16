@@ -168,6 +168,9 @@
       "failed": "Non è stato possibile salvare. Riprova.",
       "confirmDelete": "Non si può annullare. Procedo?",
       "cancel": "Annulla"
+    },
+    "chart": {
+      "trend": "Tendenza di {{series}}"
     }
   },
   "validation": {

@@ -14,12 +14,18 @@
       "@tansuhq/source": "./src/spec.ts",
       "types": "./dist/src/spec.d.ts",
       "default": "./dist/src/spec.js"
+    },
+    "./chart": {
+      "@tansuhq/source": "./src/chart-entry.ts",
+      "types": "./dist/src/chart-entry.d.ts",
+      "default": "./dist/src/chart-entry.js"
     }
   },
   "scripts": {
     "build": "tsc -b"
   },
   "dependencies": {
+    "echarts": "6.1.0",
     "lucide-react": "1.93.0",
     "zod": "4.6.7"
   },

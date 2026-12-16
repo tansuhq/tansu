@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   BlockSpecSchema,
+  ChartDataSchema,
+  ChartSpecSchema,
   DataBindingSchema,
   dataUrl,
   FieldErrorsSchema,
   FormSpecSchema,
   KpiDataSchema,
   KpiSpecSchema,
+  MAX_CHART_POINTS,
+  MAX_CHART_SERIES,
   MAX_FORM_FIELDS,
   MAX_PAGE_BLOCKS,
   MAX_TABLE_COLUMNS,
@@ -240,6 +244,77 @@ describe("form spec", () => {
       false,
     );
     expect(FieldErrorsSchema.safeParse({ error: { code: "conflict", fields: {} } }).success).toBe(false);
+  });
+});
+
+const chartSpec = {
+  spec: 1,
+  type: "chart",
+  title: "ledger:charts.monthly",
+  data: { path: "series/monthly", params: { months: 24 } },
+  chart: {
+    kind: "bar",
+    x: { format: "month" },
+    y: { format: "money-compact" },
+    y2: { format: "percent", decimals: 0 },
+    series: [
+      { key: "fixed", label: "ledger:series.fixed", role: "ink", stack: "total" },
+      { key: "flexible", label: "ledger:series.flexible", role: "neutral", stack: "total" },
+      { key: "rate", label: "ledger:series.rate", role: "id-3", kind: "line", dashed: true, axis: "right" },
+    ],
+    trend: "fixed",
+  },
+};
+
+describe("chart spec", () => {
+  it("accepts a cartesian chart, in a page and as a widget", () => {
+    expect(ChartSpecSchema.parse(chartSpec)).toEqual(chartSpec);
+    expect(BlockSpecSchema.safeParse(chartSpec).success).toBe(true);
+    expect(WidgetSpecSchema.safeParse(chartSpec).success).toBe(true);
+    const minimal = {
+      ...chartSpec,
+      chart: { kind: "line", y: { format: "number" }, series: [chartSpec.chart.series[0]] },
+    };
+    expect(ChartSpecSchema.safeParse(minimal).success).toBe(true);
+  });
+
+  it("rejects colours, unknown kinds and roles, and series that do not add up", () => {
+    const with_ = (chart: object) => ({ ...chartSpec, chart: { ...chartSpec.chart, ...chart } });
+    const series = chartSpec.chart.series;
+    for (const bad of [
+      with_({ kind: "pie" }),
+      with_({ kind: "radar" }),
+      with_({ series: [] }),
+      with_({ series: Array.from({ length: MAX_CHART_SERIES + 1 }, (_, i) => ({ ...series[0], key: `s${i}` })) }),
+      with_({ series: [{ ...series[0], role: "#ff0000" }] }),
+      with_({ series: [{ ...series[0], role: "identity" }] }),
+      with_({ series: [{ ...series[0], color: "red" }] }),
+      with_({ series: [{ ...series[0], label: "Fixed" }] }),
+      with_({ series: [{ ...series[0], stack: "Total stack" }] }),
+      with_({ series: [series[0], series[0]] }),
+      with_({ y2: undefined }),
+      with_({ series: [series[0]], trend: undefined }),
+      with_({ trend: "other" }),
+      with_({ y: { format: "currency" } }),
+      with_({ animation: true }),
+      { ...chartSpec, options: {} },
+    ])
+      expect(ChartSpecSchema.safeParse(bad).success, JSON.stringify(bad.chart)).toBe(false);
+  });
+
+  it("checks a chart response: one value per x", () => {
+    expect(
+      ChartDataSchema.safeParse({ x: ["2026-01", "2026-02"], series: [{ key: "a", values: [1, null] }] }).success,
+    ).toBe(true);
+    expect(ChartDataSchema.safeParse({ x: [], series: [] }).success).toBe(true);
+    for (const bad of [
+      { x: ["a"], series: [{ key: "a", values: [1, 2] }] },
+      { x: ["a"], series: [{ key: "a", values: ["1"] }] },
+      { x: [{}], series: [] },
+      { x: Array.from({ length: MAX_CHART_POINTS + 1 }, (_, i) => i), series: [] },
+      { series: [] },
+    ])
+      expect(ChartDataSchema.safeParse(bad).success).toBe(false);
   });
 });
 

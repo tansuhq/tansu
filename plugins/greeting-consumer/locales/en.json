@@ -17,6 +17,11 @@
     "text": "Greeting",
     "length": "Length"
   },
+  "chart": {
+    "title": "Length by name",
+    "name": "Name",
+    "greeting": "Greeting"
+  },
   "form": {
     "title": "Add a name",
     "name": "Name",
