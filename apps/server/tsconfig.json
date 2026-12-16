@@ -21,6 +21,9 @@
       "path": "../../packages/contracts"
     },
     {
+      "path": "../../packages/ui"
+    },
+    {
       "path": "../../plugins/greeting-provider"
     },
     {

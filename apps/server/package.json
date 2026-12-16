@@ -15,6 +15,7 @@
     "@tansuhq/contracts": "0.0.0",
     "@tansuhq/core": "0.0.0",
     "@tansuhq/sdk": "0.0.0",
+    "@tansuhq/ui": "0.0.0",
     "hono": "5.0.3"
   },
   "devDependencies": {

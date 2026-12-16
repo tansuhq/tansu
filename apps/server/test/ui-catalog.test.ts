@@ -1,7 +1,9 @@
 import type { ApiEnv, LoadedPlugin } from "@tansuhq/core";
 import type { PluginManifest } from "@tansuhq/sdk";
+import type { KpiSpec, PageSpec, ResolvedSpec } from "@tansuhq/ui/spec";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
+import { specKey } from "../src/specs.ts";
 import { type UiCatalog, uiCatalog, uiRoutes } from "../src/ui-catalog.ts";
 
 function plugin(id: string, ui: PluginManifest["ui"], state: LoadedPlugin["state"] = "ready"): LoadedPlugin {
@@ -22,20 +24,44 @@ const goals = plugin("goals", {
     { id: "overview", title: "goals:pages.overview", spec: "ui/overview.page.json" },
     { id: "simulator", title: "goals:pages.simulator", module: "ui/simulator.js", role: "editor" },
     { id: "audit", title: "goals:pages.audit", spec: "ui/audit.page.json", role: "admin" },
+    { id: "broken", title: "goals:pages.broken", spec: "ui/broken.page.json" },
   ],
-  widgets: [{ id: "progress", title: "goals:widgets.progress", spec: "ui/progress.widget.json", size: { w: 4, h: 2 } }],
+  widgets: [
+    { id: "progress", title: "goals:widgets.progress", spec: "ui/progress.widget.json", size: { w: 4, h: 2 } },
+    { id: "unread", title: "goals:widgets.unread", spec: "ui/unread.widget.json", size: { w: 4, h: 2 } },
+  ],
   nav: [
     { page: "overview", icon: "target", weight: 60, group: "goals:nav.group" },
     { page: "simulator", icon: "chart-line", weight: 70, group: "goals:nav.group" },
     { page: "audit", icon: "shield", weight: 90 },
+    { page: "broken", icon: "shield", weight: 95 },
   ],
 });
 
+const kpi: KpiSpec = { spec: 1, type: "kpi", title: "goals:kpi.saved", data: { path: "kpi/saved" }, format: "money" };
+const page = (title: string): PageSpec => ({ spec: 1, type: "page", title, blocks: [{ block: kpi }] });
+const specs = new Map<string, ResolvedSpec>([
+  [specKey("goals", "page", "overview"), { ok: true, spec: page("goals:pages.overview") }],
+  [specKey("goals", "page", "audit"), { ok: true, spec: page("goals:pages.audit") }],
+  [specKey("goals", "page", "broken"), { ok: false, reason: "ui/broken.page.json at blocks: too small" }],
+  [specKey("goals", "widget", "progress"), { ok: true, spec: kpi }],
+]);
+const instance = { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-IT", timeZone: "UTC" };
+
 describe("uiCatalog", () => {
-  it("lists a viewer's pages, widgets and nav entries, dropping what needs a higher role", () => {
-    expect(uiCatalog([goals], "viewer")).toEqual({
-      pages: [{ plugin: "goals", id: "overview", title: "goals:pages.overview", kind: "spec" }],
-      widgets: [{ plugin: "goals", id: "progress", title: "goals:widgets.progress", size: { w: 4, h: 2 } }],
+  it("lists a viewer's pages and widgets with their specs, and the nav entries that lead to them", () => {
+    expect(uiCatalog([goals], "viewer", specs, instance)).toEqual({
+      instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-IT" },
+      pages: [
+        {
+          plugin: "goals",
+          id: "overview",
+          title: "goals:pages.overview",
+          kind: "spec",
+          spec: page("goals:pages.overview"),
+        },
+      ],
+      widgets: [{ plugin: "goals", id: "progress", title: "goals:widgets.progress", size: { w: 4, h: 2 }, spec: kpi }],
       nav: [
         {
           plugin: "goals",
@@ -49,19 +75,29 @@ describe("uiCatalog", () => {
     });
   });
 
-  it("gives an editor the editor pages and an admin every page", () => {
-    expect(uiCatalog([goals], "editor").nav.map((entry) => entry.page)).toEqual(["overview", "simulator"]);
-    expect(uiCatalog([goals], "admin").pages.map((page) => [page.id, page.kind])).toEqual([
+  it("gives an editor the editor pages and an admin every valid page, plus what was disabled and why", () => {
+    expect(uiCatalog([goals], "editor", specs, instance).nav.map((entry) => entry.page)).toEqual([
+      "overview",
+      "simulator",
+    ]);
+    const admin = uiCatalog([goals], "admin", specs, instance);
+    expect(admin.pages.map((p) => [p.id, p.kind])).toEqual([
       ["overview", "spec"],
       ["simulator", "module"],
       ["audit", "spec"],
+    ]);
+    expect(admin.nav.map((entry) => entry.page)).toEqual(["overview", "simulator", "audit"]);
+    expect(admin.disabled).toEqual([
+      { plugin: "goals", kind: "page", id: "broken", reason: "ui/broken.page.json at blocks: too small" },
+      { plugin: "goals", kind: "widget", id: "unread", reason: "the spec was not read" },
     ]);
   });
 
   it("leaves out disabled plugins and plugins without a ui", () => {
     const off = plugin("off", goals.manifest?.ui, "disabled");
     const bare = plugin("bare", undefined);
-    expect(uiCatalog([off, bare], "admin")).toEqual({ pages: [], widgets: [], nav: [] });
+    const catalog = uiCatalog([off, bare], "admin", specs, instance);
+    expect([catalog.pages, catalog.widgets, catalog.nav, catalog.disabled]).toEqual([[], [], [], []]);
   });
 });
 
@@ -72,7 +108,7 @@ describe("uiRoutes", () => {
       c.set("user", role ? { id: 1, username: "someone", role } : undefined);
       return next();
     });
-    uiRoutes(api, [goals]);
+    uiRoutes(api, [goals], specs, instance);
     return api;
   };
 
@@ -80,7 +116,9 @@ describe("uiRoutes", () => {
     const response = await app("viewer").request("/api/_tansu/ui");
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(((await response.json()) as UiCatalog).pages).toHaveLength(1);
+    const viewer = (await response.json()) as UiCatalog;
+    expect(viewer.pages).toHaveLength(1);
+    expect(viewer.disabled).toBeUndefined();
     expect(((await (await app("admin").request("/api/_tansu/ui")).json()) as UiCatalog).pages).toHaveLength(3);
   });
 

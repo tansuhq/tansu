@@ -1,3 +1,4 @@
+import type { KpiSpec, PageSpec } from "@tansuhq/ui/spec";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
@@ -5,10 +6,14 @@ import type { Catalog } from "../src/catalog.ts";
 import { createI18n, type Language } from "../src/i18n.ts";
 import { Shell } from "../src/Shell.tsx";
 
+const kpi: KpiSpec = { spec: 1, type: "kpi", title: "goals:kpi.saved", data: { path: "kpi/saved" }, format: "money" };
+const page = (title: string): PageSpec => ({ spec: 1, type: "page", title, blocks: [{ block: kpi, span: { md: 6 } }] });
+
 const catalog: Catalog = {
+  instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US" },
   pages: [
-    { plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "spec" },
-    { plugin: "budget", id: "month", title: "budget:pages.month", kind: "spec" },
+    { plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "spec", spec: page("goals:pages.goals") },
+    { plugin: "budget", id: "month", title: "budget:pages.month", kind: "spec", spec: page("budget:pages.month") },
     { plugin: "budget", id: "year", title: "budget:pages.year", kind: "module" },
   ],
   widgets: [],
@@ -19,13 +24,16 @@ const catalog: Catalog = {
   ],
 };
 
-async function render(pathname: string, { failed = false, language = "en" as Language } = {}) {
+async function render(
+  pathname: string,
+  { failed = false, language = "en" as Language, widgets = catalog.widgets } = {},
+) {
   const i18n = await createI18n({ language, fetch: async () => new Response("{}", { status: 404 }) });
-  i18n.addResourceBundle("en", "goals", { pages: { goals: "Goals" } });
+  i18n.addResourceBundle("en", "goals", { pages: { goals: "Goals" }, kpi: { saved: "Saved" } });
   i18n.addResourceBundle("en", "budget", { pages: { month: "Month", year: "Year" }, nav: "Budget" });
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <Shell pathname={pathname} catalog={catalog} failed={failed} />
+      <Shell pathname={pathname} catalog={{ ...catalog, widgets }} failed={failed} />
     </I18nextProvider>,
   );
 }
@@ -47,6 +55,7 @@ describe("Shell", () => {
     expect(html).not.toMatch(/<a href="\/" aria-current/);
     expect(html).toContain("<details open");
     expect(html).toMatch(/<h1[^>]*>Year<\/h1>/);
+    expect(html).toContain("This page cannot be shown yet.");
     expect(await render("/")).not.toContain("<details open");
   });
 
@@ -74,5 +83,29 @@ describe("Shell", () => {
     const italian = await render("/", { failed: true, language: "it" });
     expect(italian).toContain("Non è stato possibile caricare le pagine dei plugin.");
     expect(italian).toContain("Impostazioni");
+  });
+});
+
+describe("declarative pages and Home widgets", () => {
+  it("renders a spec page as a grid of blocks, each loading at first", async () => {
+    const html = await render("/p/goals/goals");
+    expect(html).toMatch(/<h1[^>]*>Goals<\/h1>/);
+    expect(html).toContain('class="grid grid-cols-12 gap-grid"');
+    expect(html).toContain('class="col-span-12 md:col-span-6"');
+    expect(html).toContain("Saved");
+    expect(html).toContain('aria-busy="true"');
+  });
+
+  it("shows every widget on Home at its default width, or says there are none", async () => {
+    const widgets = [
+      { plugin: "goals", id: "saved", title: "goals:widgets.saved", size: { w: 4, h: 2 }, spec: kpi },
+      { plugin: "goals", id: "again", title: "goals:widgets.again", size: { w: 8, h: 2 }, spec: kpi },
+    ];
+    const html = await render("/", { widgets });
+    expect(html.match(/aria-busy="true"/g)).toHaveLength(2);
+    expect(html).toContain('class="col-span-12 md:col-span-4"');
+    expect(html).toContain('class="col-span-12 md:col-span-8"');
+    expect(html).not.toContain("No widgets yet.");
+    expect(await render("/")).toContain("No widgets yet.");
   });
 });

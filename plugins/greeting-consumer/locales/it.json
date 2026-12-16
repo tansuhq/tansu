@@ -1,1 +1,13 @@
-{ "name": "Consumatore di saluti" }
+{
+  "name": "Consumatore di saluti",
+  "pages": {
+    "greetings": "Saluti"
+  },
+  "kpi": {
+    "served": "Saluti serviti",
+    "sinceLast": "rispetto al saluto precedente",
+    "length": "Lunghezza di un saluto",
+    "weather": "Probabilità di una risposta cordiale",
+    "noWeather": "Serve un plugin meteo, che nessuno ha scritto"
+  }
+}

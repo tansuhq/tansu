@@ -1,0 +1,49 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "greeting-consumer:pages.greetings",
+  "blocks": [
+    {
+      "block": "ui/served.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "kpi",
+        "title": "greeting-consumer:kpi.length",
+        "data": {
+          "path": "kpi/length",
+          "params": {
+            "name": "world"
+          }
+        },
+        "format": "number"
+      },
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "kpi",
+        "title": "greeting-consumer:kpi.weather",
+        "data": {
+          "path": "kpi/weather"
+        },
+        "format": "percent"
+      },
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    }
+  ]
+}

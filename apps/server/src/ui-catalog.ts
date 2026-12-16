@@ -1,13 +1,29 @@
 import { type ApiEnv, hasRole, type LoadedPlugin, type Role, requireRole } from "@tansuhq/core";
+import type { Instance } from "@tansuhq/sdk";
+import type { BlockSpec, PageSpec } from "@tansuhq/ui/spec";
 import type { Hono } from "hono";
+import { type Specs, specKey } from "./specs.ts";
 
 // GET /api/_tansu/ui (M1-19): what the enabled plugins contribute to the
 // shell, cut to the signed-in user's role. The shell builds the sidebar from
 // `nav`; titles and groups stay i18n keys, so sorting by title happens there,
-// in the user's language.
+// in the user's language. A declarative page or widget comes with its
+// resolved spec (M1-21); one whose spec failed validation at boot is left
+// out, and admins see why under `disabled`.
 
-export type CatalogPage = { plugin: string; id: string; title: string; kind: "spec" | "module" };
-export type CatalogWidget = { plugin: string; id: string; title: string; size: { w: number; h: number } };
+export type CatalogPage =
+  | { plugin: string; id: string; title: string; kind: "spec"; spec: PageSpec }
+  | { plugin: string; id: string; title: string; kind: "module" };
+export type CatalogWidget = {
+  plugin: string;
+  id: string;
+  title: string;
+  size: { w: number; h: number };
+  spec: BlockSpec;
+};
+export type DisabledItem = { plugin: string; kind: "page" | "widget"; id: string; reason: string };
+/** What the shell needs to format values: the instance's number settings. */
+export type CatalogInstance = Pick<Instance, "baseCurrency" | "currencyExponent" | "numberLocale">;
 export type CatalogNavEntry = {
   plugin: string;
   page: string;
@@ -17,22 +33,58 @@ export type CatalogNavEntry = {
   weight: number;
   group?: string;
 };
-export type UiCatalog = { pages: CatalogPage[]; widgets: CatalogWidget[]; nav: CatalogNavEntry[] };
+export type UiCatalog = {
+  instance: CatalogInstance;
+  pages: CatalogPage[];
+  widgets: CatalogWidget[];
+  nav: CatalogNavEntry[];
+  /** Admins only: pages and widgets whose spec failed validation at boot. */
+  disabled?: DisabledItem[];
+};
 
 /** The ready plugins' pages, widgets and nav entries that `role` may see, in load order. */
-export function uiCatalog(plugins: readonly LoadedPlugin[], role: Role): UiCatalog {
-  const catalog: UiCatalog = { pages: [], widgets: [], nav: [] };
+export function uiCatalog(
+  plugins: readonly LoadedPlugin[],
+  role: Role,
+  specs: Specs,
+  instance: CatalogInstance,
+): UiCatalog {
+  const { baseCurrency, currencyExponent, numberLocale } = instance;
+  const catalog: UiCatalog = {
+    instance: { baseCurrency, currencyExponent, numberLocale },
+    pages: [],
+    widgets: [],
+    nav: [],
+  };
+  const disabled: DisabledItem[] = [];
   for (const { state, pluginId: plugin, manifest } of plugins) {
     const ui = manifest?.ui;
     if (state !== "ready" || !plugin || !ui) continue;
     const visible = new Map<string, string>();
     for (const page of ui.pages ?? []) {
       if (!hasRole(role, page.role ?? "viewer")) continue;
+      const item = { plugin, id: page.id, title: page.title };
+      if (page.module) {
+        catalog.pages.push({ ...item, kind: "module" });
+      } else {
+        const resolved = specs.get(specKey(plugin, "page", page.id));
+        if (!resolved?.ok) {
+          disabled.push({ plugin, kind: "page", id: page.id, reason: resolved?.reason ?? "the spec was not read" });
+          continue;
+        }
+        catalog.pages.push({ ...item, kind: "spec", spec: resolved.spec as PageSpec });
+      }
       visible.set(page.id, page.title);
-      catalog.pages.push({ plugin, id: page.id, title: page.title, kind: page.module ? "module" : "spec" });
     }
-    for (const widget of ui.widgets ?? [])
-      catalog.widgets.push({ plugin, id: widget.id, title: widget.title, size: { ...widget.size } });
+    for (const widget of ui.widgets ?? []) {
+      const resolved = specs.get(specKey(plugin, "widget", widget.id));
+      if (!resolved?.ok) {
+        disabled.push({ plugin, kind: "widget", id: widget.id, reason: resolved?.reason ?? "the spec was not read" });
+        continue;
+      }
+      const spec = resolved.spec as BlockSpec;
+      catalog.widgets.push({ plugin, id: widget.id, title: widget.title, size: { ...widget.size }, spec });
+    }
     for (const entry of ui.nav ?? []) {
       const title = visible.get(entry.page);
       if (title === undefined) continue;
@@ -46,14 +98,20 @@ export function uiCatalog(plugins: readonly LoadedPlugin[], role: Role): UiCatal
       });
     }
   }
+  if (role === "admin") catalog.disabled = disabled;
   return catalog;
 }
 
-export function uiRoutes(api: Hono<ApiEnv>, plugins: readonly LoadedPlugin[]): void {
+export function uiRoutes(
+  api: Hono<ApiEnv>,
+  plugins: readonly LoadedPlugin[],
+  specs: Specs,
+  instance: CatalogInstance,
+): void {
   api.get("/_tansu/ui", requireRole("viewer"), (c) => {
     const user = c.get("user");
     // requireRole has already turned an anonymous request away.
-    const catalog = uiCatalog(plugins, user?.role ?? "viewer");
+    const catalog = uiCatalog(plugins, user?.role ?? "viewer", specs, instance);
     c.header("Cache-Control", "no-store");
     return c.json(catalog);
   });

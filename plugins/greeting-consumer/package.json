@@ -35,6 +35,33 @@
       "node",
       "workerd"
     ],
-    "locales": "locales"
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "greetings",
+          "title": "greeting-consumer:pages.greetings",
+          "spec": "ui/greetings.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "served",
+          "title": "greeting-consumer:kpi.served",
+          "spec": "ui/served.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "greetings",
+          "icon": "users",
+          "weight": 90
+        }
+      ]
+    }
   }
 }

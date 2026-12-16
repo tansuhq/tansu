@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import {
+  BlockSpecSchema,
+  DataBindingSchema,
+  dataUrl,
+  KpiDataSchema,
+  KpiSpecSchema,
+  MAX_PAGE_BLOCKS,
+  PageSpecFileSchema,
+  resolveSpec,
+  UnavailableSchema,
+} from "../src/spec.ts";
+
+const kpi = {
+  spec: 1,
+  type: "kpi",
+  title: "ledger:kpi.balance",
+  data: { path: "kpi/balance", params: { months: 12 } },
+  format: "money",
+  good: "up",
+};
+
+describe("spec schemas", () => {
+  it("accepts a kpi and a page", () => {
+    expect(KpiSpecSchema.parse(kpi)).toEqual(kpi);
+    expect(
+      PageSpecFileSchema.safeParse({
+        spec: 1,
+        type: "page",
+        title: "ledger:pages.overview",
+        blocks: [{ block: "ui/balance.kpi.json", span: { sm: 12, md: 6, lg: 3 } }, { block: kpi }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a wrong version, an unknown type, literal text, unknown fields and bad formats", () => {
+    for (const bad of [
+      { ...kpi, spec: 2 },
+      { ...kpi, type: "gauge" },
+      { ...kpi, title: "Balance" },
+      { ...kpi, colour: "#ff0000" },
+      { ...kpi, format: "currency" },
+      { ...kpi, good: "sideways" },
+      { ...kpi, decimals: 7 },
+    ])
+      expect(BlockSpecSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects a page with no blocks, too many blocks, a nested page or a bad span", () => {
+    const page = (blocks: unknown[]) => ({ spec: 1, type: "page", title: "ledger:pages.p", blocks });
+    expect(PageSpecFileSchema.safeParse(page([])).success).toBe(false);
+    expect(PageSpecFileSchema.safeParse(page(Array(MAX_PAGE_BLOCKS + 1).fill({ block: kpi }))).success).toBe(false);
+    expect(PageSpecFileSchema.safeParse(page([{ block: page([{ block: kpi }]) }])).success).toBe(false);
+    expect(PageSpecFileSchema.safeParse(page([{ block: kpi, span: { md: 13 } }])).success).toBe(false);
+    expect(PageSpecFileSchema.safeParse(page([{ block: "../outside.json" }])).success).toBe(false);
+  });
+
+  it("binds data only to paths under the plugin's own API", () => {
+    for (const path of ["kpi/balance", "summary/by-category", "a.b/c_d~e"])
+      expect(DataBindingSchema.safeParse({ path }).success).toBe(true);
+    for (const path of [
+      "/api/p/other/x",
+      "https://evil.example/x",
+      "//evil.example/x",
+      "../other/x",
+      "kpi/../../other",
+      "kpi/./x",
+      "kpi?x=1",
+      "kpi#x",
+      "",
+      "a//b",
+      ".hidden",
+    ])
+      expect(DataBindingSchema.safeParse({ path }).success, path).toBe(false);
+  });
+
+  it("checks a kpi response and the unavailable answer", () => {
+    expect(KpiDataSchema.safeParse({ value: 1, previous: null }).success).toBe(true);
+    expect(KpiDataSchema.safeParse({ value: null }).success).toBe(true);
+    expect(KpiDataSchema.safeParse({ value: "1" }).success).toBe(false);
+    expect(UnavailableSchema.safeParse({ unavailable: "ledger:missing.income" }).success).toBe(true);
+    expect(UnavailableSchema.safeParse({ unavailable: "<b>no</b>" }).success).toBe(false);
+  });
+});
+
+describe("dataUrl", () => {
+  it("builds the plugin's URL with sorted params and filled filters", () => {
+    expect(dataUrl("ledger", { path: "kpi/balance" })).toBe("/api/p/ledger/kpi/balance");
+    expect(
+      dataUrl(
+        "ledger",
+        {
+          path: "series",
+          params: { to: { filter: "period.to" }, months: 12, from: { filter: "period.from" }, all: true },
+        },
+        { "period.from": "2026-01" },
+      ),
+    ).toBe("/api/p/ledger/series?all=true&from=2026-01&months=12");
+  });
+
+  it("refuses a path that would leave the plugin's API", () => {
+    expect(() => dataUrl("ledger", { path: "../core/users" })).toThrow(TypeError);
+    expect(() => dataUrl("ledger", { path: "https://evil.example" })).toThrow(TypeError);
+  });
+});
+
+describe("resolveSpec", () => {
+  const files: Record<string, unknown> = {
+    "ui/overview.page.json": {
+      spec: 1,
+      type: "page",
+      title: "ledger:pages.overview",
+      blocks: [{ block: "ui/balance.kpi.json", span: { md: 6 } }, { block: kpi }],
+    },
+    "ui/balance.kpi.json": kpi,
+    "ui/broken.kpi.json": { ...kpi, format: "currency" },
+    "ui/bad-block.page.json": {
+      spec: 1,
+      type: "page",
+      title: "ledger:pages.x",
+      blocks: [{ block: "ui/broken.kpi.json" }],
+    },
+    "ui/missing-block.page.json": {
+      spec: 1,
+      type: "page",
+      title: "ledger:pages.x",
+      blocks: [{ block: "ui/none.json" }],
+    },
+  };
+  const read = (path: string) => {
+    if (!(path in files)) throw new Error("not found");
+    return files[path];
+  };
+
+  it("reads a page's block files in", () => {
+    const resolved = resolveSpec("page", "ui/overview.page.json", read);
+    expect(resolved).toEqual({
+      ok: true,
+      spec: {
+        ...(files["ui/overview.page.json"] as object),
+        blocks: [{ block: kpi, span: { md: 6 } }, { block: kpi }],
+      },
+    });
+  });
+
+  it("validates a widget", () => {
+    expect(resolveSpec("widget", "ui/balance.kpi.json", read)).toEqual({ ok: true, spec: kpi });
+    expect(resolveSpec("widget", "ui/overview.page.json", read).ok).toBe(false);
+  });
+
+  it("names the file, the field and the problem when something is wrong", () => {
+    expect(resolveSpec("widget", "ui/broken.kpi.json", read)).toEqual({
+      ok: false,
+      reason: expect.stringMatching(/^ui\/broken\.kpi\.json at format: /),
+    });
+    expect(resolveSpec("page", "ui/bad-block.page.json", read)).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/^ui\/broken\.kpi\.json at format/),
+    });
+    expect(resolveSpec("page", "ui/missing-block.page.json", read)).toEqual({
+      ok: false,
+      reason: "ui/none.json: not found",
+    });
+    expect(resolveSpec("page", "ui/nope.json", read)).toEqual({ ok: false, reason: "ui/nope.json: not found" });
+    expect(resolveSpec("page", "ui/balance.kpi.json", read).ok).toBe(false);
+  });
+});

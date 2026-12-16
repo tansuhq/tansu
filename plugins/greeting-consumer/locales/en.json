@@ -1,1 +1,13 @@
-{ "name": "Greeting consumer" }
+{
+  "name": "Greeting consumer",
+  "pages": {
+    "greetings": "Greetings"
+  },
+  "kpi": {
+    "served": "Greetings served",
+    "sinceLast": "since the previous greeting",
+    "length": "Length of a greeting",
+    "weather": "Chance of a friendly reply",
+    "noWeather": "Needs a weather plugin, which nobody has written"
+  }
+}

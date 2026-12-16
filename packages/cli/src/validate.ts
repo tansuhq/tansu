@@ -2,6 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { PluginManifestSchema, referencedPaths, SemverRangeSchema } from "@tansuhq/sdk";
 import { isIconName } from "@tansuhq/ui";
+import { resolveSpec } from "@tansuhq/ui/spec";
 
 // `tansu plugin validate <dir>` (ADR 0003, rule 16): checks a plugin's
 // package.json, its "tansu" manifest and every file the manifest names,
@@ -94,6 +95,26 @@ export function validatePlugin(dir: string): Problem[] {
       problems.push({ field: "tansu.configSchema", message: `${manifest.configSchema}: not valid JSON` });
     }
   }
+  const readJson = (path: string): unknown => {
+    if (kindOf(join(dir, path)) !== "file") throw new Error("not found");
+    try {
+      return JSON.parse(readFileSync(join(dir, path), "utf8"));
+    } catch {
+      throw new Error("not valid JSON");
+    }
+  };
+  const checkSpec = (field: string, kind: "page" | "widget", file: string) => {
+    // A missing file is already reported with the other referenced paths.
+    if (kindOf(join(dir, file)) !== "file") return;
+    const resolved = resolveSpec(kind, file, readJson);
+    if (!resolved.ok) problems.push({ field, message: resolved.reason });
+  };
+  manifest.ui?.pages?.forEach((page, index) => {
+    if (page.spec) checkSpec(`tansu.ui.pages[${index}].spec`, "page", page.spec);
+  });
+  manifest.ui?.widgets?.forEach((widget, index) => {
+    checkSpec(`tansu.ui.widgets[${index}].spec`, "widget", widget.spec);
+  });
   manifest.ui?.nav?.forEach((entry, index) => {
     if (!isIconName(entry.icon))
       problems.push({

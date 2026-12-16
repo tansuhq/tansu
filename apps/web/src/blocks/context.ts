@@ -1,0 +1,27 @@
+import type { FormatOptions } from "@tansuhq/ui";
+import { createContext, useContext, useEffect, useState } from "react";
+import { createDataScope, type DataScope } from "./data.ts";
+
+/** The number settings for every block: the instance's locale and currency, the UI language. */
+export const FormatContext = createContext<Omit<FormatOptions, "decimals">>({
+  numberLocale: "en-US",
+  currency: "EUR",
+  currencyExponent: 2,
+  language: "en",
+});
+
+/** The data scope of the page a block sits on. */
+export const ScopeContext = createContext<DataScope | null>(null);
+
+export function useScope(): DataScope {
+  const scope = useContext(ScopeContext);
+  if (!scope) throw new Error("a declarative block must sit inside a page's data scope");
+  return scope;
+}
+
+/** A page's data scope: one per page, aborted when the page goes (ADR 0009: only pages fetch). */
+export function usePageScope(): DataScope {
+  const [scope] = useState(() => createDataScope((url, init) => globalThis.fetch(url, init)));
+  useEffect(() => () => scope.abort(), [scope]);
+  return scope;
+}
