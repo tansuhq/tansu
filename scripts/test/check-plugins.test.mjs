@@ -80,3 +80,73 @@ test("fails a standard plugin that does not run on both runtimes (rule 12)", () 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /declares runtimes \["node", "workerd"\]/);
 });
+
+test("fails a plugin that reaches past the SDK boundary (rule 32)", () => {
+  const root = mkdtempSync(join(tmpdir(), "tansu-plugins-"));
+  const dir = join(root, "plugins", "greeting-provider");
+  const copy = (from, to) =>
+    cpSync(from, to, { recursive: true, filter: (path) => !path.includes("node_modules") && !path.includes("dist") });
+  copy(provider, dir);
+  assert.equal(run(root).status, 0, "the greeting provider passes");
+
+  const imports = [
+    ['import { createApi } from "@tansuhq/core";', "@tansuhq/core"],
+    ['export { openDatabase } from "@tansuhq/adapter-node";', "@tansuhq/adapter-node"],
+    ['const s = await import("@tansuhq/server/boot");', "@tansuhq/server/boot"],
+    ['import other from "@tansuhq/plugin-greeting-consumer";', "@tansuhq/plugin-greeting-consumer"],
+    ['import "../../greeting-consumer/src/index.ts";', "../../greeting-consumer/src/index.ts"],
+    ['const x = require("@tansuhq/core/dist/src/index.js");', "@tansuhq/core/dist/src/index.js"],
+  ];
+  const source = join(dir, "src", "extra.ts");
+  for (const [line, specifier] of imports) {
+    writeFileSync(source, `${line}\n`);
+    const result = run(root);
+    assert.equal(result.status, 1, line);
+    assert.ok(result.stderr.includes(`src/extra.ts:1: imports ${specifier} `), `${line}\n${result.stderr}`);
+    assert.match(result.stderr, /rule 32/);
+  }
+
+  writeFileSync(
+    source,
+    [
+      'import { definePlugin } from "@tansuhq/sdk";',
+      'import { harness } from "@tansuhq/sdk/testing";',
+      'import { kpi } from "@tansuhq/ui/spec";',
+      'import { z } from "zod";',
+      'import { helper } from "./helper.ts";',
+      "// a comment that mentions @tansuhq/core is not an import",
+    ].join("\n"),
+  );
+  assert.equal(run(root).status, 0, "allowed imports pass");
+  writeFileSync(source, "\n");
+
+  const pkgPath = join(dir, "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+  for (const field of ["dependencies", "devDependencies", "peerDependencies"]) {
+    const changed = structuredClone(pkg);
+    changed[field] = { ...(changed[field] ?? {}), "@tansuhq/core": "0.0.0" };
+    writeFileSync(pkgPath, JSON.stringify(changed));
+    const result = run(root);
+    assert.equal(result.status, 1, field);
+    assert.match(result.stderr, new RegExp(`package\\.json: ${field} names @tansuhq/core`));
+  }
+  writeFileSync(pkgPath, JSON.stringify(pkg));
+  assert.equal(run(root).status, 0);
+});
+
+test("fails a plugin that depends on another plugin in plugins/ (rule 32)", () => {
+  const root = mkdtempSync(join(tmpdir(), "tansu-plugins-"));
+  const copy = (from, to) =>
+    cpSync(from, to, { recursive: true, filter: (path) => !path.includes("node_modules") && !path.includes("dist") });
+  copy(provider, join(root, "plugins", "greeting-provider"));
+  cpSync(fixture, join(root, "plugins", "savings-goals"), { recursive: true });
+  // A name outside @tansuhq, so only the list of plugins in plugins/ can catch it.
+  const pkgPath = join(root, "plugins", "greeting-provider", "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+  const otherName = "tansu-plugin-savings-goals";
+  pkg.dependencies = { ...(pkg.dependencies ?? {}), [otherName]: "0.0.0" };
+  writeFileSync(pkgPath, JSON.stringify(pkg));
+  const result = run(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /dependencies names tansu-plugin-savings-goals/);
+});
