@@ -6,6 +6,7 @@
     { "path": "packages/core" },
     { "path": "packages/adapter-node" },
     { "path": "packages/sdk" },
+    { "path": "packages/sdk/tsconfig.testing.json" },
     { "path": "packages/contracts" },
     { "path": "packages/ui" },
     { "path": "packages/cli" },

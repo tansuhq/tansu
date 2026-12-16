@@ -240,3 +240,20 @@ An admin can also force safe mode with `TANSU_SAFE_MODE=1`, for a plugin that br
 ## Testing a plugin
 
 `@tansuhq/sdk/testing` provides a harness: an in-memory SQLite with the plugin's migrations applied, a fixed clock, a fake instance, fake providers for required contracts, and a request helper for routes. A provider imports the contract's conformance suite from `@tansuhq/contracts/conformance` and runs it against its implementation (rule 20). Fixtures are synthetic.
+
+```ts
+import { createHarness } from "@tansuhq/sdk/testing";
+import plugin from "../src/index.ts";
+
+const harness = await createHarness({
+  dir: new URL("..", import.meta.url).pathname, // the package root: manifest and migrations
+  plugin,
+  providers: { "asset-balances@1": { list: () => ({ balances: [] }) } }, // a fake for every `requires`
+});
+const response = await harness.request("/goals"); // /api/p/<id>/goals, as an admin unless `user` says otherwise
+harness.close();
+```
+
+The harness follows the core's rules without importing it (the SDK is MIT, the core AGPL): contracts must be known, every `requires` needs a fake, every `provides` must be registered during setup, contract calls validate input and output, routes get the default role rules. It also gives a test what a server keeps to itself: `sql` for raw queries, `clock.set` and `clock.advance`, `provided(contractId)` for the plugin's own implementation, `dispatch` for events, `emitted`, `logs` and `runJob`. `api.http.fetch` rejects unless the test passes `fetch`; `api.i18n.t` returns the key.
+
+`checkTableOwnership(dir)` is rule 19 as a function: it reads the plugin's migrations and the sources under `src/`, and returns every table, index, view or trigger name without the plugin's prefix. `verify` runs it for every standard plugin. It reads names, not data flow: a name built at run time escapes it.

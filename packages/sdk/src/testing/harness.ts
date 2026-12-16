@@ -1,0 +1,355 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { CONTRACTS, type ContractDefinition } from "@tansuhq/contracts";
+import { drizzle } from "drizzle-orm/node-sqlite";
+import { Hono, type MiddlewareHandler } from "hono";
+import type {
+  Cadence,
+  ContractChanged,
+  HostApi,
+  HostEvents,
+  Instance,
+  Job,
+  Logger,
+  McpTool,
+  PluginDefinition,
+  Role,
+  RouteEnv,
+  RouteUser,
+} from "../host-api.ts";
+import { type PluginManifest, PluginManifestSchema } from "../manifest.ts";
+
+// @tansuhq/sdk/testing (docs/plugin-api.md, Testing a plugin): runs one
+// plugin's setup against an in-memory SQLite with its migrations applied, a
+// fixed clock, a fake instance and fake providers for the contracts it needs.
+// The SDK is MIT and cannot import the core (ADR 0014), so this is a small
+// host of its own that follows the core's rules; the core's tests hold the
+// real one. It may import node:*: the portability gate (M1-17) excludes it.
+
+export const TEST_INSTANCE: Instance = Object.freeze({
+  baseCurrency: "EUR",
+  currencyExponent: 2,
+  numberLocale: "en-US",
+  timeZone: "UTC",
+});
+export const TEST_NOW = "2030-01-15T09:30:00.000Z";
+/** The user a request runs as unless the test says otherwise. */
+export const TEST_USER: RouteUser = Object.freeze({ id: 1, role: "admin" });
+
+const SETUP_TIMEOUT_MS = 10_000;
+const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 };
+
+type Implementation = Record<string, (input: never) => unknown>;
+
+export type HarnessOptions = {
+  /** The plugin's package root: the manifest comes from its package.json, the migrations from its `migrations` dir. */
+  dir: string;
+  /** The plugin's default export. */
+  plugin: PluginDefinition;
+  config?: Record<string, unknown>;
+  instance?: Partial<Instance>;
+  /** The fixed time the clock starts at; `TEST_NOW` by default. */
+  now?: Date | string;
+  /** Fake providers, by contract id: every `requires` needs one, an `optional` may have one. */
+  providers?: Record<string, Implementation>;
+  /** The contracts the harness knows; defaults to @tansuhq/contracts' registry. */
+  contracts?: ReadonlyMap<string, ContractDefinition>;
+  /** Backs `api.http.fetch`; without it every call rejects, so a test never reaches the network. */
+  fetch?: typeof fetch;
+  setupTimeoutMs?: number;
+};
+
+export type HarnessRequestInit = RequestInit & {
+  /** Who makes the request; `null` for nobody signed in. `TEST_USER`, an admin, by default. */
+  user?: RouteUser | null;
+};
+
+export type Harness = {
+  manifest: PluginManifest;
+  /** The api the plugin's setup received. */
+  api: HostApi;
+  db: HostApi["db"];
+  /** Raw SQL on the same database, for arranging and asserting. */
+  sql: { exec(script: string): void; all(query: string, ...params: (string | number | null)[]): unknown[] };
+  clock: { set(to: Date | string): void; advance(ms: number): void };
+  /** Calls one of the plugin's routes: `request("/goals")` is `/api/p/<id>/goals` on a server. */
+  request(path: string, init?: HarnessRequestInit): Promise<Response>;
+  /** A client for a contract the plugin provides, validated like a consumer's: for conformance suites (rule 20). */
+  provided(contractId: string): unknown;
+  /** Delivers an event to the plugin's listeners and waits for them. */
+  dispatch<E extends keyof HostEvents>(event: E, payload: HostEvents[E]): Promise<void>;
+  /** Every `contract.changed` the plugin emitted, in order. */
+  emitted: ContractChanged[];
+  /** Every line the plugin logged, parsed. */
+  logs: Record<string, unknown>[];
+  schedules: { cadence: Cadence; job: Job }[];
+  mcpTools: McpTool[];
+  /** Runs the plugin's `index`-th scheduled job at the clock's time. */
+  runJob(index?: number): Promise<void>;
+  /** Aborts `api.signal` and closes the database. */
+  close(): void;
+};
+
+export class HarnessContractError extends Error {
+  constructor(
+    readonly code: "invalid_input" | "invalid_output",
+    contractId: string,
+    method: string,
+  ) {
+    super(`${contractId}.${method}: ${code.replace("_", " ")}`);
+    this.name = "HarnessContractError";
+  }
+}
+
+/** A client that validates input and output against the contract, as the core's broker does. */
+function contractClient(contract: ContractDefinition, implementation: Implementation, provider: string) {
+  const call = async (method: string, input: unknown) => {
+    const schemas = contract.methods[method] as ContractDefinition["methods"][string];
+    const parsedInput = schemas.input.safeParse(input);
+    if (!parsedInput.success) throw new HarnessContractError("invalid_input", contract.id, method);
+    const parsedOutput = schemas.output.safeParse(
+      await (implementation[method] as (input: unknown) => unknown)(parsedInput.data),
+    );
+    if (!parsedOutput.success) throw new HarnessContractError("invalid_output", contract.id, method);
+    return parsedOutput.data;
+  };
+  return Object.freeze(
+    Object.fromEntries(
+      Object.keys(contract.methods).map((method) => [
+        method,
+        contract.cardinality === "single"
+          ? (input: unknown) => call(method, input)
+          : async (input: unknown) => [{ provider, result: await call(method, input) }],
+      ]),
+    ),
+  );
+}
+
+async function readManifest(dir: string): Promise<PluginManifest> {
+  let packageJson: { tansu?: unknown };
+  try {
+    packageJson = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
+  } catch (error) {
+    throw new Error(`harness: cannot read ${join(dir, "package.json")}`, { cause: error });
+  }
+  return PluginManifestSchema.parse(packageJson.tansu);
+}
+
+async function readMigrations(dir: string, manifest: PluginManifest): Promise<string[]> {
+  if (!manifest.migrations) return [];
+  const folder = join(dir, manifest.migrations);
+  const names = (await readdir(folder)).filter((name) => MIGRATION_FILE.test(name)).sort();
+  return Promise.all(names.map((name) => readFile(join(folder, name), "utf8")));
+}
+
+export async function createHarness(options: HarnessOptions): Promise<Harness> {
+  const manifest = await readManifest(options.dir);
+  const id = manifest.id;
+  const known = options.contracts ?? CONTRACTS;
+  const fakes = options.providers ?? {};
+  const contractOf = (contractId: string) => {
+    const contract = known.get(contractId);
+    if (!contract) throw new Error(`harness: ${id} declares the unknown contract ${contractId}`);
+    return contract;
+  };
+  for (const contractId of [...(manifest.provides ?? []), ...(manifest.requires ?? []), ...(manifest.optional ?? [])])
+    contractOf(contractId);
+  const missing = (manifest.requires ?? []).filter((contractId) => !fakes[contractId]);
+  if (missing.length > 0) throw new Error(`harness: ${id} requires ${missing.join(", ")}: pass a fake provider`);
+
+  const client = new DatabaseSync(":memory:");
+  client.exec("PRAGMA foreign_keys = ON;");
+  try {
+    for (const script of await readMigrations(options.dir, manifest)) client.exec(`BEGIN; ${script}\nCOMMIT;`);
+  } catch (error) {
+    client.close();
+    throw error;
+  }
+  const db = drizzle({ client }) as unknown as HostApi["db"];
+
+  let now = new Date(options.now ?? TEST_NOW);
+  const instance = Object.freeze({ ...TEST_INSTANCE, ...options.instance });
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone: instance.timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const today = () => {
+    const parts = Object.fromEntries(day.formatToParts(now).map((part) => [part.type, part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  };
+
+  const logs: Record<string, unknown>[] = [];
+  const write =
+    (level: keyof Logger) =>
+    (message: string, fields: Record<string, unknown> = {}) => {
+      logs.push(JSON.parse(JSON.stringify({ level, plugin: id, message, ...fields })));
+    };
+
+  const controller = new AbortController();
+  let config: Readonly<Record<string, unknown>> = Object.freeze({ ...options.config });
+  let open = true;
+  let set = false;
+  const routes: ((app: Hono<RouteEnv>) => void)[] = [];
+  const schedules: { cadence: Cadence; job: Job }[] = [];
+  const mcpTools: McpTool[] = [];
+  const listeners: { [E in keyof HostEvents]: ((payload: HostEvents[E]) => unknown)[] } = {
+    "contract.changed": [],
+    "config.changed": [],
+  };
+  const provided = new Map<string, Implementation>();
+  const emitted: ContractChanged[] = [];
+
+  const during =
+    <A extends unknown[]>(method: string, register: (...args: A) => void) =>
+    (...args: A) => {
+      if (!open) throw new Error(`${id}: api.${method} is only available during setup`);
+      register(...args);
+    };
+  const declares = (list: "provides" | "requires" | "optional", contractId: string) =>
+    (manifest[list] ?? []).includes(contractId);
+
+  const api: HostApi = {
+    provide: during("provide", (contractId, implementation) => {
+      if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
+      provided.set(contractId, implementation as Implementation);
+    }),
+    ingest: during("ingest", (contractId, handler) => {
+      if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
+      provided.set(contractId, { ingest: handler as (input: never) => unknown });
+    }),
+    routes: during("routes", (mount) => routes.push(mount)),
+    schedule: during("schedule", (cadence, job) => schedules.push({ cadence, job })),
+    mcpTool: during("mcpTool", (tool) => mcpTools.push(tool as McpTool)),
+    on: during("on", (event, listener) => {
+      if (!(event in listeners)) throw new Error(`${id}: unknown event ${String(event)}`);
+      (listeners[event] as unknown[]).push(listener);
+    }),
+    plugin: Object.freeze({ id, version: "0.0.0-test" }),
+    db,
+    get config() {
+      return config;
+    },
+    contracts: {
+      get(contractId) {
+        if (!declares("requires", contractId) && !declares("optional", contractId))
+          throw new Error(`${id}: does not declare ${contractId} in requires or optional`);
+        const fake = fakes[contractId];
+        return fake ? contractClient(contractOf(contractId), fake, "test-provider") : null;
+      },
+    },
+    emit(event, payload) {
+      if (!set) throw new Error(`${id}: emit is available after setup`);
+      if (event !== "contract.changed") throw new Error(`${id}: only contract.changed can be emitted`);
+      if (!declares("provides", payload.contractId))
+        throw new Error(`${id}: can only announce changes to contracts it provides, not ${payload.contractId}`);
+      if (payload.months !== undefined && !payload.months.every((month) => MONTH.test(month)))
+        throw new Error(`${id}: months must be YYYY-MM strings`);
+      emitted.push(structuredClone(payload));
+    },
+    http: {
+      fetch:
+        options.fetch ??
+        (async () => {
+          throw new Error(`${id}: the harness has no network; pass the fetch option`);
+        }),
+    },
+    logger: { debug: write("debug"), info: write("info"), warn: write("warn"), error: write("error") },
+    // Locale files are checked by the i18n slice (M1-20); here a key is its own text.
+    i18n: { t: (key) => key },
+    instance,
+    clock: { now: () => new Date(now), today, month: () => today().slice(0, 7) },
+    signal: controller.signal,
+  };
+  Object.freeze(api);
+
+  const timeoutMs = options.setupTimeoutMs ?? SETUP_TIMEOUT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      options.plugin.setup(api),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${id}: setup did not finish within ${timeoutMs} ms`)), timeoutMs);
+      }),
+    ]);
+  } catch (error) {
+    client.close();
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    open = false;
+  }
+  const unregistered = (manifest.provides ?? []).filter((contractId) => !provided.has(contractId));
+  if (unregistered.length > 0) {
+    client.close();
+    throw new Error(`${id}: declares ${unregistered.join(", ")} in provides but did not register it`);
+  }
+  set = true;
+
+  // GET and HEAD need viewer, everything else editor (docs/plugin-api.md, Routes).
+  type Env = RouteEnv & { Bindings: { user: RouteUser | null } };
+  const signIn: MiddlewareHandler<Env> = async (c, next) => {
+    const user = c.env.user;
+    if (!user) return c.json({ error: { code: "unauthenticated", message: "log in first" } }, 401);
+    const needed: Role = ["GET", "HEAD"].includes(c.req.method) ? "viewer" : "editor";
+    if (RANK[user.role] < RANK[needed])
+      return c.json({ error: { code: "forbidden", message: `this needs the ${needed} role` } }, 403);
+    c.set("user", user);
+    return next();
+  };
+  const plugin = new Hono<Env>();
+  plugin.use(signIn);
+  for (const mount of routes) mount(plugin as unknown as Hono<RouteEnv>);
+  const base = `/api/p/${id}`;
+  const app = new Hono<Env>().route(base, plugin);
+
+  return {
+    manifest,
+    api,
+    db,
+    sql: {
+      exec: (script) => client.exec(script),
+      all: (query, ...params) => client.prepare(query).all(...params),
+    },
+    clock: {
+      set: (to) => {
+        now = new Date(to);
+      },
+      advance: (ms) => {
+        now = new Date(now.getTime() + ms);
+      },
+    },
+    request(path, init = {}) {
+      if (!path.startsWith("/")) throw new Error(`harness: a route path must start with /, not ${path}`);
+      const { user = TEST_USER, ...rest } = init;
+      return Promise.resolve(app.request(`${base}${path}`, rest, { user }));
+    },
+    provided(contractId) {
+      const implementation = provided.get(contractId);
+      if (!implementation) throw new Error(`${id} does not provide ${contractId}`);
+      return contractClient(contractOf(contractId), implementation, id);
+    },
+    async dispatch(event, payload) {
+      if (event === "config.changed") config = Object.freeze({ ...(payload as HostEvents["config.changed"]).config });
+      for (const listener of listeners[event] as ((payload: HostEvents[typeof event]) => unknown)[])
+        await listener(payload);
+    },
+    emitted,
+    logs,
+    schedules,
+    mcpTools,
+    async runJob(index = 0) {
+      const scheduled = schedules[index];
+      if (!scheduled) throw new Error(`${id}: no job ${index}; it scheduled ${schedules.length}`);
+      await scheduled.job({ signal: controller.signal, now: new Date(now) });
+    },
+    close() {
+      controller.abort();
+      client.close();
+    },
+  };
+}

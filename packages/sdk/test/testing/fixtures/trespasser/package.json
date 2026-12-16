@@ -1,0 +1,16 @@
+{
+  "name": "tansu-plugin-trespasser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "tansu": {
+    "manifest": 1,
+    "id": "trespasser",
+    "kind": "domain",
+    "runtimes": [
+      "node"
+    ],
+    "migrations": "migrations"
+  }
+}

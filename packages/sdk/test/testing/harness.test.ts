@@ -1,0 +1,217 @@
+import { join } from "node:path";
+import { defineContract } from "@tansuhq/contracts";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { definePlugin } from "../../src/host-api.ts";
+import { createHarness, TEST_INSTANCE, TEST_NOW } from "../../src/testing/harness.ts";
+import tideLog from "./fixtures/tide-log/src/index.ts";
+
+const dir = join(import.meta.dirname, "fixtures", "tide-log");
+
+// Synthetic contracts for the fixture; the real registry is still empty.
+const contracts = new Map(
+  [
+    defineContract({
+      id: "tide-tables@1",
+      kind: "query",
+      cardinality: "single",
+      methods: {
+        high: {
+          input: z.object({ harbour: z.string().min(1), day: z.iso.date() }),
+          output: z.object({ heightCm: z.int() }),
+        },
+      },
+    }),
+    defineContract({
+      id: "tide-log@1",
+      kind: "query",
+      cardinality: "single",
+      methods: { count: { input: z.object({ harbour: z.string() }), output: z.object({ count: z.int().min(0) }) } },
+    }),
+    defineContract({
+      id: "moon-phase@1",
+      kind: "query",
+      cardinality: "multi",
+      methods: { phase: { input: z.object({ day: z.iso.date() }), output: z.object({ phase: z.number() }) } },
+    }),
+  ].map((contract) => [contract.id, contract] as const),
+);
+
+const tides = { "tide-tables@1": { high: ({ harbour }: { harbour: string }) => ({ heightCm: harbour.length * 10 }) } };
+
+describe("createHarness", () => {
+  it("applies the plugin's migrations to an in-memory database", async () => {
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides });
+    const objects = harness.sql.all("SELECT name FROM sqlite_schema WHERE name LIKE 'tide_log_%' ORDER BY name");
+    expect(objects).toEqual([{ name: "tide_log_entries" }, { name: "tide_log_entries_by_day" }]);
+    harness.close();
+  });
+
+  it("calls a route as a signed-in user, with fake providers and a fixed clock", async () => {
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides });
+    expect(harness.api.clock.now().toISOString()).toBe(TEST_NOW);
+    expect(harness.api.instance).toEqual(TEST_INSTANCE);
+
+    const created = await harness.request("/entries", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ harbour: "Northcove" }),
+    });
+    expect(created.status).toBe(201);
+    expect(await created.json()).toEqual({ heightCm: 90, moon: true });
+    expect(harness.sql.all("SELECT harbour, day, height_cm FROM tide_log_entries")).toEqual([
+      { harbour: "Northcove", day: TEST_NOW.slice(0, 10), height_cm: 90 },
+    ]);
+    expect(harness.emitted).toEqual([{ contractId: "tide-log@1", months: [TEST_NOW.slice(0, 7)] }]);
+
+    const listed = await harness.request("/entries");
+    expect(((await listed.json()) as { entries: unknown[] }).entries).toHaveLength(1);
+    harness.close();
+  });
+
+  it("applies the default role rules and lets a test pick the user", async () => {
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides });
+    expect((await harness.request("/entries", { user: null })).status).toBe(401);
+    expect((await harness.request("/entries", { method: "POST", user: { id: 2, role: "viewer" } })).status).toBe(403);
+    expect(await (await harness.request("/whoami", { user: { id: 7, role: "viewer" } })).json()).toEqual({
+      id: 7,
+      role: "viewer",
+    });
+    expect(await (await harness.request("/whoami")).json()).toEqual({ id: 1, role: "admin" });
+    expect(() => harness.request("entries")).toThrow(/start with \//);
+    harness.close();
+  });
+
+  it("moves the clock, and reads today and the month in the instance's time zone", async () => {
+    const harness = await createHarness({
+      dir,
+      plugin: tideLog,
+      contracts,
+      providers: tides,
+      now: "2030-01-31T23:30:00Z",
+      instance: { timeZone: "Pacific/Kiritimati" },
+    });
+    expect(harness.api.clock.today()).toBe("2030-02-01");
+    expect(harness.api.clock.month()).toBe("2030-02");
+    harness.clock.set("2030-03-10T00:00:00Z");
+    expect(harness.api.clock.now().toISOString()).toBe("2030-03-10T00:00:00.000Z");
+    harness.clock.advance(60_000);
+    expect(harness.api.clock.now().toISOString()).toBe("2030-03-10T00:01:00.000Z");
+    harness.close();
+  });
+
+  it("exposes the plugin's own provider through a validating client", async () => {
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides });
+    harness.sql.exec("INSERT INTO tide_log_entries (harbour, day, height_cm) VALUES ('Eastmere', '2030-01-01', 40)");
+    const client = harness.provided("tide-log@1") as { count(input: unknown): Promise<unknown> };
+    expect(await client.count({ harbour: "Eastmere" })).toEqual({ count: 1 });
+    await expect(client.count({ harbour: 3 })).rejects.toMatchObject({ code: "invalid_input" });
+    expect(() => harness.provided("tide-tables@1")).toThrow(/does not provide/);
+    harness.close();
+  });
+
+  it("delivers events to the plugin's listeners and runs its jobs", async () => {
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides });
+    await harness.dispatch("contract.changed", { contractId: "tide-tables@1", months: ["2030-01"] });
+    expect(((await (await harness.request("/entries")).json()) as { seen: string[] }).seen).toEqual([
+      "tide-tables@1:2030-01",
+    ]);
+    await harness.dispatch("config.changed", { config: { harbour: "Northcove" } });
+    expect(harness.api.config).toEqual({ harbour: "Northcove" });
+    expect(harness.schedules.map((schedule) => schedule.cadence)).toEqual(["daily"]);
+    await harness.runJob(0);
+    expect(harness.logs.map((line) => line.message)).toEqual(["config changed", "daily run"]);
+    expect(harness.logs[1]).toMatchObject({ level: "info", plugin: "tide-log", at: TEST_NOW });
+    await expect(harness.runJob(3)).rejects.toThrow(/no job 3/);
+    harness.close();
+  });
+
+  it("validates what a fake provider returns, as the core does", async () => {
+    const harness = await createHarness({
+      dir,
+      plugin: tideLog,
+      contracts,
+      providers: { "tide-tables@1": { high: () => ({ heightCm: 1.5 }) } },
+    });
+    const response = await harness.request("/entries", { method: "POST", body: JSON.stringify({ harbour: "X" }) });
+    expect(response.status).toBe(500);
+    harness.close();
+  });
+
+  it("serves a multi contract's fake as one provider", async () => {
+    let client: unknown;
+    const plugin = definePlugin({
+      setup(api) {
+        api.routes((app) => app.get("/", (c) => c.json({})));
+        api.provide("tide-log@1", { count: () => ({ count: 0 }) });
+        client = api.contracts;
+      },
+    });
+    const harness = await createHarness({
+      dir,
+      plugin,
+      contracts,
+      providers: { ...tides, "moon-phase@1": { phase: () => ({ phase: 0.5 }) } },
+    });
+    const moon = (client as { get(id: string): { phase(input: unknown): Promise<unknown> } }).get("moon-phase@1");
+    expect(await moon.phase({ day: "2030-01-15" })).toEqual([{ provider: "test-provider", result: { phase: 0.5 } }]);
+    expect(() => harness.api.contracts.get("unknown@1")).toThrow(/does not declare/);
+    harness.close();
+  });
+
+  it("refuses what the core would refuse", async () => {
+    await expect(createHarness({ dir, plugin: tideLog, contracts })).rejects.toThrow(/tide-tables@1.*fake provider/);
+    await expect(createHarness({ dir, plugin: tideLog, providers: tides })).rejects.toThrow(/unknown contract/);
+    const lazy = definePlugin({ setup() {} });
+    await expect(createHarness({ dir, plugin: lazy, contracts, providers: tides })).rejects.toThrow(
+      /declares tide-log@1 in provides but did not register it/,
+    );
+    const slow = definePlugin({ setup: () => new Promise(() => {}) });
+    await expect(createHarness({ dir, plugin: slow, contracts, providers: tides, setupTimeoutMs: 20 })).rejects.toThrow(
+      /did not finish within 20 ms/,
+    );
+    await expect(createHarness({ dir: join(dir, ".."), plugin: tideLog })).rejects.toThrow(/package\.json/);
+  });
+
+  it("closes registration after setup and keeps services that need a later slice off", async () => {
+    let saved: Parameters<Parameters<typeof definePlugin>[0]["setup"]>[0] | undefined;
+    const plugin = definePlugin({
+      setup(api) {
+        saved = api;
+        api.provide("tide-log@1", { count: () => ({ count: 0 }) });
+        expect(() => api.emit("contract.changed", { contractId: "tide-log@1" })).toThrow(/after setup/);
+      },
+    });
+    const harness = await createHarness({ dir, plugin, contracts, providers: tides });
+    expect(() => saved?.routes(() => {})).toThrow(/only available during setup/);
+    expect(() => harness.api.emit("contract.changed", { contractId: "tide-tables@1" })).toThrow(/provides/);
+    expect(() => harness.api.emit("contract.changed", { contractId: "tide-log@1", months: ["2030-1"] })).toThrow(
+      /YYYY-MM/,
+    );
+    await expect(harness.api.http.fetch("https://example.invalid")).rejects.toThrow(/fetch option/);
+    expect(harness.api.i18n.t("tide-log:title", { n: 1 })).toBe("tide-log:title");
+    expect(harness.api.signal.aborted).toBe(false);
+    harness.close();
+    expect(harness.api.signal.aborted).toBe(true);
+  });
+
+  it("passes a fetch double through to api.http.fetch", async () => {
+    const fetch = async () => new Response("ok");
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides, fetch });
+    expect(await (await harness.api.http.fetch("https://example.invalid")).text()).toBe("ok");
+    harness.close();
+  });
+});
+
+describe("createHarness with a broken migration", () => {
+  it("fails with SQLite's error", async () => {
+    const { mkdtempSync, cpSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const copy = join(mkdtempSync(join(tmpdir(), "tansu-harness-")), "tide-log");
+    cpSync(dir, copy, { recursive: true });
+    writeFileSync(join(copy, "migrations", "0003_broken.sql"), "CREATE TABLE tide_log_entries (id INTEGER);\n");
+    await expect(createHarness({ dir: copy, plugin: tideLog, contracts, providers: tides })).rejects.toThrow(
+      /already exists/,
+    );
+  });
+});

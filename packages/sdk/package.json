@@ -8,12 +8,18 @@
       "@tansuhq/source": "./src/index.ts",
       "types": "./dist/src/index.d.ts",
       "default": "./dist/src/index.js"
+    },
+    "./testing": {
+      "@tansuhq/source": "./src/testing/index.ts",
+      "types": "./dist/src/testing/index.d.ts",
+      "default": "./dist/src/testing/index.js"
     }
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b tsconfig.json tsconfig.testing.json"
   },
   "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "5.0.3",
     "semver": "7.8.6",
