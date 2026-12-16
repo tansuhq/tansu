@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useContext, useEffect, useReducer } from "react";
+import { type MouseEvent, type ReactNode, useContext, useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionUser } from "../auth/client.ts";
 import { FormatContext } from "../blocks/context.ts";
@@ -14,6 +14,7 @@ import {
   submitSettings,
 } from "./client.ts";
 import { fieldsOf } from "./form.ts";
+import { type AuthStatusState, startAuthStatus } from "./instance-auth.ts";
 import { SettingsFields } from "./SettingsForm.tsx";
 import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
 import { UsersSection } from "./UsersSection.tsx";
@@ -72,8 +73,55 @@ function InstanceSection({ instance }: { instance: CatalogInstance }) {
         ))}
       </dl>
       <p className="text-sm text-text-muted">{t("settings.instance.readOnly")}</p>
+      <h3 className="text-base">{t("settings.instance.signIn")}</h3>
+      <AuthStatusSection />
     </>
   );
+}
+
+/** How users sign in on this instance, as data in. */
+export function AuthStatusView({ state }: { state: AuthStatusState }) {
+  const { t } = useTranslation();
+  if (state.phase === "loading")
+    return <div aria-busy="true" className="h-control w-1/2 animate-pulse bg-surface-sunken" />;
+  if (state.phase === "failed")
+    return (
+      <p role="alert" className="text-bad">
+        {t("auth.failed")}
+      </p>
+    );
+  const { trustedHeader, passkeys } = state.status;
+  const rows: [string, string][] = [
+    [
+      "settings.instance.trustedHeader",
+      trustedHeader
+        ? t("settings.instance.trustedHeaderOn", {
+            header: trustedHeader.header,
+            proxies: trustedHeader.proxies.join(", "),
+          })
+        : t("settings.instance.trustedHeaderOff"),
+    ],
+    [
+      "settings.instance.passkeys",
+      passkeys.enabled ? t("settings.instance.passkeysOn") : t(`settings.passkeys.off.${passkeys.reason}`),
+    ],
+  ];
+  return (
+    <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-grid gap-y-2">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-text-muted">{t(label)}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function AuthStatusSection() {
+  const [state, setState] = useState<AuthStatusState>({ phase: "loading" });
+  useEffect(() => startAuthStatus(browserFetch, setState), []);
+  return <AuthStatusView state={state} />;
 }
 
 /**

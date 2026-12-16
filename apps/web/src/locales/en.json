@@ -43,7 +43,13 @@
       "language": "Language",
       "numberLocale": "Number format",
       "timeZone": "Time zone",
-      "readOnly": "Chosen at setup. Changing them comes in a later version."
+      "readOnly": "Chosen at setup. Changing them comes in a later version.",
+      "signIn": "Signing in",
+      "trustedHeader": "Trusted header",
+      "trustedHeaderOff": "Off",
+      "trustedHeaderOn": "{{header}} from {{proxies}}",
+      "passkeys": "Passkeys",
+      "passkeysOn": "On"
     },
     "users": {
       "username": "Username",

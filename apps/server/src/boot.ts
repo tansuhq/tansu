@@ -74,6 +74,7 @@ export async function boot({
   dataDir,
   webRoot,
   publicUrl,
+  trustedHeader,
   listen = () => {},
   hasher = argon2idHasher(),
   standardPluginsDir,
@@ -90,6 +91,8 @@ export async function boot({
   webRoot: string;
   /** TANSU_PUBLIC_URL: when https, the session cookie is Secure with the __Host- prefix. */
   publicUrl?: string | null | undefined;
+  /** TANSU_TRUSTED_HEADER and TANSU_TRUSTED_PROXIES, or null when the mode is off. */
+  trustedHeader?: { header: string; proxies: readonly string[] } | null | undefined;
   listen?: (app: Hono) => void;
   hasher?: PasswordHasher;
   /** The plugins bundled with this build; a failure in one fails the boot. */
@@ -147,6 +150,7 @@ export async function boot({
       },
       secure: publicUrl?.startsWith("https:") ?? false,
       publicUrl,
+      trustedHeader,
       // Requests built in tests have no socket behind them.
       clientAddress: (c) => {
         try {

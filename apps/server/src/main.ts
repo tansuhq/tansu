@@ -15,6 +15,7 @@ boot({
   dataDir: config.dataDir,
   webRoot,
   publicUrl: config.publicUrl,
+  trustedHeader: config.trustedHeader,
   logLevel: config.logLevel,
   standardPluginsDir,
   npmRegistry: config.npmRegistry,
