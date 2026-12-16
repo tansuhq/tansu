@@ -15,6 +15,7 @@ import {
 import { fieldsOf } from "./form.ts";
 import { SettingsFields } from "./SettingsForm.tsx";
 import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
+import { UsersSection } from "./UsersSection.tsx";
 
 const browserFetch = (url: string, init?: RequestInit) => globalThis.fetch(url, init);
 
@@ -81,10 +82,13 @@ function InstanceSection({ instance }: { instance: CatalogInstance }) {
 export function SettingsPage({
   section,
   userRole,
+  self,
   settings,
   instance,
 }: {
   section?: Section;
+  /** The signed-in user's id, for Users. */
+  self?: number;
   userRole: SessionUser["role"];
   settings: readonly { plugin: string; title: string }[];
   instance: CatalogInstance;
@@ -106,7 +110,8 @@ export function SettingsPage({
         <h2 className="text-lg">{t(`settings.section.${choice.section}`)}</h2>
         {choice.section === "plugins" ? <PluginsSection settings={settings} /> : null}
         {choice.section === "instance" ? <InstanceSection instance={instance} /> : null}
-        {choice.section === "users" || choice.section === "appearance" || choice.section === "backups" ? (
+        {choice.section === "users" ? <UsersSection self={self ?? 0} /> : null}
+        {choice.section === "appearance" || choice.section === "backups" ? (
           <p className="text-text-muted">{t("settings.later")}</p>
         ) : null}
       </>

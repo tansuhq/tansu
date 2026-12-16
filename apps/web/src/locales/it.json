@@ -44,6 +44,31 @@
       "numberLocale": "Formato dei numeri",
       "timeZone": "Fuso orario",
       "readOnly": "Scelti durante la configurazione iniziale. Potrai modificarli in una versione successiva."
+    },
+    "users": {
+      "username": "Nome utente",
+      "role": "Ruolo",
+      "status": "Stato",
+      "roleOf": "Ruolo di {{name}}",
+      "active": "Attivo",
+      "disabled": "Disattivato",
+      "enable": "Riattiva",
+      "disable": "Disattiva",
+      "roles": {
+        "admin": "Amministratore",
+        "editor": "Editor",
+        "viewer": "Lettore"
+      },
+      "inviteRole": "Invita qualcuno come",
+      "invite": "Crea link d'invito",
+      "inviteLink": "Link d'invito con ruolo {{role}}. Mandalo alla persona: funziona una volta sola.",
+      "inviteExpires": "Valido fino al {{date}}.",
+      "errors": {
+        "last_admin": "L'istanza ha bisogno di almeno un amministratore attivo.",
+        "no_such_user": "Questo utente non esiste più.",
+        "forbidden": "Solo un amministratore può gestire gli utenti.",
+        "offline": "Il server non è raggiungibile. Riprova."
+      }
     }
   },
   "page": {
@@ -114,7 +139,22 @@
       "invalid_credentials": "Nome utente o password errati.",
       "too_many_attempts": "Troppi tentativi falliti. Aspetta qualche minuto e riprova.",
       "invalid_request": "Inserisci nome utente e password.",
-      "offline": "Il server non risponde. Riprova."
+      "offline": "Il server non risponde. Riprova.",
+      "account_disabled": "Un amministratore ha disattivato questo account."
+    }
+  },
+  "invite": {
+    "title": "Unisciti a Tansu",
+    "intro": "Scegli il nome utente e la password con cui accederai.",
+    "join": "Crea l'account",
+    "joining": "Creazione dell'account…",
+    "errors": {
+      "invalid_invite": "Questo invito non è più valido. Chiedine uno nuovo a un amministratore.",
+      "username_taken": "Questo nome utente è già in uso. Scegline un altro.",
+      "invalid_username": "Un nome utente ha da 1 a 64 caratteri.",
+      "invalid_password": "La password deve avere almeno 15 caratteri.",
+      "invalid_request": "Inserisci un nome utente e una password.",
+      "offline": "Il server non è raggiungibile. Riprova."
     }
   }
 }

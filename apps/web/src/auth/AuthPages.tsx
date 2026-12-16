@@ -10,6 +10,7 @@ import {
   type SetupForm,
   type Submitted,
   setupDefaults,
+  submitInvite,
   submitLogin,
   submitSetup,
 } from "./client.ts";
@@ -212,6 +213,50 @@ export function LoginView({ state, onChange, onSubmit }: View<LoginForm>) {
   );
 }
 
+/** Accepting an invite, as data in and events out: the invitee picks a username and a password. */
+export function InviteView({ state, onChange, onSubmit }: View<LoginForm>) {
+  const { t } = useTranslation();
+  const { values, busy, code } = state;
+  return (
+    <Card title={t("invite.title")} intro={t("invite.intro")}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-grid">
+        <Field name="username" label={t("login.username")}>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            required
+            autoComplete="username"
+            value={values.username}
+            onChange={changeOf(onChange, "username")}
+            className={CONTROL}
+          />
+        </Field>
+        <Field name="password" label={t("login.password")} help={t("setup.passwordHelp")}>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autoComplete="new-password"
+            value={values.password}
+            onChange={changeOf(onChange, "password")}
+            className={CONTROL}
+          />
+        </Field>
+        {code ? (
+          <p role="alert" className="text-sm text-bad">
+            {t(`invite.errors.${code}`, { defaultValue: t("auth.failed") })}
+          </p>
+        ) : null}
+        <button type="submit" disabled={busy} className={BUTTON}>
+          {t(busy ? "invite.joining" : "invite.join")}
+        </button>
+      </form>
+    </Card>
+  );
+}
+
 /** Wires a form's reducer to a view; `send` posts the values, `signedIn` takes the user on success. */
 function useForm<T>(
   initial: T,
@@ -249,4 +294,21 @@ export function LoginPage({
     signedIn,
   );
   return <LoginView {...view} />;
+}
+
+export function InvitePage({
+  token,
+  signedIn,
+  fetch = browserFetch,
+}: {
+  token: string;
+  signedIn: (user: SessionUser) => void;
+  fetch?: Fetch;
+}) {
+  const view = useForm<LoginForm>(
+    { username: "", password: "" },
+    (values) => submitInvite(fetch, token, values.username, values.password),
+    signedIn,
+  );
+  return <InviteView {...view} />;
 }

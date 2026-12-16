@@ -1,8 +1,8 @@
 import type { i18n as I18n } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LoginPage, SetupPage } from "./auth/AuthPages.tsx";
-import { logout, type Session, type SessionUser, sessionPath, startSession } from "./auth/client.ts";
+import { InvitePage, LoginPage, SetupPage } from "./auth/AuthPages.tsx";
+import { inviteToken, logout, type Session, type SessionUser, sessionPath, startSession } from "./auth/client.ts";
 import { type CatalogState, EMPTY_CATALOG, watchCatalog } from "./catalog.ts";
 import type { Language } from "./i18n.ts";
 import { redirect, usePathname } from "./routes.ts";
@@ -42,8 +42,14 @@ export function AppView({
       );
     case "setup":
       return <SetupPage signedIn={signedIn} {...(fetch ? { fetch } : {})} />;
-    case "login":
-      return <LoginPage signedIn={signedIn} {...(fetch ? { fetch } : {})} />;
+    case "login": {
+      const token = inviteToken(pathname);
+      return token ? (
+        <InvitePage token={token} signedIn={signedIn} {...(fetch ? { fetch } : {})} />
+      ) : (
+        <LoginPage signedIn={signedIn} {...(fetch ? { fetch } : {})} />
+      );
+    }
     case "signed-in":
       return (
         <Shell

@@ -43,6 +43,31 @@
       "numberLocale": "Number format",
       "timeZone": "Time zone",
       "readOnly": "Chosen at setup. Changing them comes in a later version."
+    },
+    "users": {
+      "username": "Username",
+      "role": "Role",
+      "status": "Status",
+      "roleOf": "Role of {{name}}",
+      "active": "Active",
+      "disabled": "Disabled",
+      "enable": "Enable",
+      "disable": "Disable",
+      "roles": {
+        "admin": "Admin",
+        "editor": "Editor",
+        "viewer": "Viewer"
+      },
+      "inviteRole": "Invite someone as",
+      "invite": "Create invite link",
+      "inviteLink": "Invite link with the {{role}} role. Send it to the person: it works once.",
+      "inviteExpires": "Valid until {{date}}.",
+      "errors": {
+        "last_admin": "The instance needs at least one enabled admin.",
+        "no_such_user": "That user no longer exists.",
+        "forbidden": "Only an admin can manage users.",
+        "offline": "The server cannot be reached. Try again."
+      }
     }
   },
   "page": {
@@ -112,6 +137,21 @@
     "errors": {
       "invalid_credentials": "Wrong username or password.",
       "too_many_attempts": "Too many failed attempts. Wait a few minutes, then try again.",
+      "invalid_request": "Enter a username and a password.",
+      "offline": "The server cannot be reached. Try again.",
+      "account_disabled": "An admin has disabled this account."
+    }
+  },
+  "invite": {
+    "title": "Join Tansu",
+    "intro": "Choose the username and password you will log in with.",
+    "join": "Create account",
+    "joining": "Creating account…",
+    "errors": {
+      "invalid_invite": "This invite is no longer valid. Ask an admin for a new one.",
+      "username_taken": "That username is taken. Choose another.",
+      "invalid_username": "A username has 1 to 64 characters.",
+      "invalid_password": "The password must have at least 15 characters.",
       "invalid_request": "Enter a username and a password.",
       "offline": "The server cannot be reached. Try again."
     }

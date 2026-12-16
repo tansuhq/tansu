@@ -126,7 +126,8 @@ describe("SettingsPage", () => {
   });
 
   it("opens the asked section, with a placeholder for those later slices fill", async () => {
-    for (const section of ["users", "appearance", "backups"] as const) {
+    expect(await page({ userRole: "admin", section: "users" })).toContain('aria-busy="true"');
+    for (const section of ["appearance", "backups"] as const) {
       const html = await page({ userRole: "admin", section });
       expect(html).toMatch(new RegExp(`<a href="/settings/${section}" aria-current="page"`));
       expect(html).toContain("Coming in a later version.");
