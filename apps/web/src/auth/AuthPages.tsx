@@ -3,9 +3,11 @@ import { useTranslation } from "react-i18next";
 import {
   amountSample,
   currencyOptions,
+  expiredTicket,
   type FormState,
   formHandlers,
   formReducer,
+  passTicket,
   type SessionUser,
   type SetupForm,
   type Submitted,
@@ -13,6 +15,7 @@ import {
   submitInvite,
   submitLogin,
   submitSetup,
+  submitTotpStep,
 } from "./client.ts";
 import { type PasskeyLogin, passkeyLoginClick, startPasskeyLogin, type WebAuthn } from "./passkeys.ts";
 import { browserWebAuthn } from "./webauthn.ts";
@@ -236,6 +239,45 @@ export function LoginView({
   );
 }
 
+export type CodeForm = { code: string };
+
+/** The login's second step with TOTP on: a code from the app, or a recovery code. */
+export function TotpStepView({ state, onChange, onSubmit, onBack }: View<CodeForm> & { onBack: () => void }) {
+  const { t } = useTranslation();
+  const { values, busy, code } = state;
+  return (
+    <Card title={t("login.totp.title")} intro={t("login.totp.intro")}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-grid">
+        <Field name="code" label={t("login.totp.code")}>
+          <input
+            id="code"
+            name="code"
+            type="text"
+            required
+            autoComplete="one-time-code"
+            spellCheck={false}
+            maxLength={64}
+            value={values.code}
+            onChange={changeOf(onChange, "code")}
+            className={CONTROL}
+          />
+        </Field>
+        {code ? (
+          <p role="alert" className="text-sm text-bad">
+            {t(`login.totp.errors.${code}`, { defaultValue: t("auth.failed") })}
+          </p>
+        ) : null}
+        <button type="submit" disabled={busy} className={BUTTON}>
+          {t(busy ? "login.signingIn" : "login.totp.verify")}
+        </button>
+        <button type="button" onClick={onBack} className="text-sm text-text underline hover:text-text-muted">
+          {t("login.totp.back")}
+        </button>
+      </form>
+    </Card>
+  );
+}
+
 /** Accepting an invite, as data in and events out: the invitee picks a username and a password. */
 export function InviteView({ state, onChange, onSubmit }: View<LoginForm>) {
   const { t } = useTranslation();
@@ -313,15 +355,37 @@ export function LoginPage({
   fetch?: Fetch;
   webauthn?: WebAuthn;
 }) {
+  const [ticket, setTicket] = useState<string | null>(null);
   const view = useForm<LoginForm>(
     { username: "", password: "" },
-    (values) => submitLogin(fetch, values.username, values.password),
+    (values) => submitLogin(fetch, values.username, values.password).then((result) => passTicket(result, setTicket)),
     signedIn,
   );
   const [key, setKey] = useState<PasskeyLogin>({ phase: "hidden" });
   useEffect(() => startPasskeyLogin(fetch, webauthn, setKey), [fetch, webauthn]);
   const onClick = () => passkeyLoginClick(key, setKey, fetch, webauthn, signedIn);
+  if (ticket !== null)
+    return <TotpStep ticket={ticket} fetch={fetch} signedIn={signedIn} back={() => setTicket(null)} />;
   return <LoginView {...view} passkey={{ state: key, onClick }} />;
+}
+
+function TotpStep({
+  ticket,
+  fetch,
+  signedIn,
+  back,
+}: {
+  ticket: string;
+  fetch: Fetch;
+  signedIn: (user: SessionUser) => void;
+  back: () => void;
+}) {
+  const view = useForm<CodeForm>(
+    { code: "" },
+    (values) => submitTotpStep(fetch, ticket, values.code).then((result) => expiredTicket(result, back)),
+    signedIn,
+  );
+  return <TotpStepView {...view} onBack={back} />;
 }
 
 export function InvitePage({
