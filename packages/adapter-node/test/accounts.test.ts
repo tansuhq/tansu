@@ -11,6 +11,8 @@ import {
   type DatabaseAdapter,
   findUser,
   type PasswordHasher,
+  passkeyChallenges,
+  passkeys,
   resolveSession,
   revokeSession,
   runMigrations,
@@ -69,7 +71,7 @@ describe("readMigrations", () => {
 describe("the core's account tables", () => {
   it("match their Drizzle definitions", async () => {
     const adapter = await setup();
-    for (const table of [users, sessions]) {
+    for (const table of [users, sessions, passkeys, passkeyChallenges]) {
       const config = getTableConfig(table);
       const columns = await adapter.db.all<{ name: string; notnull: number; pk: number }>(
         sql`SELECT name, "notnull", pk FROM pragma_table_info(${config.name})`,
@@ -82,6 +84,23 @@ describe("the core's account tables", () => {
         );
       }
     }
+  });
+
+  it("drop a user's passkeys and challenges with the user", async () => {
+    for (const table of [passkeys, passkeyChallenges]) {
+      const [key] = getTableConfig(table).foreignKeys;
+      expect(key?.reference().foreignTable).toBe(users);
+      expect(key?.onDelete).toBe("cascade");
+    }
+    const adapter = await setup();
+    await adapter.exec(
+      "INSERT INTO _tansu_users (username, password_hash, role, created_at, updated_at) VALUES ('x', 'h', 'viewer', 't', 't')",
+    );
+    await adapter.exec(
+      "INSERT INTO _tansu_passkeys (id, user_id, public_key, counter, transports, name, created_at) VALUES ('k', 1, 'pk', 0, '[]', 'n', 't')",
+    );
+    await adapter.exec("DELETE FROM _tansu_users");
+    expect(await adapter.db.all(sql`SELECT id FROM _tansu_passkeys`)).toEqual([]);
   });
 
   it("refuse a role outside admin, editor and viewer", async () => {

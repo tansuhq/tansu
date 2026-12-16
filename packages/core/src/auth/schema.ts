@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // Drizzle mirrors of migrations/0001_users_and_sessions.sql and
-// 0004_user_admin.sql; a test in
+// 0004_user_admin.sql and 0005_passkeys.sql; a test in
 // adapter-node applies the SQL and compares the two.
 
 export const ROLES = ["admin", "editor", "viewer"] as const;
@@ -41,4 +41,34 @@ export const invites = sqliteTable("_tansu_invites", {
   createdAt: text("created_at").notNull(),
   expiresAt: text("expires_at").notNull(),
   usedAt: text("used_at"),
+});
+
+export const passkeys = sqliteTable(
+  "_tansu_passkeys",
+  {
+    /** The credential id, base64url, as the authenticator chose it. */
+    id: text("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The COSE public key, base64url. */
+    publicKey: text("public_key").notNull(),
+    counter: integer("counter").notNull(),
+    /** JSON array of the transports the browser reported. */
+    transports: text("transports").notNull(),
+    name: text("name").notNull(),
+    createdAt: text("created_at").notNull(),
+    lastUsedAt: text("last_used_at"),
+  },
+  (table) => [index("_tansu_passkeys_user_id").on(table.userId)],
+);
+
+export const PASSKEY_PURPOSES = ["register", "login"] as const;
+
+export const passkeyChallenges = sqliteTable("_tansu_passkey_challenges", {
+  challengeHash: text("challenge_hash").primaryKey(),
+  purpose: text("purpose", { enum: PASSKEY_PURPOSES }).notNull(),
+  /** The user registering; null for a sign-in, where nobody is known yet. */
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: text("expires_at").notNull(),
 });
