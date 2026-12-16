@@ -9,7 +9,9 @@ import {
   createApi,
   type DatabaseAdapter,
   type LoadedPlugin,
+  type LogLevel,
   loadPlugins,
+  logSink,
   type PasswordHasher,
   runMigrations,
 } from "@tansuhq/core";
@@ -61,7 +63,8 @@ export async function boot({
   hasher = argon2idHasher(),
   standardPluginsDir,
   instance = PROVISIONAL_INSTANCE,
-  log,
+  log = (line) => console.error(line),
+  logLevel = "info",
   setupTimeoutMs,
   contracts,
 }: {
@@ -74,7 +77,10 @@ export async function boot({
   /** The plugins bundled with this build; a failure in one fails the boot. */
   standardPluginsDir?: string | undefined;
   instance?: Instance;
+  /** Where log lines end, after the sink has filtered, stamped and redacted them; stderr by default. */
   log?: (line: string) => void;
+  /** TANSU_LOG_LEVEL. */
+  logLevel?: LogLevel;
   setupTimeoutMs?: number;
   /** The contracts plugins may use; defaults to @tansuhq/contracts' registry. */
   contracts?: ReadonlyMap<string, ContractDefinition>;
@@ -97,7 +103,7 @@ export async function boot({
       runtime: "node",
       instance,
       backupDir,
-      ...(log ? { log } : {}),
+      log: logSink({ level: logLevel, write: log }),
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
       ...(contracts ? { contracts } : {}),
     });

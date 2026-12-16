@@ -71,7 +71,9 @@ function layout() {
       mkdirSync(join(dataDir, "plugins"), { recursive: true });
       writeFileSync(join(dataDir, "plugins", "package.json"), JSON.stringify({ dependencies: installed }));
     },
-    boot: (options: { setupTimeoutMs?: number } = {}) =>
+    boot: (
+      options: { setupTimeoutMs?: number; log?: (line: string) => void; logLevel?: "debug" | "info" | "warn" } = {},
+    ) =>
       boot({ dataDir, webRoot, hasher, standardPluginsDir: standardDir, log: () => {}, contracts, ...options }).then(
         (server) => {
           booted.push(server);
@@ -119,6 +121,42 @@ async function session(server: Booted, role: Role) {
   });
   return { Cookie: response.headers.get("Set-Cookie")?.split(";")[0] ?? "" };
 }
+
+describe("plugin logs (rule 29)", () => {
+  const LOGGER = `export default {
+  setup(api) {
+    const transaction = { id: 7, amount: 4250, description: "Weekly shop", merchant: "Harbourside", splits: [{ amount: 1250 }] };
+    api.logger.debug("row read", { transaction });
+    api.logger.info("imported", { rows: 1, transaction });
+  },
+};
+`;
+
+  it("reach the process log redacted, stamped and filtered by TANSU_LOG_LEVEL", async () => {
+    const env = layout();
+    env.standard("ledger", { entry: LOGGER });
+    const lines: string[] = [];
+    await env.boot({ log: (line) => lines.push(line), logLevel: "info" });
+    const ours = lines.map((line) => JSON.parse(line)).filter((line) => line.plugin === "ledger");
+    expect(ours).toEqual([
+      {
+        time: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        level: "info",
+        message: "imported",
+        plugin: "ledger",
+        rows: 1,
+        transaction: {
+          id: 7,
+          amount: "[redacted]",
+          description: "[redacted]",
+          merchant: "[redacted]",
+          splits: [{ amount: "[redacted]" }],
+        },
+      },
+    ]);
+    for (const leak of ["4250", "Weekly", "Harbourside", "1250"]) expect(lines.join("\n")).not.toContain(leak);
+  });
+});
 
 describe("plugin loading", () => {
   it("loads a valid standard and installed plugin, records them and becomes ready", async () => {

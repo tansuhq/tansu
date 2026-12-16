@@ -14,6 +14,7 @@ boot({
   dataDir: config.dataDir,
   webRoot,
   publicUrl: config.publicUrl,
+  logLevel: config.logLevel,
   standardPluginsDir,
   listen: (app) => {
     serve({ fetch: app.fetch, port: config.port }, ({ port }) => console.error(`server: listening on port ${port}`));
