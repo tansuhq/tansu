@@ -137,6 +137,7 @@ export async function boot({
     api = createApi({
       db: database.db,
       hasher,
+      log: sink,
       // No restart: plugins, the catalog and the shell see the new settings at once.
       onSetup: (settings) => {
         current = instanceOf(settings);

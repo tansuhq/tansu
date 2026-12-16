@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
+import { errorBody } from "@tansuhq/core";
 import { type Context, Hono } from "hono";
 import type { AssetResolver } from "./plugin-assets.ts";
 
@@ -143,10 +144,12 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
   // Hono cannot add routes once it has served a request, and the API needs
   // the database, which opens after /health answers: the route is here from
   // the start and hands over to the API app once boot mounts it.
-  app.all("/api/*", (c) => (api ? api.fetch(c.req.raw, c.env) : c.json({ error: "starting" }, 503)));
+  app.all("/api/*", (c) =>
+    api ? api.fetch(c.req.raw, c.env) : c.json(errorBody("starting", "the server is starting"), 503),
+  );
 
-  app.notFound((c) => c.json({ error: "not_found" }, 404));
-  app.onError((_error, c) => c.json({ error: "internal_error" }, 500));
+  app.notFound((c) => c.json(errorBody("not_found", "no such file or endpoint"), 404));
+  app.onError((_error, c) => c.json(errorBody("internal_error", "the server failed to answer"), 500));
 
   return {
     app,

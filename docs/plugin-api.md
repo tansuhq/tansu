@@ -166,7 +166,7 @@ What the API does not offer, on purpose: access to another plugin's tables, the 
 - **Default authorisation:** `GET` and `HEAD` need `viewer`; every other method needs `editor`. `requireRole("admin")` from the SDK raises it per route.
 - **Writes** must send `Content-Type: application/json`, and a browser request must carry `Sec-Fetch-Site: same-origin` when the browser sends the header. The core rejects others before the plugin runs.
 - **Optimistic concurrency:** a write to an editable row sends the `version` it read; a stale version answers `409`.
-- **Errors** answer JSON: `{ "error": { "code": "stale_version", "message": "…" } }`. Never an HTML page, never a stack trace.
+- **Errors** answer JSON: `{ "error": { "code": "stale_version", "message": "…" } }`. Never an HTML page, never a stack trace. Every `/api` error has this shape, including the core's own: `not_found` (404, an unknown path or method), `payload_too_large` (413, a request body over 1 MiB), `internal_error` (500, a handler that throws; the log line names the method, the first three path segments and the error's name and code, never its message) and `starting` (503, before boot mounts the API).
 - Responses carry money as integers in minor units and months as `YYYY-MM`; the browser formats them.
 
 ## Storage

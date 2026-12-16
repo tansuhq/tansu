@@ -57,6 +57,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 
 - **Writes** (any method but `GET`/`HEAD`) require `Content-Type: application/json`, and `Sec-Fetch-Site: same-origin` when the browser sends the header. Together with `SameSite=Lax` cookies, this stops cross-site form posts and simple requests.
 - **Authorisation** is checked by the core before a plugin's route runs; plugin routes default to `viewer` for reads and `editor` for writes ([plugin API](plugin-api.md#routes)).
+- **Request bodies** above 1 MiB are refused with `413` before any handler reads them.
 - **Optimistic concurrency** on editable rows (`409` on a stale `version`) stops lost updates.
 - **Errors** answer JSON without stack traces or upstream error bodies; detail goes to the log.
 

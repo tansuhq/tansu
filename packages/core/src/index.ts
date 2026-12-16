@@ -43,6 +43,7 @@ export {
   resolveFileVariables,
 } from "./config.ts";
 export type { Database, DatabaseAdapter } from "./database.ts";
+export { API_BODY_LIMIT, apiErrors, errorBody, scopeOf } from "./http-errors.ts";
 export {
   checkSequence,
   type Migration,

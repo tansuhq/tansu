@@ -1,0 +1,50 @@
+import type { Env, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+
+/** The one error shape every `/api` answer uses (docs/plugin-api.md, Routes). */
+export const errorBody = (code: string, message: string) => ({ error: { code, message } });
+
+/** The largest request body the API reads. A route that needs more raises it for itself. */
+export const API_BODY_LIMIT = 1024 * 1024;
+
+/** What a log line may say about a thrown value: its name and code, never its message (rule 29). */
+function describe(error: Error): Record<string, unknown> {
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" || typeof code === "number" ? { name: error.name, code } : { name: error.name };
+}
+
+/**
+ * The first three segments of a path (`/api/p/<plugin id>`, `/api/_tansu/login`):
+ * enough to find the failing plugin or route, too little to carry a record's data.
+ */
+export const scopeOf = (path: string): string => path.split("/").slice(0, 4).join("/");
+
+/**
+ * Gives an API app the documented error answers: a body limit (413), a 404
+ * for an unknown path or method, and a 500 for a handler that throws, all as
+ * `{ error: { code, message } }`. Call it before adding routes, so the body
+ * limit runs first. A throw is logged as one JSON line with the method, its
+ * scope (`scopeOf`: the rest of the path can carry data), and the error's
+ * name and code.
+ */
+export function apiErrors<E extends Env>(app: Hono<E>, log?: (line: string) => void): void {
+  app.use(
+    bodyLimit({
+      maxSize: API_BODY_LIMIT,
+      onError: (c) => c.json(errorBody("payload_too_large", "request bodies are limited to 1 MiB"), 413),
+    }),
+  );
+  app.notFound((c) => c.json(errorBody("not_found", "no such endpoint"), 404));
+  app.onError((error, c) => {
+    log?.(
+      JSON.stringify({
+        level: "error",
+        message: "request failed",
+        method: c.req.method,
+        scope: scopeOf(c.req.path),
+        error: describe(error),
+      }),
+    );
+    return c.json(errorBody("internal_error", "the server failed to answer"), 500);
+  });
+}

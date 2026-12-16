@@ -2,6 +2,7 @@ import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { Database } from "../database.ts";
+import { apiErrors, errorBody } from "../http-errors.ts";
 import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
 import type { PasswordHasher } from "./password.ts";
 import { FailureLimiter } from "./rate-limit.ts";
@@ -19,7 +20,7 @@ export const LOGIN_ACCOUNT_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
 export const LOGIN_ADDRESS_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 };
 
 const fail = (c: Context, status: 400 | 401 | 403 | 409 | 415 | 429, code: string, message: string) =>
-  c.json({ error: { code, message } }, status);
+  c.json(errorBody(code, message), status);
 
 /**
  * Writes (every method but GET, HEAD and OPTIONS) must send
@@ -59,6 +60,8 @@ export type AuthOptions = {
   secure: boolean;
   /** The client's address as the platform sees it, for the per-address login limit. */
   clientAddress: (c: Context) => string | undefined;
+  /** Where a handler's unexpected error is reported, as one JSON line (see `apiErrors`). */
+  log?: (line: string) => void;
   /** Called once setup has stored the instance settings, so the running instance can use them. */
   onSetup?: (instance: InstanceSettings) => void | Promise<void>;
   now?: () => Date;
@@ -76,6 +79,7 @@ export function createApi({
   secure,
   clientAddress,
   onSetup,
+  log,
   now = () => new Date(),
 }: AuthOptions): Hono<ApiEnv> {
   const cookie = sessionCookieName(secure);
@@ -92,6 +96,7 @@ export function createApi({
   let decoy: Promise<string> | undefined;
 
   const api = new Hono<ApiEnv>().basePath("/api");
+  apiErrors(api, log);
   api.use(writeGuard());
   api.use(async (c, next) => {
     const token = getCookie(c, cookie);
@@ -173,6 +178,5 @@ export function createApi({
 
   api.get("/_tansu/me", requireRole("viewer"), (c) => c.json({ user: c.get("user") }));
 
-  api.notFound((c) => c.json({ error: { code: "not_found", message: "no such endpoint" } }, 404));
   return api;
 }

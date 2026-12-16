@@ -142,7 +142,7 @@ describe("the shell", () => {
     const { app } = createServer({ webRoot: webRoot() });
     const response = await app.request("/settings", { method: "POST" });
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "not_found" });
+    expect(await response.json()).toEqual({ error: { code: "not_found", message: "no such file or endpoint" } });
   });
 });
 
@@ -152,7 +152,7 @@ describe("the API surface", () => {
     for (const path of ["/api", "/api/x", "/api/_tansu/nothing"]) {
       const response = await app.request(path, { method: path === "/api/x" ? "POST" : "GET" });
       expect(response.status, path).toBe(503);
-      expect(await response.json(), path).toEqual({ error: "starting" });
+      expect(await response.json(), path).toEqual({ error: { code: "starting", message: "the server is starting" } });
     }
   });
 
@@ -182,7 +182,7 @@ describe("the API surface", () => {
     const response = await app.request("/api/boom");
     expect(response.status).toBe(500);
     const body = await response.text();
-    expect(JSON.parse(body)).toEqual({ error: "internal_error" });
+    expect(JSON.parse(body)).toEqual({ error: { code: "internal_error", message: "the server failed to answer" } });
     expect(body).not.toContain("secret detail");
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
