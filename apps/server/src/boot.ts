@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { argon2idHasher, discoverPlugins, openDatabase, readMigrations } from "@tansuhq/adapter-node";
+import type { ContractDefinition } from "@tansuhq/contracts";
 import {
   CORE_MIGRATIONS_OWNER,
   createApi,
@@ -20,6 +21,8 @@ export type Booted = {
   app: Hono;
   database: DatabaseAdapter;
   plugins: LoadedPlugin[];
+  /** Single contracts with several providers and no admin choice. */
+  warnings: readonly string[];
   close: () => Promise<void>;
 };
 
@@ -60,6 +63,7 @@ export async function boot({
   instance = PROVISIONAL_INSTANCE,
   log,
   setupTimeoutMs,
+  contracts,
 }: {
   dataDir: string;
   webRoot: string;
@@ -72,6 +76,8 @@ export async function boot({
   instance?: Instance;
   log?: (line: string) => void;
   setupTimeoutMs?: number;
+  /** The contracts plugins may use; defaults to @tansuhq/contracts' registry. */
+  contracts?: ReadonlyMap<string, ContractDefinition>;
 }): Promise<Booted> {
   const { app, markReady, mountApi } = createServer({ webRoot });
   listen(app);
@@ -93,6 +99,7 @@ export async function boot({
       backupDir,
       ...(log ? { log } : {}),
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
+      ...(contracts ? { contracts } : {}),
     });
     api = createApi({
       db: database.db,
@@ -120,6 +127,7 @@ export async function boot({
     app,
     database,
     plugins: loaded.plugins,
+    warnings: loaded.warnings,
     close: async () => {
       loaded.stop();
       await database.close();

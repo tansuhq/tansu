@@ -1,8 +1,10 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { defineContract } from "@tansuhq/contracts";
 import { createUser, type PasswordHasher, PluginLoadError, plugins as pluginsTable, type Role } from "@tansuhq/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { type Booted, boot } from "../src/boot.ts";
 
 // Boot steps 3 to 5 end to end: fixture plugins written to disk as a
@@ -70,12 +72,32 @@ function layout() {
       writeFileSync(join(dataDir, "plugins", "package.json"), JSON.stringify({ dependencies: installed }));
     },
     boot: (options: { setupTimeoutMs?: number } = {}) =>
-      boot({ dataDir, webRoot, hasher, standardPluginsDir: standardDir, log: () => {}, ...options }).then((server) => {
-        booted.push(server);
-        return server;
-      }),
+      boot({ dataDir, webRoot, hasher, standardPluginsDir: standardDir, log: () => {}, contracts, ...options }).then(
+        (server) => {
+          booted.push(server);
+          return server;
+        },
+      ),
   };
 }
+
+// Synthetic contracts for the resolution tests.
+const contracts = new Map(
+  [
+    defineContract({
+      id: "tally@1",
+      kind: "query",
+      cardinality: "single",
+      methods: { total: { input: z.object({ month: z.string() }), output: z.number().int() } },
+    }),
+    defineContract({
+      id: "parts@1",
+      kind: "query",
+      cardinality: "multi",
+      methods: { list: { input: z.object({}), output: z.array(z.string()) } },
+    }),
+  ].map((c) => [c.id, c]),
+);
 
 const booted: Booted[] = [];
 afterEach(async () => {
@@ -269,5 +291,82 @@ describe("plugin routes", () => {
     const server = await env.boot();
     const viewer = await session(server, "viewer");
     expect((await server.app.request("/api/p/greeter/hello", { headers: viewer })).status).toBe(404);
+  });
+});
+
+const PROVIDER = (n: number) => `export default {
+  setup(api) {
+    api.provide("tally@1", { total: () => ${n} });
+  },
+};
+`;
+
+const CONSUMER = `export default {
+  setup(api) {
+    api.on("contract.changed", (event) => { globalThis.consumerEvents = [...(globalThis.consumerEvents ?? []), event]; });
+    api.routes((app) => {
+      app.get("/total", async (c) => c.json({ total: await api.contracts.get("tally@1").total({ month: "2026-01" }) }));
+      app.get("/parts", async (c) => c.json({ parts: api.contracts.get("parts@1") }));
+    });
+  },
+};
+`;
+
+describe("contract resolution at boot", () => {
+  it("wires a consumer to the provider and reports a missing optional contract as null", async () => {
+    const env = layout();
+    env.standard("counter", { entry: PROVIDER(42), manifest: { provides: ["tally@1"] } });
+    env.installed("reader", { entry: CONSUMER, manifest: { requires: ["tally@1"], optional: ["parts@1"] } });
+    const server = await env.boot();
+    expect(states(server)).toEqual({ counter: "ready", reader: "ready" });
+    const viewer = await session(server, "viewer");
+    expect(await (await server.app.request("/api/p/reader/total", { headers: viewer })).json()).toEqual({ total: 42 });
+    expect(await (await server.app.request("/api/p/reader/parts", { headers: viewer })).json()).toEqual({
+      parts: null,
+    });
+    expect(server.warnings).toEqual([]);
+  });
+
+  it("disables a consumer whose requires has no provider, and what depended on it", async () => {
+    const env = layout();
+    env.installed("reader", { entry: CONSUMER, manifest: { requires: ["tally@1"] } });
+    env.installed("relay", {
+      entry: `export default { setup(api) { api.provide("parts@1", { list: () => [] }); } };`,
+      manifest: { provides: ["parts@1"], requires: ["tally@1"] },
+    });
+    env.installed("top", { manifest: { requires: ["parts@1"] } });
+    const server = await env.boot();
+    expect(states(server)).toEqual({
+      reader: "requires tally@1, which no ready plugin provides",
+      relay: "requires tally@1, which no ready plugin provides",
+      top: "requires parts@1, which no ready plugin provides",
+    });
+    expect((await server.app.request("/ready")).status).toBe(200);
+  });
+
+  it("disables a plugin that declares a contract but does not register it, or uses an unknown one", async () => {
+    const env = layout();
+    env.installed("lazy", { manifest: { provides: ["tally@1"] } });
+    env.installed("future", { manifest: { requires: ["unheard-of@3"] } });
+    env.installed("sloppy", {
+      entry: `export default { setup(api) { api.provide("tally@1", { total: () => 1 }); } };`,
+    });
+    const server = await env.boot();
+    expect(states(server)).toEqual({
+      lazy: "provides tally@1 but did not register it during setup",
+      future: "unheard-of@3 is not a contract this core knows",
+      sloppy: "setup: sloppy: tally@1 is not in the manifest's provides",
+    });
+  });
+
+  it("picks a default among several single providers and warns", async () => {
+    const env = layout();
+    env.installed("beta", { entry: PROVIDER(2), manifest: { provides: ["tally@1"] } });
+    env.installed("alpha", { entry: PROVIDER(1), manifest: { provides: ["tally@1"] } });
+    env.installed("reader", { entry: CONSUMER, manifest: { requires: ["tally@1"] } });
+    const server = await env.boot();
+    expect(server.warnings).toEqual(["tally@1 has 2 providers (alpha, beta) and no admin choice; using alpha"]);
+    const viewer = await session(server, "viewer");
+    expect(await (await server.app.request("/api/p/reader/total", { headers: viewer })).json()).toEqual({ total: 1 });
   });
 });
