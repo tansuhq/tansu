@@ -2,8 +2,8 @@ name: CodeQL
 
 # Rule 31: CodeQL scans the TypeScript and JavaScript and the workflows on
 # every pull request, on main and weekly, so a new query catches old code.
-# Not a required check until it has run green on five PRs; then the
-# maintainer adds "Require code scanning results" to the ruleset.
+# The main ruleset requires its results: a new security alert of high
+# severity or above, or a new error-level alert, blocks the merge.
 
 on:
   pull_request:
