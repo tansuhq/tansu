@@ -4,6 +4,9 @@ import { DatabaseSync } from "node:sqlite";
 import { CONTRACTS, type ContractDefinition, validatingClient } from "@tansuhq/contracts";
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { Hono, type MiddlewareHandler } from "hono";
+import semver from "semver";
+import { type ConfigSchema, checkConfigSchema } from "../config-schema.ts";
+import { validateConfig } from "../config-values.ts";
 import type {
   Cadence,
   ContractChanged,
@@ -94,13 +97,38 @@ export type Harness = {
 };
 
 async function readManifest(dir: string): Promise<PluginManifest> {
-  let packageJson: { tansu?: unknown };
+  let packageJson: { tansu?: unknown; engines?: { tansu?: unknown } };
   try {
     packageJson = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
   } catch (error) {
     throw new Error(`harness: cannot read ${join(dir, "package.json")}`, { cause: error });
   }
+  // The loader refuses a plugin without it, so the harness does too (M2-28).
+  const engine = packageJson.engines?.tansu;
+  if (typeof engine !== "string" || semver.validRange(engine) === null)
+    throw new Error("harness: engines.tansu is missing or not a semver range");
   return PluginManifestSchema.parse(packageJson.tansu);
+}
+
+/** Checks settings as the server does before it stores them: against config.schema.json, or empty without one. */
+async function settingsCheck(dir: string, manifest: PluginManifest): Promise<(config: unknown) => void> {
+  const id = manifest.id;
+  if (!manifest.configSchema)
+    return (config) => {
+      if (config !== undefined && Object.keys(config as object).length > 0)
+        throw new Error(`harness: ${id} has settings but declares no configSchema`);
+    };
+  const schema: unknown = JSON.parse(await readFile(join(dir, manifest.configSchema), "utf8"));
+  const problems = checkConfigSchema(schema);
+  if (problems.length > 0)
+    throw new Error(`harness: ${manifest.configSchema}: ${problems.map((p) => `${p.path}: ${p.message}`).join("; ")}`);
+  return (config) => {
+    const errors = Object.entries(validateConfig(schema as ConfigSchema, config ?? {}));
+    if (errors.length > 0)
+      throw new Error(
+        `harness: ${id} settings are not valid: ${errors.map(([field, key]) => `${field || "(root)"} (${key})`).join(", ")}`,
+      );
+  };
 }
 
 async function readMigrations(dir: string, manifest: PluginManifest): Promise<string[]> {
@@ -156,6 +184,8 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     };
 
   const controller = new AbortController();
+  const checkSettings = await settingsCheck(options.dir, manifest);
+  checkSettings(options.config);
   let config: Readonly<Record<string, unknown>> = Object.freeze({ ...options.config });
   let open = true;
   let set = false;
@@ -299,7 +329,11 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       return validatingClient(contractOf(contractId), implementation as never, id);
     },
     async dispatch(event, payload) {
-      if (event === "config.changed") config = Object.freeze({ ...(payload as HostEvents["config.changed"]).config });
+      if (event === "config.changed") {
+        const next = (payload as HostEvents["config.changed"]).config;
+        checkSettings(next);
+        config = Object.freeze({ ...next });
+      }
       for (const listener of listeners[event] as ((payload: HostEvents[typeof event]) => unknown)[])
         await listener(payload);
     },

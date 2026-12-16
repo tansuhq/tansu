@@ -1,0 +1,21 @@
+{
+  "name": "tansu-plugin-parity-source",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "tansu": ">=0.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "parity-source",
+    "kind": "domain",
+    "provides": [
+      "parity-source@1"
+    ],
+    "runtimes": [
+      "node"
+    ]
+  }
+}

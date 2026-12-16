@@ -1,4 +1,4 @@
-export { ContractCallError, validatingClient } from "./client.ts";
+export { ContractError, issuePaths, validatingClient } from "./client.ts";
 export {
   type Cardinality,
   type ContractDefinition,
