@@ -3,9 +3,10 @@ import type { SessionUser } from "../auth/client.ts";
 // Settings is split into sections, each under /settings/<section>. Later
 // slices fill them: users (M2-02), plugins' install dialog (M2-07),
 // appearance (M2-19), backups (M2-10), the update check (M2-22). Account
-// (M2-03) is everyone's: who is signed in, and their passkeys.
+// (M2-03) is everyone's: who is signed in, and their passkeys. So is
+// Sidebar (M2-18): each user's own order and hidden entries.
 
-export const SECTIONS = ["instance", "users", "plugins", "appearance", "backups", "account"] as const;
+export const SECTIONS = ["instance", "users", "plugins", "appearance", "backups", "account", "sidebar"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export const isSection = (value: string): value is Section => (SECTIONS as readonly string[]).includes(value);
@@ -13,11 +14,11 @@ export const isSection = (value: string): value is Section => (SECTIONS as reado
 /**
  * The sections `role` may open. The instance, its users, appearance and
  * backups are the admin's; anyone may open Plugins when a plugin has
- * settings fields their role sees, and everyone has Account.
+ * settings fields their role sees, and everyone has Sidebar and Account.
  */
 export function sectionsFor(role: SessionUser["role"], hasPluginSettings: boolean): readonly Section[] {
   if (role === "admin") return SECTIONS;
-  return hasPluginSettings ? ["plugins", "account"] : ["account"];
+  return hasPluginSettings ? ["plugins", "account", "sidebar"] : ["account", "sidebar"];
 }
 
 export const sectionHref = (section: Section): string => `/settings/${section}`;

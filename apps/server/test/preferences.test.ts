@@ -59,6 +59,20 @@ describe("preferences", () => {
     expect(await (await get(ada)).json()).toEqual({ value: null });
   });
 
+  it("store the sidebar's order and hidden entries under nav", async () => {
+    const server = await start();
+    const vic = await session(server, "vic", "viewer");
+    const nav = { version: 1, order: ["notes/notes", "goals/goals"], hidden: ["goals/goals"] };
+    const saved = await server.app.request("/api/_tansu/me/preferences/nav", {
+      method: "PUT",
+      headers: vic.headers,
+      body: JSON.stringify({ value: nav }),
+    });
+    expect(saved.status).toBe(200);
+    const read = await server.app.request("/api/_tansu/me/preferences/nav", { headers: vic.headers });
+    expect(await read.json()).toEqual({ value: nav });
+  });
+
   it("refuse an invalid layout and an unknown key", async () => {
     const server = await start();
     const vic = await session(server, "vic", "viewer");

@@ -1,5 +1,5 @@
 import { type ApiEnv, type Database, readPreference, requireRole, writePreference } from "@tansuhq/core";
-import { HomeLayoutSchema } from "@tansuhq/ui/spec";
+import { HomeLayoutSchema, NavPrefsSchema } from "@tansuhq/ui/spec";
 import type { Hono } from "hono";
 
 // A user's own preferences (M2-17): GET and PUT
@@ -8,9 +8,18 @@ import type { Hono } from "hono";
 // no longer passes reads as null, so the shell falls back to its default
 // (the M2-26 rule for settings), and is replaced on the next save.
 
-type Schema = Pick<typeof HomeLayoutSchema, "safeParse">;
+type Schema = {
+  safeParse: (
+    value: unknown,
+  ) =>
+    | { success: true; data: unknown }
+    | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } };
+};
 
-export const PREFERENCES: Readonly<Record<string, Schema>> = Object.freeze({ home: HomeLayoutSchema });
+export const PREFERENCES: Readonly<Record<string, Schema>> = Object.freeze({
+  home: HomeLayoutSchema,
+  nav: NavPrefsSchema,
+});
 
 // requireRole has run on every route here: there is a user.
 const signedIn = (user: ApiEnv["Variables"]["user"]) => user as NonNullable<typeof user>;

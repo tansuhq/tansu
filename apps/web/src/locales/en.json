@@ -62,7 +62,8 @@
       "plugins": "Plugins",
       "appearance": "Appearance",
       "backups": "Backups",
-      "account": "Account"
+      "account": "Account",
+      "sidebar": "Sidebar"
     },
     "instance": {
       "currency": "Base currency",
@@ -212,6 +213,14 @@
         "network": "Tansu cannot be reached. Check the connection and try again.",
         "other": "The install failed."
       }
+    },
+    "sidebar": {
+      "help": "Tick what the sidebar shows and set the order. Home and Settings always stay. Changes are saved at once.",
+      "empty": "No plugin adds pages to the sidebar yet.",
+      "up": "Move {{entry}} up",
+      "down": "Move {{entry}} down",
+      "reset": "Restore the default order",
+      "failed": "Could not save: {{message}}"
     }
   },
   "page": {
