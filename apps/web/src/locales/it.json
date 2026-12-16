@@ -104,6 +104,33 @@
         "too_many_challenges": "Troppe richieste di passkey insieme. Riprova tra qualche minuto.",
         "offline": "Il server non risponde. Riprova."
       }
+    },
+    "totp": {
+      "title": "Verifica in due passaggi",
+      "intro": "Se è attiva, l'accesso con password chiede anche un codice di 6 cifre da un'app di autenticazione.",
+      "off": "Disattivata: basta la password per entrare.",
+      "turnOn": "Attiva",
+      "scan": "Inquadra questo codice QR con la tua app di autenticazione, poi inserisci il codice che mostra.",
+      "qr": "Codice QR per la tua app di autenticazione",
+      "manual": "Non riesci a inquadrarlo? Inserisci questa chiave a mano:",
+      "code": "Codice di 6 cifre",
+      "confirm": "Conferma",
+      "cancel": "Annulla",
+      "codesIntro": "La verifica in due passaggi è attiva. Conserva questi codici di recupero in un posto sicuro: ognuno ti fa entrare una volta se perdi il telefono. Li vedi solo adesso.",
+      "saved": "Li ho salvati",
+      "on_one": "Attiva. Resta {{count}} codice di recupero.",
+      "on_other": "Attiva. Restano {{count}} codici di recupero.",
+      "on_many": "Attiva. Restano {{count}} codici di recupero.",
+      "codeToTurnOff": "Codice o codice di recupero",
+      "turnOff": "Disattiva",
+      "errors": {
+        "invalid_code": "Il codice non è valido. Controlla l'ora del dispositivo, aspetta un nuovo codice e riprova.",
+        "totp_enabled": "La verifica in due passaggi è già attiva. Ricarica la pagina.",
+        "totp_not_started": "Ricomincia: la configurazione è scaduta.",
+        "totp_not_enabled": "La verifica in due passaggi è già disattivata. Ricarica la pagina.",
+        "too_many_attempts": "Troppi codici sbagliati. Aspetta qualche minuto e riprova.",
+        "offline": "Il server non risponde. Riprova."
+      }
     }
   },
   "page": {
@@ -175,7 +202,8 @@
       "too_many_attempts": "Troppi tentativi falliti. Aspetta qualche minuto e riprova.",
       "invalid_request": "Inserisci nome utente e password.",
       "offline": "Il server non risponde. Riprova.",
-      "account_disabled": "Un amministratore ha disattivato questo account."
+      "account_disabled": "Un amministratore ha disattivato questo account.",
+      "second_factor": "L'accesso è scaduto. Inserisci di nuovo la password."
     },
     "passkey": {
       "or": "oppure",
@@ -188,6 +216,19 @@
         "too_many_attempts": "Troppi tentativi falliti. Aspetta qualche minuto e riprova.",
         "account_disabled": "Un amministratore ha disattivato questo account.",
         "too_many_challenges": "Troppe richieste di passkey insieme. Riprova tra qualche minuto.",
+        "offline": "Il server non risponde. Riprova."
+      }
+    },
+    "totp": {
+      "title": "Inserisci il codice",
+      "intro": "Apri la tua app di autenticazione e inserisci il codice di 6 cifre per Tansu, oppure uno dei codici di recupero.",
+      "code": "Codice",
+      "verify": "Verifica",
+      "back": "Torna alla password",
+      "errors": {
+        "invalid_code": "Il codice non è valido. Aspetta un nuovo codice e riprova.",
+        "too_many_attempts": "Troppi tentativi falliti. Aspetta qualche minuto e riprova.",
+        "account_disabled": "Un amministratore ha disattivato questo account.",
         "offline": "Il server non risponde. Riprova."
       }
     }

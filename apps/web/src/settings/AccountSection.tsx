@@ -10,6 +10,7 @@ import {
   type WebAuthn,
 } from "../auth/passkeys.ts";
 import { browserWebAuthn } from "../auth/webauthn.ts";
+import { TotpSection } from "./TotpSection.tsx";
 
 const CONTROL = "h-control border-hairline bg-surface px-2 text-base text-text";
 const BUTTON = "h-control px-3 text-text underline hover:text-text-muted active:opacity-80 disabled:opacity-50";
@@ -103,6 +104,9 @@ export function AccountSection({ username, webauthn = browserWebAuthn }: { usern
       <h3 className="text-base">{t("settings.passkeys.title")}</h3>
       <p className="text-sm text-text-muted">{t("settings.passkeys.intro")}</p>
       <PasskeysView state={state} events={passkeysEvents(state, dispatch, browserFetch, webauthn)} />
+      <h3 className="text-base">{t("settings.totp.title")}</h3>
+      <p className="text-sm text-text-muted">{t("settings.totp.intro")}</p>
+      <TotpSection />
     </>
   );
 }

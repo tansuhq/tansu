@@ -103,6 +103,32 @@
         "too_many_challenges": "Too many passkey requests at once. Try again in a few minutes.",
         "offline": "The server cannot be reached. Try again."
       }
+    },
+    "totp": {
+      "title": "Two-step verification",
+      "intro": "With it on, signing in with a password also asks for a 6-digit code from an authenticator app.",
+      "off": "Off: your password alone signs you in.",
+      "turnOn": "Turn on",
+      "scan": "Scan this QR code with your authenticator app, then enter the code it shows.",
+      "qr": "QR code for your authenticator app",
+      "manual": "Can't scan it? Enter this key by hand:",
+      "code": "6-digit code",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "codesIntro": "Two-step verification is on. Save these recovery codes somewhere safe: each signs you in once if you lose your phone. They are shown only now.",
+      "saved": "I have saved them",
+      "on_one": "On. {{count}} recovery code left.",
+      "on_other": "On. {{count}} recovery codes left.",
+      "codeToTurnOff": "Code or recovery code",
+      "turnOff": "Turn off",
+      "errors": {
+        "invalid_code": "That code is not valid. Check your device's clock, wait for a new code, and try again.",
+        "totp_enabled": "Two-step verification is already on. Reload the page.",
+        "totp_not_started": "Start again: the setup expired.",
+        "totp_not_enabled": "Two-step verification is already off. Reload the page.",
+        "too_many_attempts": "Too many wrong codes. Wait a few minutes, then try again.",
+        "offline": "The server cannot be reached. Try again."
+      }
     }
   },
   "page": {
@@ -174,7 +200,8 @@
       "too_many_attempts": "Too many failed attempts. Wait a few minutes, then try again.",
       "invalid_request": "Enter a username and a password.",
       "offline": "The server cannot be reached. Try again.",
-      "account_disabled": "An admin has disabled this account."
+      "account_disabled": "An admin has disabled this account.",
+      "second_factor": "Your sign-in timed out. Enter your password again."
     },
     "passkey": {
       "or": "or",
@@ -187,6 +214,19 @@
         "too_many_attempts": "Too many failed attempts. Wait a few minutes, then try again.",
         "account_disabled": "An admin has disabled this account.",
         "too_many_challenges": "Too many passkey requests at once. Try again in a few minutes.",
+        "offline": "The server cannot be reached. Try again."
+      }
+    },
+    "totp": {
+      "title": "Enter your code",
+      "intro": "Open your authenticator app and enter the 6-digit code for Tansu, or one of your recovery codes.",
+      "code": "Code",
+      "verify": "Verify",
+      "back": "Back to the password",
+      "errors": {
+        "invalid_code": "That code is not valid. Wait for a new code and try again.",
+        "too_many_attempts": "Too many failed attempts. Wait a few minutes, then try again.",
+        "account_disabled": "An admin has disabled this account.",
         "offline": "The server cannot be reached. Try again."
       }
     }

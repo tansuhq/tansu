@@ -93,7 +93,9 @@ export function amountSample(numberLocale: string, currency: string): string | n
 }
 
 export type Submitted =
-  { ok: true; user: SessionUser } | { ok: false; fields: Record<string, string> } | { ok: false; code: string };
+  | { ok: true; user: SessionUser }
+  | { ok: false; fields: Record<string, string> }
+  | { ok: false; code: string; ticket?: string };
 
 async function submit(fetch: Fetch, url: string, body: unknown): Promise<Submitted> {
   const response = await fetch(url, {
@@ -104,9 +106,14 @@ async function submit(fetch: Fetch, url: string, body: unknown): Promise<Submitt
   });
   const parsed = (await response.json().catch(() => ({}))) as {
     user?: SessionUser;
+    secondFactor?: string;
+    ticket?: string;
     error?: { code?: string; fields?: Record<string, string> };
   };
   if (response.ok && parsed.user) return { ok: true, user: parsed.user };
+  // The password was right and TOTP is on: the code step comes next.
+  if (response.ok && parsed.secondFactor === "totp" && typeof parsed.ticket === "string")
+    return { ok: false, code: "second_factor", ticket: parsed.ticket };
   if (response.status === 422 && parsed.error?.fields) return { ok: false, fields: parsed.error.fields };
   return { ok: false, code: parsed.error?.code ?? "unknown" };
 }
@@ -129,6 +136,22 @@ export const submitInvite = (fetch: Fetch, token: string, username: string, pass
 
 export const submitLogin = (fetch: Fetch, username: string, password: string) =>
   submit(fetch, "/api/_tansu/login", { username, password });
+
+/** The login's code step, after a password with TOTP on: a code from the app or a recovery code. */
+export const submitTotpStep = (fetch: Fetch, ticket: string, code: string) =>
+  submit(fetch, "/api/_tansu/login/totp", { ticket, code });
+
+/** Hands a second-factor ticket to `keep`, and the result on unchanged. */
+export function passTicket(result: Submitted, keep: (ticket: string) => void): Submitted {
+  if (!result.ok && "ticket" in result && result.ticket) keep(result.ticket);
+  return result;
+}
+
+/** An expired or spent ticket sends the user back to the password step. */
+export function expiredTicket(result: Submitted, back: () => void): Submitted {
+  if (!result.ok && "code" in result && result.code === "invalid_ticket") back();
+  return result;
+}
 
 export async function logout(fetch: Fetch): Promise<void> {
   await fetch("/api/_tansu/logout", { method: "POST", credentials: "same-origin", headers: JSON_HEADERS, body: "{}" });
