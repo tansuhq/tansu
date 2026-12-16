@@ -1,7 +1,10 @@
+import { useTranslation } from "react-i18next";
+
 export function App() {
+  const { t, i18n } = useTranslation();
   return (
-    <main>
-      <h1>Tansu</h1>
+    <main lang={i18n.language}>
+      <h1>{t("app.title")}</h1>
     </main>
   );
 }

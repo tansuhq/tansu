@@ -18,6 +18,7 @@ import {
 import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { createServer } from "./http.ts";
+import { localeRoutes, readLocales } from "./locales.ts";
 
 export type Booted = {
   app: Hono;
@@ -86,6 +87,7 @@ export async function boot({
   contracts?: ReadonlyMap<string, ContractDefinition>;
 }): Promise<Booted> {
   const { app, markReady, mountApi } = createServer({ webRoot });
+  const sink = logSink({ level: logLevel, write: log });
   listen(app);
   mkdirSync(dataDir, { recursive: true });
   const database = openDatabase(join(dataDir, "tansu.sqlite"));
@@ -96,14 +98,15 @@ export async function boot({
     await runMigrations(database, [{ owner: CORE_MIGRATIONS_OWNER, migrations: readMigrations(coreMigrationsDir()) }], {
       backupDir,
     });
+    const discovered = discoverPlugins({ standardDir: standardPluginsDir, installedDir: join(dataDir, "plugins") });
     host = await loadPlugins({
       adapter: database,
-      discovered: discoverPlugins({ standardDir: standardPluginsDir, installedDir: join(dataDir, "plugins") }),
+      discovered,
       coreVersion: coreVersion(),
       runtime: "node",
       instance,
       backupDir,
-      log: logSink({ level: logLevel, write: log }),
+      log: sink,
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
       ...(contracts ? { contracts } : {}),
     });
@@ -121,6 +124,14 @@ export async function boot({
       },
     });
     host.mountRoutes(api);
+    const location = new Map(discovered.map((plugin) => [plugin.packageJson.name, plugin.location]));
+    const sources = host.plugins.flatMap((plugin) => {
+      const dir = location.get(plugin.packageName);
+      return plugin.state === "ready" && plugin.pluginId && plugin.manifest?.locales && dir
+        ? [{ id: plugin.pluginId, dir, locales: plugin.manifest.locales }]
+        : [];
+    });
+    localeRoutes(api, readLocales(sources, sink));
   } catch (error) {
     host?.stop();
     await database.close();

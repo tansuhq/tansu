@@ -196,7 +196,7 @@ Settings live in the core's `_tansu_settings` table, are validated on save, and 
 - **Declarative pages and widgets** are JSON files in the package, validated at install and at boot ([declarative spec](ui/declarative-spec.md)).
 - **Custom pages** are ESM modules served from `/plugins/<id>/<version>/`, importing `react`, `react/jsx-runtime` and `@tansuhq/ui` as bare specifiers resolved by the shell's import map ([ADR 0023](adr/0023-custom-page-loading.md)). The module's default export is a React component receiving `{ plugin, params }`. The shell refuses to mount it if `ui.sdk` excludes the running `@tansuhq/ui`.
 - **Navigation:** a plugin with one nav entry gets a direct sidebar item; entries sharing a `group` become a collapsible group, at most two levels deep. Routes are `/p/<id>/<page>`. Users can reorder and hide entries.
-- **Strings** are i18n keys `<id>:<path>`; each plugin ships at least `en` and, for standard plugins, `it` (rule 17).
+- **Strings** are i18n keys `<id>:<path>`; each plugin ships at least `en` and, for standard plugins, `it` (rule 17). The server reads a ready plugin's `locales/<lang>.json` files once at boot and serves them, without a session, at `/api/_tansu/locales/<id>/<lang>`; the shell fetches a namespace the first time it needs it and falls back to English key by key. Plurals follow i18next: `key_one`, `key_other`, and `key_many` in Italian.
 
 ## Install, upgrade and removal
 

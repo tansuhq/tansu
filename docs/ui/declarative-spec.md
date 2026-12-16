@@ -36,7 +36,7 @@ A spec file holds one block. The manifest points to it ([plugin API](../plugin-a
 
 ## Formats
 
-Values arrive raw; the spec says how to show them, and `Intl` does the formatting. The number locale is the instance's setting, independent of the UI language.
+Values arrive raw; the spec says how to show them, and `Intl` does the formatting through `formatValue` in `@tansuhq/ui`. The number locale is the instance's setting, independent of the UI language. A missing value (`null`) shows as `—`.
 
 | Format | Input | Shown as (number locale `it-IT`, base EUR) |
 |---|---|---|

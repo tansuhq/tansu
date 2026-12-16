@@ -1,0 +1,10 @@
+{
+  "app": {
+    "title": "Tansu",
+    "loading": "Loading…"
+  },
+  "plugins": {
+    "count_one": "{{count}} plugin",
+    "count_other": "{{count}} plugins"
+  }
+}
