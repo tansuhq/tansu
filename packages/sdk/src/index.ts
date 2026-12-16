@@ -43,4 +43,5 @@ export {
   referencedPaths,
   SemverRangeSchema,
 } from "./manifest.ts";
+export { hasRole, ROLES, requireRole } from "./roles.ts";
 export { tablePrefix, tables } from "./tables.ts";

@@ -188,6 +188,24 @@ describe("greeting-consumer's ui data", () => {
     harness.close();
   });
 
+  it("lets editors count renames and only admins reset the names", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const as = (role: "viewer" | "editor" | "admin") => ({ user: { id: 5, role } });
+    await harness.request("/names", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: 2, version: 1, name: "Hopper" }),
+    });
+    expect((await harness.request("/names/renames", as("viewer"))).status).toBe(403);
+    expect(await (await harness.request("/names/renames", as("editor"))).json()).toEqual({ renames: 1 });
+    expect((await harness.request("/names", { method: "DELETE", ...as("editor") })).status).toBe(403);
+    expect((await harness.request("/names", { method: "DELETE", ...as("admin") })).status).toBe(204);
+    expect(await (await harness.request("/names/renames", as("admin"))).json()).toEqual({ renames: 0 });
+    const rows = (await (await harness.request("/table/greetings?sort=name")).json()).rows;
+    expect(rows.map((row: { name: string }) => row.name)).not.toContain("Hopper");
+    harness.close();
+  });
+
   it("ships page and widget specs the shell accepts", () => {
     const read = (path: string) => JSON.parse(readFileSync(join(dir, path), "utf8"));
     const page = resolveSpec("page", "ui/greetings.page.json", read);

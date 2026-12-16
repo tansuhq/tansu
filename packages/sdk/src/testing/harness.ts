@@ -19,6 +19,7 @@ import type {
   RouteUser,
 } from "../host-api.ts";
 import { type PluginManifest, PluginManifestSchema } from "../manifest.ts";
+import { hasRole } from "../roles.ts";
 
 // @tansuhq/sdk/testing (docs/plugin-api.md, Testing a plugin): runs one
 // plugin's setup against an in-memory SQLite with its migrations applied, a
@@ -40,7 +41,6 @@ export const TEST_USER: RouteUser = Object.freeze({ id: 1, role: "admin" });
 const SETUP_TIMEOUT_MS = 10_000;
 const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 };
 
 type Implementation = Record<string, (input: never) => unknown>;
 
@@ -261,7 +261,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     const user = c.env.user;
     if (!user) return c.json({ error: { code: "unauthenticated", message: "log in first" } }, 401);
     const needed: Role = ["GET", "HEAD"].includes(c.req.method) ? "viewer" : "editor";
-    if (RANK[user.role] < RANK[needed])
+    if (!hasRole(user.role, needed))
       return c.json({ error: { code: "forbidden", message: `this needs the ${needed} role` } }, 403);
     c.set("user", user);
     return next();
