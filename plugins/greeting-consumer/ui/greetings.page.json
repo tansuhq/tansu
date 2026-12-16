@@ -44,6 +44,42 @@
         "sm": 12,
         "lg": 4
       }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "table",
+        "title": "greeting-consumer:table.title",
+        "data": {
+          "path": "table/greetings"
+        },
+        "columns": [
+          {
+            "field": "name",
+            "label": "greeting-consumer:table.name",
+            "sortable": true
+          },
+          {
+            "field": "text",
+            "label": "greeting-consumer:table.text"
+          },
+          {
+            "field": "length",
+            "label": "greeting-consumer:table.length",
+            "format": "number",
+            "align": "end",
+            "sortable": true
+          }
+        ],
+        "sort": {
+          "field": "name",
+          "direction": "asc"
+        },
+        "paging": "cursor"
+      },
+      "span": {
+        "sm": 12
+      }
     }
   ]
 }

@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createHarness } from "@tansuhq/sdk/testing";
+import { resolveSpec } from "@tansuhq/ui/spec";
 import { describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
 
@@ -71,5 +74,28 @@ describe("greeting-consumer's ui data", () => {
       unavailable: "greeting-consumer:kpi.noWeather",
     });
     harness.close();
+  });
+
+  it("pages its table of greetings by cursor, sorted by name or length either way", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const page = async (query: string) => (await harness.request(`/table/greetings?${query}`)).json();
+    const first = await page("limit=5&sort=name&direction=asc");
+    expect(first.rows.map((row: { name: string }) => row.name)).toEqual(["Ada", "Alan", "Barbara", "Donald", "Edsger"]);
+    expect(first.rows[0]).toEqual({ id: 1, name: "Ada", text: "Hi Ada", length: 6 });
+    expect(first.nextCursor).toBe("5");
+    const last = await page("limit=5&cursor=10");
+    expect(last.rows.map((row: { name: string }) => row.name)).toEqual(["Radia", "Tim"]);
+    expect(last.nextCursor).toBeNull();
+    const longest = await page("sort=length&direction=desc&limit=1");
+    expect(longest.rows[0].name).toBe("Margaret");
+    expect((await page("")).rows).toHaveLength(12);
+    expect((await harness.request("/table/greetings?cursor=-1")).status).toBe(400);
+    harness.close();
+  });
+
+  it("ships page and widget specs the shell accepts", () => {
+    const read = (path: string) => JSON.parse(readFileSync(join(dir, path), "utf8"));
+    expect(resolveSpec("page", "ui/greetings.page.json", read)).toMatchObject({ ok: true });
+    expect(resolveSpec("widget", "ui/served.kpi.json", read)).toMatchObject({ ok: true });
   });
 });

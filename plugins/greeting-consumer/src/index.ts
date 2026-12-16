@@ -5,6 +5,23 @@ import { definePlugin } from "@tansuhq/sdk";
 // the contract, one setting, and the data behind its declarative page and
 // Home widget. It never ships in a release image (M9-05).
 
+// Made-up names for the table of greetings: a toy has no data of its own.
+const NAMES = [
+  "Ada",
+  "Grace",
+  "Alan",
+  "Edsger",
+  "Barbara",
+  "Ken",
+  "Margaret",
+  "Donald",
+  "Frances",
+  "John",
+  "Radia",
+  "Tim",
+];
+const PAGE = 50;
+
 export default definePlugin({
   setup(api) {
     // Counted in memory: a toy has no tables.
@@ -32,6 +49,25 @@ export default definePlugin({
       app.get("/kpi/length", async (c) => {
         const { text } = await hello(c.req.query("name") ?? "world");
         return c.json({ value: text.length });
+      });
+
+      // table: each name's greeting, sorted and paged by the server (cursor = offset).
+      app.get("/table/greetings", async (c) => {
+        const cursor = c.req.query("cursor") ?? "0";
+        const offset = /^\d{1,6}$/.test(cursor) ? Number(cursor) : -1;
+        if (offset < 0) return c.json({ error: { code: "invalid_input", message: "cursor is an offset" } }, 400);
+        const limit = Math.min(PAGE, Math.max(1, Number.parseInt(c.req.query("limit") ?? "", 10) || PAGE));
+        const field = c.req.query("sort") === "length" ? "length" : "name";
+        const sign = c.req.query("direction") === "desc" ? -1 : 1;
+        const rows = await Promise.all(
+          NAMES.map(async (name, index) => {
+            const { text } = await hello(name);
+            return { id: index + 1, name, text, length: text.length };
+          }),
+        );
+        rows.sort((a, b) => sign * (field === "length" ? a.length - b.length : a.name.localeCompare(b.name, "en")));
+        const end = offset + limit;
+        return c.json({ rows: rows.slice(offset, end), nextCursor: end < rows.length ? String(end) : null });
       });
 
       // kpi: an endpoint whose data needs a contract nobody provides.

@@ -11,6 +11,12 @@
     "weather": "Chance of a friendly reply",
     "noWeather": "Needs a weather plugin, which nobody has written"
   },
+  "table": {
+    "title": "Greetings by name",
+    "name": "Name",
+    "text": "Greeting",
+    "length": "Length"
+  },
   "settings": {
     "shout": "Shout",
     "shoutHelp": "Greet in capital letters."

@@ -38,6 +38,36 @@ describe("createDataScope", () => {
     const scope = createDataScope(async () => new Response(null, { status: 500 }));
     await expect(scope.load("/api/p/x/a")).rejects.toBeInstanceOf(DataError);
   });
+
+  it("keeps an answer but not a failure, so asking again fetches again", async () => {
+    let calls = 0;
+    const scope = createDataScope(async () =>
+      ++calls === 1 ? new Response(null, { status: 502 }) : Response.json({}),
+    );
+    await expect(scope.load("/api/p/x/a")).rejects.toBeInstanceOf(DataError);
+    await expect(scope.load("/api/p/x/a")).resolves.toEqual({});
+    await scope.load("/api/p/x/a");
+    expect(calls).toBe(2);
+  });
+
+  it("does not let a request aborted with the page forget the next page's request", async () => {
+    let calls = 0;
+    const scope = createDataScope(
+      (_url, init) =>
+        new Promise((resolve, reject) => {
+          calls += 1;
+          if (calls === 1)
+            init?.signal?.addEventListener("abort", () => reject(new DOMException("gone", "AbortError")));
+          else resolve(Response.json({ fresh: true }));
+        }),
+    );
+    const old = scope.load("/api/p/x/a");
+    scope.abort();
+    const fresh = scope.load("/api/p/x/a");
+    await expect(old).rejects.toThrow("gone");
+    expect(scope.load("/api/p/x/a")).toBe(fresh);
+    expect(calls).toBe(2);
+  });
 });
 
 describe("blockView", () => {

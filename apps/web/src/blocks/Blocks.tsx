@@ -1,11 +1,22 @@
 import { formatValue } from "@tansuhq/ui";
-import { type BlockSpec, dataUrl, type KpiData, KpiDataSchema, type KpiSpec, type PageSpec } from "@tansuhq/ui/spec";
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import {
+  type BlockSpec,
+  dataUrl,
+  type KpiData,
+  KpiDataSchema,
+  type KpiSpec,
+  type PageSpec,
+  type Sort,
+  TableDataSchema,
+  type TableSpec,
+} from "@tansuhq/ui/spec";
+import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormatContext, useScope } from "./context.ts";
 import { type BlockView, blockView, type Outcome, startLoad } from "./data.ts";
 import { GRID, spanClass } from "./grid.ts";
 import { DELTA_CLASS, kpiDelta } from "./kpi.ts";
+import { ariaSort, cellText, type Later, nextSort, pageArrived, type Row, tableState, tableUrl } from "./table.ts";
 
 /** A block's card: its title, then the content or the state that stands in for it. */
 export function BlockFrame<T>({
@@ -72,28 +83,153 @@ export function KpiView({ spec, view }: { spec: KpiSpec; view: BlockView<KpiData
 
 const kpiEmpty = (data: KpiData) => data.value === null;
 
-/** Loads a block's data from its own plugin's API and tracks the outcome. */
-function useOutcome(plugin: string, binding: KpiSpec["data"]): Outcome {
+/** The URL `build` makes, or null when it throws: the server validated the spec, so that shows the error state. */
+function safeUrl(build: () => string): string | null {
+  try {
+    return build();
+  } catch {
+    return null;
+  }
+}
+
+/** Loads a block's data from `url` through the page's scope and tracks the outcome. */
+function useOutcome(url: string | null): Outcome {
   const scope = useScope();
   const [outcome, setOutcome] = useState<Outcome>({ status: "loading" });
-  let url: string | null = null;
-  try {
-    url = dataUrl(plugin, binding);
-  } catch {
-    // The server validated the spec; a path that still fails shows the error state.
-  }
-  useEffect(() => (url ? startLoad(scope, url, setOutcome) : undefined), [scope, url]);
+  useEffect(() => {
+    if (!url) return undefined;
+    setOutcome({ status: "loading" });
+    return startLoad(scope, url, setOutcome);
+  }, [scope, url]);
   return url ? outcome : { status: "failed" };
 }
 
 function KpiBlock({ plugin, spec }: { plugin: string; spec: KpiSpec }) {
-  const outcome = useOutcome(plugin, spec.data);
+  const outcome = useOutcome(safeUrl(() => dataUrl(plugin, spec.data)));
   return <KpiView spec={spec} view={blockView(outcome, KpiDataSchema, kpiEmpty)} />;
 }
 
-/** Any block of spec v1; `chart`, `table` and `form` join in M2-15. */
+const CELL = "py-1 pe-3 last:pe-0";
+const ALIGN = { start: "text-start", end: "text-end" } as const;
+const LINK = "h-control text-sm text-text underline hover:text-text-muted active:opacity-80 disabled:opacity-50";
+
+export type MoreRows = { loading: boolean; failed: boolean; onMore: () => void };
+
+export function TableView({
+  spec,
+  view,
+  sort,
+  onSort,
+  more,
+}: {
+  spec: TableSpec;
+  view: BlockView<Row[]>;
+  sort: Sort | null;
+  onSort: (field: string) => void;
+  more?: MoreRows | undefined;
+}) {
+  const { t } = useTranslation();
+  const format = useContext(FormatContext);
+  return (
+    <BlockFrame title={spec.title} view={view} empty={spec.empty}>
+      {(rows) => (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-text-muted">
+                  {spec.columns.map((column) => {
+                    const order = ariaSort(sort, column.field);
+                    return (
+                      <th
+                        key={column.field}
+                        scope="col"
+                        aria-sort={order}
+                        className={`${CELL} font-normal ${ALIGN[column.align ?? "start"]}`}
+                      >
+                        {column.sortable ? (
+                          <button
+                            type="button"
+                            onClick={() => onSort(column.field)}
+                            className="underline-offset-2 hover:text-text hover:underline"
+                          >
+                            {t(column.label)}
+                            {order ? <span aria-hidden="true">{order === "ascending" ? " ↑" : " ↓"}</span> : null}
+                          </button>
+                        ) : (
+                          t(column.label)
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={`${typeof row.id}:${row.id}`} className="border-t-hairline">
+                    {spec.columns.map((column) => (
+                      <td
+                        key={column.field}
+                        className={`${CELL} ${ALIGN[column.align ?? "start"]}${column.format ? " tabular" : ""}`}
+                      >
+                        {cellText(column, row[column.field], { ...format })}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {more ? (
+            <div className="flex items-center gap-2">
+              <button type="button" disabled={more.loading} onClick={more.onMore} className={LINK}>
+                {t("blocks.loadMore")}
+              </button>
+              {more.failed ? <p className="text-sm text-bad">{t("blocks.error")}</p> : null}
+            </div>
+          ) : null}
+        </>
+      )}
+    </BlockFrame>
+  );
+}
+
+function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
+  const scope = useScope();
+  const { language } = useContext(FormatContext);
+  const collator = useMemo(() => new Intl.Collator(language), [language]);
+  const [sort, setSort] = useState<Sort | null>(spec.sort ?? null);
+  const [later, setLater] = useState<Later | null>(null);
+  const url = safeUrl(() => tableUrl(plugin, spec, spec.paging === "cursor" ? sort : null, null));
+  const first = blockView(useOutcome(url), TableDataSchema, (data) => data.rows.length === 0);
+  const { view, more } = tableState(spec, url, first, later, sort, collator);
+  const onMore = () => {
+    const next = more && safeUrl(() => tableUrl(plugin, spec, sort, more.cursor));
+    if (!more || !url || !next) return;
+    setLater({ from: url, rows: more.rows, cursor: more.cursor, loading: true, failed: false });
+    startLoad(scope, next, (outcome) =>
+      setLater((previous) => (previous?.from === url ? pageArrived(previous, outcome) : previous)),
+    );
+  };
+  return (
+    <TableView
+      spec={spec}
+      view={view}
+      sort={sort}
+      onSort={(field) => setSort(nextSort(sort, field))}
+      more={more ? { loading: more.loading, failed: more.failed, onMore } : undefined}
+    />
+  );
+}
+
+/** Any block of spec v1; `chart` and `form` join in M2-15. */
 export function Block({ plugin, spec }: { plugin: string; spec: BlockSpec }) {
-  return <KpiBlock plugin={plugin} spec={spec} />;
+  switch (spec.type) {
+    case "kpi":
+      return <KpiBlock plugin={plugin} spec={spec} />;
+    case "table":
+      return <TableBlock plugin={plugin} spec={spec} />;
+  }
 }
 
 /** A declarative page: its title and a 12-column grid of blocks, inside the page's data scope. */

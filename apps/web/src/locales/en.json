@@ -148,7 +148,8 @@
   },
   "blocks": {
     "error": "This could not be loaded.",
-    "empty": "Nothing to show yet."
+    "empty": "Nothing to show yet.",
+    "loadMore": "Load more"
   },
   "validation": {
     "type": "Not the right kind of value.",
