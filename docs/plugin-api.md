@@ -216,7 +216,17 @@ Admin only, from Settings → Plugins. The mechanics are in [ADR 0022](adr/0022-
 3. On confirmation: snapshot of the plugin lockfile, `npm install --ignore-scripts` of the exact version, a scan that rejects native code (`.node` files, `binding.gyp`, `gypfile`), a database backup.
 4. Restart. The new code loads; its pending migrations run.
 
-Until the M2 dialog, the pipeline is reached through `POST /api/_tansu/plugins/install` (admin only) with `{"name": "<package>", "version": "<version, range or dist-tag>"}`; `version` defaults to `latest`. The name must be a registry package name: URLs, paths, git and file specs are refused with `422 validation`. Other answers:
+The dialog lives in Settings → Plugins: an Install button on each catalog row, Upgrade on a row whose installed version is older than the registry's latest, and a field for a package the catalog does not list. It first runs the dry run, `POST /api/_tansu/plugins/install/check` (admin only), with the same body as the install. The dry run installs nothing, works while a change waits for its restart, and answers `{ package, version, installed, installable, reason, plugin }`:
+- `version` is the exact version the request resolves to, and `installed` is the version this instance runs, or null.
+- `installable` and `reason` are what the install's step 2 would decide.
+- `plugin` (null for an invalid manifest) holds `pluginId`, `kind`, `engines`, `enginesSatisfied`, `provides`, and `requires` as `{ contract, satisfied }`.
+
+The dialog shows all this with the trust statement, then installs on confirmation. After the 202 it polls `GET /api/_tansu/plugins` (admin only), which lists what the running process loaded as `{ package, pluginId, version, source, state, reason }`. It reports one of three outcomes:
+- installed, when the new process runs the version asked for;
+- disabled, with the loader's reason;
+- rolled back, when the server went away and came back without that version, because the supervisor restored the previous plugins.
+
+The install itself is `POST /api/_tansu/plugins/install` (admin only) with `{"name": "<package>", "version": "<version, range or dist-tag>"}`; `version` defaults to `latest`. The name must be a registry package name: URLs, paths, git and file specs are refused with `422 validation`. Other answers:
 
 | Status | `error.code` | Meaning |
 |---|---|---|

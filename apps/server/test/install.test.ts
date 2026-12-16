@@ -271,6 +271,78 @@ describe("the install pipeline", () => {
 
 type Callback = (error: Error | null, stdout: string, stderr: string | undefined) => void;
 
+describe("the dry run", () => {
+  it("describes a version that can be installed, with its requires satisfied, and installs nothing", async () => {
+    const env = setup({
+      installed: () => [{ packageName: "@tansuhq/plugin-greeting", pluginId: "greeting", provides: ["greeting@1"] }],
+      versions: () => new Map([["tansu-plugin-needy", "0.9.0"]]),
+    });
+    expect(await env.installer.check("tansu-plugin-needy", "latest")).toEqual({
+      ok: true,
+      package: "tansu-plugin-needy",
+      version: "1.0.0",
+      installed: "0.9.0",
+      installable: true,
+      reason: null,
+      plugin: {
+        pluginId: "needy",
+        kind: "analysis",
+        engines: "0.x",
+        enginesSatisfied: true,
+        provides: [],
+        requires: [{ contract: "greeting@1", satisfied: true }],
+      },
+    });
+    expect(env.calls).toEqual([]);
+    expect(existsSync(env.dir)).toBe(false);
+  });
+
+  it("reports a missing requires, a wrong engines range and a bad manifest as not installable", async () => {
+    const env = setup();
+    expect(await env.installer.check("tansu-plugin-needy", "1.0.0")).toMatchObject({
+      installable: false,
+      reason: "requires greeting@1, which no installed plugin provides",
+      installed: null,
+      plugin: { requires: [{ contract: "greeting@1", satisfied: false }] },
+    });
+    expect(await env.installer.check("tansu-plugin-future", undefined)).toMatchObject({
+      installable: false,
+      reason: expect.stringMatching(/^engines\.tansu \^9\.0\.0 excludes this core/),
+      plugin: { engines: "^9.0.0", enginesSatisfied: false },
+    });
+    expect(await env.installer.check("tansu-plugin-bad", "1.0.0")).toMatchObject({
+      installable: false,
+      reason: expect.stringMatching(/^invalid manifest/),
+      plugin: null,
+    });
+  });
+
+  it("refuses what install refuses before the registry, and reports the registry's answers", async () => {
+    const env = setup();
+    expect(await env.installer.check("../x", "1.0.0")).toMatchObject({ status: 422, fields: { name: "invalid" } });
+    expect(await env.installer.check("tansu-plugin-nobody", "1.0.0")).toMatchObject({ status: 404 });
+    expect(await env.installer.check(HELLO, "^7")).toMatchObject({ status: 404, code: "version_not_found" });
+    const notPackage = setup({
+      fetch: async () =>
+        new Response(JSON.stringify({ name: HELLO, "dist-tags": { latest: "1.0.0" }, versions: { "1.0.0": "x" } })),
+    });
+    expect(await notPackage.installer.check(HELLO, "latest")).toMatchObject({
+      installable: false,
+      reason: "the registry metadata is not a package",
+      plugin: null,
+    });
+    const down = setup({ fetch: async () => Promise.reject(new Error("ECONNREFUSED")) });
+    expect(await down.installer.check(HELLO, "1.0.0")).toMatchObject({ status: 502 });
+  });
+
+  it("works while a change waits for the restart", async () => {
+    const env = setup();
+    mkdirSync(env.dir, { recursive: true });
+    writePendingChange(env.dir, { package: HELLO, version: "1.0.0", at: "x", rolledBack: false });
+    expect(await env.installer.check(HELLO, "1.0.0")).toMatchObject({ ok: true, installable: true });
+  });
+});
+
 describe("the plugin tree", () => {
   const fresh = () => mkdtempSync(join(tmpdir(), "tansu-tree-"));
 
@@ -404,6 +476,28 @@ describe("POST /api/_tansu/plugins/install", () => {
     const again = await post(admin, { name: HELLO });
     expect(again.status).toBe(409);
   }, 30_000);
+
+  it("runs the dry run and lists the loaded plugins, for admins only", async () => {
+    const { server, session } = await start();
+    const admin = await session("admin");
+    const check = (headers: Record<string, string>, body: unknown) =>
+      server.app.request("/api/_tansu/plugins/install/check", { method: "POST", headers, body: JSON.stringify(body) });
+    expect((await check(await session("editor"), { name: HELLO })).status).toBe(403);
+    const response = await check(admin, { name: HELLO });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      package: HELLO,
+      version: "1.1.0",
+      installable: true,
+      installed: null,
+    });
+    const refused = await check(admin, "not an object");
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ error: { code: "validation", fields: { name: "invalid" } } });
+    const plugins = await server.app.request("/api/_tansu/plugins", { headers: admin });
+    expect(plugins.status).toBe(200);
+    expect(await plugins.json()).toEqual({ plugins: [] });
+  });
 
   it("answers a rejected request with the error and its fields", async () => {
     const { post, session, restart } = await start();

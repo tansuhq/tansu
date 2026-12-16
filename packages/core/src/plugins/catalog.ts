@@ -51,16 +51,22 @@ export const CATALOG_TTL_MS = 15 * 60 * 1000;
 const PAGE_SIZE = 250;
 const DESCRIPTION_MAX = 300;
 
-/** One search page's address: npm's `/-/v1/search`, which Verdaccio also serves. */
-export function searchUrl(registry: string, from: number, size = PAGE_SIZE): string {
-  return `${registry}-/v1/search?text=keywords:${PLUGIN_KEYWORD}&size=${size}&from=${from}`;
+/**
+ * One search page's address: npm's `/-/v1/search`. npm reads the
+ * `keywords:` qualifier; Verdaccio ignores it and finds nothing, so a
+ * search that comes back empty runs again with the plain word (`plain`).
+ */
+export function searchUrl(registry: string, from: number, size = PAGE_SIZE, plain = false): string {
+  return `${registry}-/v1/search?text=${plain ? "" : "keywords:"}${PLUGIN_KEYWORD}&size=${size}&from=${from}`;
 }
 
 /** A search result's package as an entry, or null when it is not a plugin package. */
 export function catalogEntry(value: unknown, verified: ReadonlySet<string>): CatalogEntry | null {
   const pkg = (value as { package?: unknown } | null)?.package as Record<string, unknown> | undefined;
   if (typeof pkg !== "object" || pkg === null) return null;
-  const { name, version, description, keywords } = pkg;
+  const { name, description, keywords } = pkg;
+  // npm gives `version`; Verdaccio gives only `dist-tags`.
+  const version = pkg.version ?? (pkg["dist-tags"] as { latest?: unknown } | undefined)?.latest;
   if (typeof name !== "string" || !isRegistryName(name)) return null;
   if (typeof version !== "string" || version.length === 0 || version.length > 64) return null;
   // The search matches loosely on some registries; the keyword itself decides.
@@ -87,10 +93,11 @@ export function createPluginCatalog(options: CatalogOptions): PluginCatalog {
   let cached: { plugins: CatalogEntry[]; at: Date } | null = null;
   let pending: Promise<CatalogList | null> | null = null;
 
-  async function search(): Promise<CatalogEntry[]> {
+  async function search(plain = false): Promise<CatalogEntry[]> {
     const found = new Map<string, CatalogEntry>();
+    let seen = 0;
     for (let from = 0; from < maxEntries; from += PAGE_SIZE) {
-      const response = await fetchJson(searchUrl(registry, from, Math.min(PAGE_SIZE, maxEntries - from)), {
+      const response = await fetchJson(searchUrl(registry, from, Math.min(PAGE_SIZE, maxEntries - from), plain), {
         headers: { accept: "application/json" },
         redirect: "error",
         signal: AbortSignal.timeout(timeoutMs),
@@ -98,12 +105,14 @@ export function createPluginCatalog(options: CatalogOptions): PluginCatalog {
       if (!response.ok) throw new Error(`registry search answered ${response.status}`);
       const body = (await response.json()) as { objects?: unknown };
       if (!Array.isArray(body.objects)) throw new Error("registry search gave no objects");
+      seen += body.objects.length;
       for (const object of body.objects) {
         const entry = catalogEntry(object, verified);
         if (entry && !found.has(entry.name)) found.set(entry.name, entry);
       }
       if (body.objects.length < PAGE_SIZE) break;
     }
+    if (seen === 0 && !plain) return search(true);
     return [...found.values()].sort(byVerifiedThenName);
   }
 
