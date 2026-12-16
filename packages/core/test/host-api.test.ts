@@ -72,6 +72,13 @@ describe("createHostApi", () => {
     expect(registrations.routes).toHaveLength(1);
   });
 
+  it("swaps the config it serves when the host sets a new one, still frozen", () => {
+    const h = handle();
+    h.setConfig({ greeting: "ciao" });
+    expect(h.api.config).toEqual({ greeting: "ciao" });
+    expect(Object.isFrozen(h.api.config)).toBe(true);
+  });
+
   it("serves the plugin, a frozen config and instance, and the clock in the instance's zone", () => {
     const { api } = handle();
     expect(api.plugin).toEqual({ id: "demo", version: "1.2.3" });

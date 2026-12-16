@@ -20,7 +20,13 @@
   },
   "settings": {
     "title": "Impostazioni",
-    "empty": "Ancora niente da impostare."
+    "empty": "Ancora niente da impostare.",
+    "plugins": "Plugin",
+    "choose": "Scegli…",
+    "onePerLine": "Uno per riga.",
+    "save": "Salva",
+    "saving": "Salvataggio…",
+    "saved": "Salvato."
   },
   "page": {
     "pending": "Questa pagina non si può ancora mostrare."
@@ -32,5 +38,19 @@
   "blocks": {
     "error": "Non è stato possibile caricarlo.",
     "empty": "Ancora niente da mostrare."
+  },
+  "validation": {
+    "type": "Non è il tipo di valore giusto.",
+    "required": "Obbligatorio.",
+    "choice": "Scegli una delle opzioni.",
+    "tooSmall": "Troppo piccolo.",
+    "tooLarge": "Troppo grande.",
+    "tooShort": "Troppo corto.",
+    "tooLong": "Troppo lungo.",
+    "tooFew": "Troppo pochi elementi.",
+    "tooMany": "Troppi elementi.",
+    "pattern": "Non è nella forma attesa.",
+    "format": "Non è nel formato atteso.",
+    "unknown": "Non è un'impostazione nota."
   }
 }

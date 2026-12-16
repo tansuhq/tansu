@@ -50,7 +50,13 @@ export type Registrations = {
   ingestors: { contractId: string; handler: unknown }[];
 };
 
-export type HostApiHandle = { api: HostApi; registrations: Registrations; close: () => void };
+export type HostApiHandle = {
+  api: HostApi;
+  registrations: Registrations;
+  close: () => void;
+  /** Replaces what `api.config` returns; the caller fires config.changed. */
+  setConfig: (config: Readonly<Record<string, unknown>>) => void;
+};
 
 export function createHostApi(options: {
   plugin: { id: string; version: string };
@@ -66,6 +72,7 @@ export function createHostApi(options: {
 }): HostApiHandle {
   const id = options.plugin.id;
   const { broker, manifest, source } = options;
+  let config = Object.freeze({ ...options.config });
   const self = { id, source, manifest };
   let open = true;
   const registrations: Registrations = {
@@ -106,7 +113,9 @@ export function createHostApi(options: {
     }),
     plugin: Object.freeze({ ...options.plugin }),
     db: options.db,
-    config: Object.freeze({ ...options.config }),
+    get config() {
+      return config;
+    },
     contracts: { get: (contractId) => broker.client(self, contractId) },
     emit: (event, payload) => {
       if (event !== "contract.changed") throw new Error(`${id}: only contract.changed can be emitted`);
@@ -124,6 +133,9 @@ export function createHostApi(options: {
     registrations,
     close: () => {
       open = false;
+    },
+    setConfig: (next) => {
+      config = Object.freeze({ ...next });
     },
   };
 }

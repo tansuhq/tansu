@@ -1,4 +1,15 @@
 export {
+  CONFIG_WIDGETS,
+  type ConfigFieldSchema,
+  type ConfigRole,
+  type ConfigSchema,
+  type ConfigWidget,
+  checkConfigSchema,
+  type SchemaProblem,
+  STRING_FORMATS,
+  visibleConfigSchema,
+} from "./config-schema.ts";
+export {
   type Cadence,
   type Clock,
   type ConfigChanged,

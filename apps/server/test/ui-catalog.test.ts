@@ -52,6 +52,7 @@ describe("uiCatalog", () => {
   it("lists a viewer's pages and widgets with their specs, and the nav entries that lead to them", () => {
     expect(uiCatalog([goals], "viewer", specs, instance)).toEqual({
       instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-IT" },
+      settings: [],
       pages: [
         {
           plugin: "goals",
@@ -90,6 +91,31 @@ describe("uiCatalog", () => {
     expect(admin.disabled).toEqual([
       { plugin: "goals", kind: "page", id: "broken", reason: "ui/broken.page.json at blocks: too small" },
       { plugin: "goals", kind: "widget", id: "unread", reason: "the spec was not read" },
+    ]);
+  });
+
+  it("lists the plugins whose settings the user may see; admins also see a broken schema", () => {
+    const schemas = new Map([
+      [
+        "goals",
+        {
+          ok: true as const,
+          schema: {
+            type: "object" as const,
+            properties: { a: { type: "string" as const, "x-tansu-role": "editor" as const } },
+          },
+        },
+      ],
+      ["notes", { ok: false as const, reason: "bad" }],
+    ]);
+    const notes = plugin("notes", undefined);
+    expect(uiCatalog([goals, notes], "viewer", specs, instance, schemas).settings).toEqual([]);
+    expect(uiCatalog([goals, notes], "editor", specs, instance, schemas).settings).toEqual([
+      { plugin: "goals", title: "goals:name" },
+    ]);
+    expect(uiCatalog([goals, notes], "admin", specs, instance, schemas).settings).toEqual([
+      { plugin: "goals", title: "goals:name" },
+      { plugin: "notes", title: "notes:name" },
     ]);
   });
 

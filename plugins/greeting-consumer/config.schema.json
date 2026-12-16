@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "shout": {
+      "type": "boolean",
+      "default": false,
+      "x-tansu-label": "greeting-consumer:settings.shout",
+      "x-tansu-help": "greeting-consumer:settings.shoutHelp",
+      "x-tansu-role": "editor"
+    }
+  }
+}

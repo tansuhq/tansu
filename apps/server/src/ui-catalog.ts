@@ -1,7 +1,8 @@
 import { type ApiEnv, hasRole, type LoadedPlugin, type Role, requireRole } from "@tansuhq/core";
-import type { Instance } from "@tansuhq/sdk";
+import { type Instance, visibleConfigSchema } from "@tansuhq/sdk";
 import type { BlockSpec, PageSpec } from "@tansuhq/ui/spec";
 import type { Hono } from "hono";
+import type { ConfigSchemas } from "./plugin-config.ts";
 import { type Specs, specKey } from "./specs.ts";
 
 // GET /api/_tansu/ui (M1-19): what the enabled plugins contribute to the
@@ -38,16 +39,19 @@ export type UiCatalog = {
   pages: CatalogPage[];
   widgets: CatalogWidget[];
   nav: CatalogNavEntry[];
+  /** Plugins with settings this user may see, for Settings → Plugins; `title` is the plugin's name key. */
+  settings: { plugin: string; title: string }[];
   /** Admins only: pages and widgets whose spec failed validation at boot. */
   disabled?: DisabledItem[];
 };
 
-/** The ready plugins' pages, widgets and nav entries that `role` may see, in load order. */
+/** The ready plugins' pages, widgets, nav entries and settings that `role` may see, in load order. */
 export function uiCatalog(
   plugins: readonly LoadedPlugin[],
   role: Role,
   specs: Specs,
   instance: CatalogInstance,
+  configSchemas: ConfigSchemas = new Map(),
 ): UiCatalog {
   const { baseCurrency, currencyExponent, numberLocale } = instance;
   const catalog: UiCatalog = {
@@ -55,9 +59,17 @@ export function uiCatalog(
     pages: [],
     widgets: [],
     nav: [],
+    settings: [],
   };
   const disabled: DisabledItem[] = [];
   for (const { state, pluginId: plugin, manifest } of plugins) {
+    const schema = plugin && state === "ready" ? configSchemas.get(plugin) : undefined;
+    // An admin also sees a broken settings schema, to read why.
+    if (
+      schema &&
+      (schema.ok ? Object.keys(visibleConfigSchema(schema.schema, role).properties).length > 0 : role === "admin")
+    )
+      catalog.settings.push({ plugin: plugin as string, title: `${plugin}:name` });
     const ui = manifest?.ui;
     if (state !== "ready" || !plugin || !ui) continue;
     const visible = new Map<string, string>();
@@ -107,11 +119,12 @@ export function uiRoutes(
   plugins: readonly LoadedPlugin[],
   specs: Specs,
   instance: CatalogInstance,
+  configSchemas: ConfigSchemas = new Map(),
 ): void {
   api.get("/_tansu/ui", requireRole("viewer"), (c) => {
     const user = c.get("user");
     // requireRole has already turned an anonymous request away.
-    const catalog = uiCatalog(plugins, user?.role ?? "viewer", specs, instance);
+    const catalog = uiCatalog(plugins, user?.role ?? "viewer", specs, instance, configSchemas);
     c.header("Cache-Control", "no-store");
     return c.json(catalog);
   });

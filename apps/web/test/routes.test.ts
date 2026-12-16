@@ -8,10 +8,20 @@ describe("parseRoute", () => {
     expect(parseRoute("/settings/")).toEqual({ name: "settings" });
     expect(parseRoute("/p/savings-goals/goals")).toEqual({ name: "page", plugin: "savings-goals", page: "goals" });
     expect(parseRoute("/p/a%2Fb/c")).toEqual({ name: "page", plugin: "a/b", page: "c" });
+    expect(parseRoute("/settings/plugins/savings-goals")).toEqual({ name: "plugin-settings", plugin: "savings-goals" });
   });
 
   it("answers not-found for anything else", () => {
-    for (const path of ["/p/goals", "/p/goals/a/b", "/settings/x", "/nope", "/p//x", "/p/%E0%A4%A/x"])
+    for (const path of [
+      "/p/goals",
+      "/p/goals/a/b",
+      "/settings/x",
+      "/settings/plugins",
+      "/settings/plugins/%E0",
+      "/nope",
+      "/p//x",
+      "/p/%E0%A4%A/x",
+    ])
       expect(parseRoute(path)).toEqual({ name: "not-found" });
   });
 });

@@ -5,7 +5,11 @@ import { useSyncExternalStore } from "react";
 // no router library: three routes do not need one.
 
 export type Route =
-  { name: "home" } | { name: "settings" } | { name: "page"; plugin: string; page: string } | { name: "not-found" };
+  | { name: "home" }
+  | { name: "settings" }
+  | { name: "plugin-settings"; plugin: string }
+  | { name: "page"; plugin: string; page: string }
+  | { name: "not-found" };
 
 const decode = (part: string): string | null => {
   try {
@@ -19,6 +23,10 @@ export function parseRoute(pathname: string): Route {
   const parts = pathname.replace(/\/+$/, "").split("/").slice(1);
   if (parts.length === 0) return { name: "home" };
   if (parts.length === 1 && parts[0] === "settings") return { name: "settings" };
+  if (parts.length === 3 && parts[0] === "settings" && parts[1] === "plugins") {
+    const plugin = decode(parts[2] ?? "");
+    if (plugin) return { name: "plugin-settings", plugin };
+  }
   if (parts.length === 3 && parts[0] === "p") {
     const plugin = decode(parts[1] ?? "");
     const page = decode(parts[2] ?? "");

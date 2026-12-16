@@ -16,8 +16,8 @@ export type Specs = ReadonlyMap<string, ResolvedSpec>;
 
 export const specKey = (plugin: string, kind: "page" | "widget", id: string) => `${plugin}/${kind}/${id}`;
 
-/** A reader for files inside `dir` only: a link that leaves the package is refused. */
-function packageReader(dir: string): (path: string) => unknown {
+/** A reader for JSON files inside `dir` only: a link that leaves the package is refused. */
+export function packageReader(dir: string): (path: string) => unknown {
   const root = realpathSync(dir);
   return (path) => {
     let real: string;
@@ -38,6 +38,7 @@ function packageReader(dir: string): (path: string) => unknown {
 export function readSpecs(sources: readonly SpecSource[], log: (line: string) => void): Map<string, ResolvedSpec> {
   const specs = new Map<string, ResolvedSpec>();
   for (const { id, dir, manifest } of sources) {
+    if (!manifest.ui) continue;
     const read = packageReader(dir);
     const record = (kind: "page" | "widget", item: string, resolved: ResolvedSpec) => {
       specs.set(specKey(id, kind, item), resolved);
