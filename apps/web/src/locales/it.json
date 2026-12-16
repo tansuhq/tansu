@@ -44,7 +44,13 @@
       "language": "Lingua",
       "numberLocale": "Formato dei numeri",
       "timeZone": "Fuso orario",
-      "readOnly": "Scelti durante la configurazione iniziale. Potrai modificarli in una versione successiva."
+      "readOnly": "Scelti durante la configurazione iniziale. Potrai modificarli in una versione successiva.",
+      "signIn": "Accesso",
+      "trustedHeader": "Header fidato",
+      "trustedHeaderOff": "Disattivato",
+      "trustedHeaderOn": "{{header}} da {{proxies}}",
+      "passkeys": "Passkey",
+      "passkeysOn": "Attive"
     },
     "users": {
       "username": "Nome utente",

@@ -21,6 +21,7 @@ describe("parseConfig", () => {
         publicUrl: null,
         logLevel: "info",
         npmRegistry: "https://registry.npmjs.org/",
+        trustedHeader: null,
       },
       warnings: [],
     });
@@ -42,6 +43,7 @@ describe("parseConfig", () => {
         publicUrl: "https://tansu.example.org",
         logLevel: "debug",
         npmRegistry: "http://verdaccio:4873/npm/",
+        trustedHeader: null,
       },
       warnings: [],
     });
@@ -165,6 +167,38 @@ describe("configFromEnvironment", () => {
     expect(errorsOf(result)).toEqual([
       "TANSU_PORT and TANSU_PORT_FILE are both set: set only one",
       "TANSU_LOG_LEVEL: must be one of debug, info, warn, error",
+    ]);
+  });
+});
+
+describe("the trusted-header mode", () => {
+  it("is off by default, and on with a header and its proxies", () => {
+    expect(parseConfig({})).toMatchObject({ ok: true, config: { trustedHeader: null } });
+    expect(
+      parseConfig({ TANSU_TRUSTED_HEADER: "Remote-User", TANSU_TRUSTED_PROXIES: "172.18.0.0/16, ::1,192.0.2.7" }),
+    ).toMatchObject({
+      ok: true,
+      config: { trustedHeader: { header: "remote-user", proxies: ["172.18.0.0/16", "::1/128", "192.0.2.7/32"] } },
+    });
+  });
+
+  it("needs both variables, a header name and good CIDRs", () => {
+    const errorsOf = (env: Record<string, string>) => {
+      const result = parseConfig(env);
+      return result.ok ? [] : result.errors;
+    };
+    expect(errorsOf({ TANSU_TRUSTED_HEADER: "Remote-User" })).toEqual([
+      "TANSU_TRUSTED_HEADER is set without TANSU_TRUSTED_PROXIES: set both or neither",
+    ]);
+    expect(errorsOf({ TANSU_TRUSTED_PROXIES: "10.0.0.0/8" })).toEqual([
+      "TANSU_TRUSTED_PROXIES is set without TANSU_TRUSTED_HEADER: set both or neither",
+    ]);
+    for (const proxies of ["10.0.0.0/33", "10.0.0.0/8,", "proxy.local", "*"])
+      expect(errorsOf({ TANSU_TRUSTED_HEADER: "Remote-User", TANSU_TRUSTED_PROXIES: proxies }), proxies).toEqual([
+        "TANSU_TRUSTED_PROXIES: must be a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges",
+      ]);
+    expect(errorsOf({ TANSU_TRUSTED_HEADER: "Remote User", TANSU_TRUSTED_PROXIES: "::1" })).toEqual([
+      "TANSU_TRUSTED_HEADER: must be an HTTP header name: letters, digits and hyphens",
     ]);
   });
 });

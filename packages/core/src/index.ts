@@ -7,6 +7,7 @@ export {
   listUsers,
   updateUser,
 } from "./auth/admin.ts";
+export { type Cidr, cidrContains, insideAny, parseAddress, parseCidr } from "./auth/cidr.ts";
 export {
   type ApiEnv,
   type AuthOptions,

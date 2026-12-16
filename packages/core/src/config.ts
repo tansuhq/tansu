@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseCidr } from "./auth/cidr.ts";
 
 // Configuration from TANSU_* environment variables (ADR 0016). Portable: the
 // server reads process.env and the files behind *_FILE variables and hands
@@ -16,6 +17,11 @@ export type Config = {
   logLevel: LogLevel;
   /** The registry plugins install from: an http(s) URL ending in a slash. */
   npmRegistry: string;
+  /**
+   * The trusted-header mode (ADR 0011): the header an authenticating proxy
+   * sets to the username, lower case, and the CIDRs it may come from; null when off.
+   */
+  trustedHeader: { header: string; proxies: string[] } | null;
 };
 
 export type Environment = Record<string, string | undefined>;
@@ -50,6 +56,23 @@ const publicUrl = z.string().transform((value, ctx) => {
 // A registry is a base URL: npm appends package names to it.
 const registryUrl = publicUrl.transform((value) => `${value}/`);
 
+// An HTTP header name (RFC 9110 token, letters, digits and hyphens here),
+// compared in lower case as Hono does.
+const headerName = z
+  .string()
+  .regex(/^[A-Za-z0-9-]{1,64}$/)
+  .transform((value) => value.toLowerCase());
+
+// A comma-separated list of CIDRs; a bare address is that one host.
+const cidrList = z.string().transform((value, ctx) => {
+  const cidrs = value.split(",").map((part) => parseCidr(part));
+  if (cidrs.length === 0 || cidrs.some((cidr) => cidr === null)) {
+    ctx.addIssue({ code: "custom" });
+    return z.NEVER;
+  }
+  return cidrs.map((cidr) => cidr?.text ?? "");
+});
+
 // Each variable: its schema, the message when the value is invalid, and the
 // default when it is unset or empty.
 const VARIABLES = {
@@ -69,6 +92,16 @@ const VARIABLES = {
     schema: registryUrl,
     message: "must be an http or https URL without credentials, query or fragment",
     fallback: "https://registry.npmjs.org/",
+  },
+  TANSU_TRUSTED_HEADER: {
+    schema: headerName,
+    message: "must be an HTTP header name: letters, digits and hyphens",
+    fallback: null,
+  },
+  TANSU_TRUSTED_PROXIES: {
+    schema: cidrList,
+    message: "must be a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges",
+    fallback: null,
   },
 } as const;
 
@@ -124,6 +157,12 @@ export function parseConfig(env: Environment): ConfigResult {
     if (parsed.success) values[name] = parsed.data;
     else errors.push(`${name}: ${message}`);
   }
+  const header = values.TANSU_TRUSTED_HEADER as string | null;
+  const proxies = values.TANSU_TRUSTED_PROXIES as string[] | null;
+  if (header !== null && proxies === null && !errors.some((e) => e.startsWith("TANSU_TRUSTED_PROXIES")))
+    errors.push("TANSU_TRUSTED_HEADER is set without TANSU_TRUSTED_PROXIES: set both or neither");
+  if (proxies !== null && header === null && !errors.some((e) => e.startsWith("TANSU_TRUSTED_HEADER")))
+    errors.push("TANSU_TRUSTED_PROXIES is set without TANSU_TRUSTED_HEADER: set both or neither");
   if (errors.length) return { ok: false, errors, warnings };
   return {
     ok: true,
@@ -133,6 +172,7 @@ export function parseConfig(env: Environment): ConfigResult {
       publicUrl: values.TANSU_PUBLIC_URL as string | null,
       logLevel: values.TANSU_LOG_LEVEL as LogLevel,
       npmRegistry: values.TANSU_NPM_REGISTRY as string,
+      trustedHeader: header !== null && proxies !== null ? { header, proxies } : null,
     },
     warnings,
   };

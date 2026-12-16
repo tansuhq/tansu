@@ -6,6 +6,7 @@ import { apiErrors, errorBody } from "../http-errors.ts";
 import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
 import { acceptInvite, inviteRole } from "./admin.ts";
 import { userAdminRoutes, userError } from "./admin-http.ts";
+import { type Cidr, insideAny, parseCidr } from "./cidr.ts";
 import { type PasskeyAvailability, passkeyAvailability } from "./passkeys.ts";
 import { passkeyRoutes } from "./passkeys-http.ts";
 import type { PasswordHasher } from "./password.ts";
@@ -71,6 +72,8 @@ export type AuthOptions = {
   secure: boolean;
   /** TANSU_PUBLIC_URL, the passkeys' relying party; without it passkeys are off. */
   publicUrl?: string | null | undefined;
+  /** TANSU_TRUSTED_HEADER and TANSU_TRUSTED_PROXIES; null or absent when the mode is off. */
+  trustedHeader?: { header: string; proxies: readonly string[] } | null | undefined;
   /** The client's address as the platform sees it, for the per-address login limit. */
   clientAddress: (c: Context) => string | undefined;
   /** Where a handler's unexpected error is reported, as one JSON line (see `apiErrors`). */
@@ -91,6 +94,7 @@ export function createApi({
   hasher,
   secure,
   publicUrl,
+  trustedHeader,
   clientAddress,
   onSetup,
   log,
@@ -112,7 +116,28 @@ export function createApi({
   const api = new Hono<ApiEnv>().basePath("/api");
   apiErrors(api, log);
   api.use(writeGuard());
+  const trusted = trustedHeader
+    ? {
+        header: trustedHeader.header.toLowerCase(),
+        cidrs: trustedHeader.proxies.map((text) => parseCidr(text)).filter((cidr): cidr is Cidr => cidr !== null),
+      }
+    : null;
   api.use(async (c, next) => {
+    // The trusted-header mode (ADR 0011): from a proxy inside the CIDRs the
+    // header names the user; from anywhere else it is dropped before any
+    // route, a plugin's included, can read it. The peer is the socket's
+    // address, never X-Forwarded-For.
+    const named = trusted ? c.req.raw.headers.get(trusted.header) : null;
+    if (trusted && named !== null) {
+      if (insideAny(trusted.cidrs, clientAddress(c))) {
+        const user = await findUser(db, named);
+        if (!user || user.disabled)
+          return fail(c, 401, "unknown_user", "the authenticating proxy named no enabled user");
+        c.set("user", { id: user.id, username: user.username, role: user.role });
+        return next();
+      }
+      c.req.raw.headers.delete(trusted.header);
+    }
     const token = getCookie(c, cookie);
     c.set("user", token ? ((await resolveSession(db, token, now())) ?? undefined) : undefined);
     return next();
@@ -220,6 +245,14 @@ export function createApi({
   });
 
   api.get("/_tansu/me", requireRole("viewer"), (c) => c.json({ user: c.get("user") }));
+
+  // Settings → Instance: how users can sign in, as this process runs.
+  api.get("/_tansu/instance/auth", requireRole("admin"), (c) =>
+    c.json({
+      trustedHeader: trusted ? { header: trusted.header, proxies: trusted.cidrs.map((cidr) => cidr.text) } : null,
+      passkeys: availability.enabled ? { enabled: true } : { enabled: false, reason: availability.reason },
+    }),
+  );
 
   return api;
 }
