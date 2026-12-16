@@ -1,7 +1,8 @@
 {
   "name": "Consumatore di saluti",
   "pages": {
-    "greetings": "Saluti"
+    "greetings": "Saluti",
+    "hello": "Ciao"
   },
   "kpi": {
     "served": "Saluti serviti",

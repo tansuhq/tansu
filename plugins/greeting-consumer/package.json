@@ -18,7 +18,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b tsconfig.json tsconfig.pages.json && vite build"
   },
   "dependencies": {
     "@tansuhq/contracts": "0.0.0",
@@ -38,11 +38,17 @@
     "configSchema": "config.schema.json",
     "locales": "locales",
     "ui": {
+      "sdk": "^0.0.0",
       "pages": [
         {
           "id": "greetings",
           "title": "greeting-consumer:pages.greetings",
           "spec": "ui/greetings.page.json"
+        },
+        {
+          "id": "hello",
+          "title": "greeting-consumer:pages.hello",
+          "module": "dist/pages/hello.js"
         }
       ],
       "widgets": [
@@ -61,8 +67,20 @@
           "page": "greetings",
           "icon": "users",
           "weight": 90
+        },
+        {
+          "page": "hello",
+          "icon": "globe",
+          "weight": 91
         }
       ]
     }
+  },
+  "devDependencies": {
+    "@tansuhq/ui": "0.0.0",
+    "@types/react": "19.3.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "vite": "8.4.4"
   }
 }

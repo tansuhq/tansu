@@ -26,7 +26,12 @@ const fieldOf = (path: readonly PropertyKey[]) =>
     .slice(1)
     .replace(/\.\[/g, "[");
 
-export function validatePlugin(dir: string): Problem[] {
+/**
+ * Checks the plugin package in `dir`. With `unbuilt`, a custom page's module
+ * may be missing: a build writes it, and the repository's own check runs
+ * before any build.
+ */
+export function validatePlugin(dir: string, { unbuilt = false }: { unbuilt?: boolean } = {}): Problem[] {
   let pkg: Record<string, unknown>;
   try {
     pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -76,6 +81,7 @@ export function validatePlugin(dir: string): Problem[] {
 
   for (const ref of referencedPaths(manifest)) {
     const found = kindOf(join(dir, ref.path));
+    if (unbuilt && found === null && /^ui\.pages\[\d+\]\.module$/.test(ref.field)) continue;
     if (found !== ref.type)
       problems.push({
         field: `tansu.${ref.field}`,

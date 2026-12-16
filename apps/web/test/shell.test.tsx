@@ -14,7 +14,14 @@ const catalog: Catalog = {
   pages: [
     { plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "spec", spec: page("goals:pages.goals") },
     { plugin: "budget", id: "month", title: "budget:pages.month", kind: "spec", spec: page("budget:pages.month") },
-    { plugin: "budget", id: "year", title: "budget:pages.year", kind: "module" },
+    {
+      plugin: "budget",
+      id: "year",
+      title: "budget:pages.year",
+      kind: "module",
+      url: "/plugins/budget/2.0.0/dist/year.js",
+      sdk: "^9.0.0",
+    },
   ],
   widgets: [],
   settings: [{ plugin: "goals", title: "goals:name" }],
@@ -56,7 +63,8 @@ describe("Shell", () => {
     expect(html).not.toMatch(/<a href="\/" aria-current/);
     expect(html).toContain("<details open");
     expect(html).toMatch(/<h1[^>]*>Year<\/h1>/);
-    expect(html).toContain("This page cannot be shown yet.");
+    // Built for a UI kit this shell does not run, so it is refused before any import.
+    expect(html).toContain("This page was built for Tansu UI ^9.0.0, and this server runs 0.0.0.");
     expect(await render("/")).not.toContain("<details open");
   });
 

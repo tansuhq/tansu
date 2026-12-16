@@ -28,7 +28,9 @@
     "saved": "Saved."
   },
   "page": {
-    "pending": "This page cannot be shown yet."
+    "loading": "Loading the page…",
+    "failed": "This page failed to load. Reload to try again; if it keeps failing, the plugin may need an update.",
+    "incompatible": "This page was built for Tansu UI {{range}}, and this server runs {{version}}. An administrator needs to update the plugin."
   },
   "notFound": {
     "title": "Page not found",

@@ -1,0 +1,24 @@
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// The custom pages, one ES module each, as ADR 0023 says a plugin builds
+// them: library mode, with the modules the shell shares left as bare
+// imports for its import map to resolve. Bundling React here instead would
+// give the page a second copy, and its hooks would fail.
+
+const SHARED = ["react", "react/jsx-runtime", "@tansuhq/ui", "@tansuhq/ui/spec"];
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    outDir: "dist/pages",
+    // Only dist/pages: tsc writes the plugin's own code beside it in dist/.
+    emptyOutDir: true,
+    lib: {
+      entry: { hello: fileURLToPath(new URL("src/pages/hello.tsx", import.meta.url)) },
+      formats: ["es"],
+    },
+    rolldownOptions: { external: SHARED },
+  },
+});

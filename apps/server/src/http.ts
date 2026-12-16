@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
+import type { AssetResolver } from "./plugin-assets.ts";
 
 // The HTTP surface of M1-07: health, readiness, the built shell and the
 // headers of docs/security-model.md ("The browser").
@@ -74,7 +75,13 @@ function contentSecurityPolicy(html: string): string {
 /** What serves `/api/*` once the database is open: the core's API app. */
 export type ApiHandler = { fetch: (request: Request, env?: unknown) => Response | Promise<Response> };
 
-export type Server = { app: Hono; markReady: () => void; mountApi: (api: ApiHandler) => void };
+export type Server = {
+  app: Hono;
+  markReady: () => void;
+  mountApi: (api: ApiHandler) => void;
+  /** Hands /plugins/<id>/<version>/… to the plugins' assets once boot knows where they are. */
+  mountPluginAssets: (assets: AssetResolver) => void;
+};
 
 /** Builds the app over a built shell in `webRoot` (the `apps/web` build). */
 export function createServer({ webRoot }: { webRoot: string }): Server {
@@ -85,6 +92,7 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
   const csp = contentSecurityPolicy(index);
   let ready = false;
   let api: ApiHandler | null = null;
+  let assets: AssetResolver | null = null;
 
   const app = new Hono();
 
@@ -102,19 +110,29 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
   app.get("/health", (c) => c.json({ status: "ok" }));
   app.get("/ready", (c) => (ready ? c.json({ status: "ready" }) : c.json({ status: "starting" }, 503)));
 
+  const sendFile = async (c: Context, file: string, cacheControl: string) => {
+    c.header("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+    c.header("Cache-Control", cacheControl);
+    if (c.req.method === "HEAD") return c.body(null);
+    return c.body(new Uint8Array(await readFile(file)));
+  };
+
+  // Custom pages' bundles (ADR 0023). A plugin's files can change without its
+  // version changing while it is developed, so the browser revalidates.
+  app.on(["GET", "HEAD"], "/plugins/*", async (c, next) => {
+    const file = assets ? await assets(c.req.path) : null;
+    return file ? sendFile(c, file, "no-cache") : next();
+  });
+
   // Static files from the build, then the shell for client-side routes.
   app.on(["GET", "HEAD"], "*", async (c, next) => {
     const path = c.req.path;
-    if (isServerPath(path)) return next();
+    if (isServerPath(path) || path.startsWith("/plugins/")) return next();
     const file = resolve(root, `.${path}`);
     if (file !== root && !file.startsWith(`${root}${sep}`)) return next();
     const info = await stat(file).catch(() => null);
-    if (info?.isFile()) {
-      c.header("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
-      c.header("Cache-Control", path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
-      if (c.req.method === "HEAD") return c.body(null);
-      return c.body(new Uint8Array(await readFile(file)));
-    }
+    if (info?.isFile())
+      return sendFile(c, file, path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
     // A path that names a file (it has an extension) and was not found is a
     // 404, not the shell: a missing script must not come back as HTML.
     if (extname(path)) return next();
@@ -137,6 +155,9 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
     },
     mountApi: (handler) => {
       api = handler;
+    },
+    mountPluginAssets: (resolver) => {
+      assets = resolver;
     },
   };
 }

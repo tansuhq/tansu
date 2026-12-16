@@ -95,6 +95,45 @@ describe("validatePlugin", () => {
     ]);
   });
 
+  it("lets a custom page's module be missing before the build, with --unbuilt, and nothing else", () => {
+    const dir = copy("savings-goals", (d) => {
+      rmSync(join(d, "ui/progress.widget.json"));
+      rmSync(join(d, "pages"), { recursive: true });
+    });
+    expect(validatePlugin(dir, { unbuilt: true }).map((p) => `${p.field}: ${p.message}`)).toEqual([
+      "tansu.ui.widgets[0].spec: ui/progress.widget.json: not found",
+      "tansu.ui.pages[0].spec: ui/progress.widget.json: not found",
+    ]);
+    const lines: string[] = [];
+    expect(
+      main(
+        ["plugin", "validate", "--unbuilt", dir],
+        () => {},
+        (line) => lines.push(line),
+      ),
+    ).toBe(1);
+    expect(lines.some((line) => line.includes("pages/planner.js"))).toBe(false);
+  });
+
+  it("refuses a flag the command does not take", () => {
+    const errors: string[] = [];
+    expect(
+      main(
+        ["plugin", "validate", "--fast", "x"],
+        () => {},
+        (line) => errors.push(line),
+      ),
+    ).toBe(2);
+    expect(
+      main(
+        ["theme", "check", "--unbuilt", "x"],
+        () => {},
+        (line) => errors.push(line),
+      ),
+    ).toBe(2);
+    expect(errors[0]).toContain("[--unbuilt]");
+  });
+
   it("reports a file where a directory belongs, and the reverse", () => {
     const dir = copy("savings-goals", (_, pkg) => {
       pkg.tansu.migrations = "config.schema.json";
@@ -175,7 +214,7 @@ describe("tansu plugin validate", () => {
     expect(run().code).toBe(2);
     expect(run("plugin", "validate")).toMatchObject({
       code: 2,
-      err: ["usage: tansu plugin validate <dir> [<dir>…]\n       tansu theme check <dir> [<dir>…]"],
+      err: ["usage: tansu plugin validate [--unbuilt] <dir> [<dir>…]\n       tansu theme check <dir> [<dir>…]"],
     });
     expect(run("plugin", "publish", "x").code).toBe(2);
   });
