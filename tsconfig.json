@@ -13,7 +13,6 @@
     { "path": "plugins/greeting-provider" },
     { "path": "plugins/greeting-provider/tsconfig.test.json" },
     { "path": "plugins/greeting-consumer" },
-    { "path": "plugins/greeting-consumer/tsconfig.test.json" },
-    { "path": "themes/default" }
+    { "path": "plugins/greeting-consumer/tsconfig.test.json" }
   ]
 }

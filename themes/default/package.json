@@ -3,7 +3,28 @@
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
-  "scripts": {
-    "build": "tsc -b"
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    "./theme.css": "./theme.css",
+    "./palette.json": "./palette.json"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "default",
+    "kind": "theme",
+    "locales": "locales",
+    "theme": {
+      "css": "theme.css",
+      "palette": "palette.json",
+      "modes": [
+        "light",
+        "dark"
+      ]
+    }
   }
 }
