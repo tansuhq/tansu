@@ -110,11 +110,13 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 | `secret scan` (gitleaks, on PRs, `main` and weekly) | [`secret-scan.yml`](../.github/workflows/secret-scan.yml) | Phase 0 |
 | `actionlint` (when workflows change) | [`actionlint.yml`](../.github/workflows/actionlint.yml) | Phase 0 |
 | `build` (`npm run build` in every workspace) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
-| Docker build (multi-arch on `main`); e2e smoke; dependency audit (audit-ci, allowlist cross-referenced in accepted-risks.md, weekly on `main`); CodeQL code scanning | | Phase 1 |
+| `image` (Docker build and smoke test, multi-arch on `main`) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
+| `dependency audit` (audit-ci at moderate and above, on PRs, `main` and weekly; the allowlist in `audit-ci.json` is cross-checked with accepted-risks.md by `npm run check:audit`) | [`audit.yml`](../.github/workflows/audit.yml) | M1 |
+| e2e smoke; CodeQL code scanning | | Phase 1 |
 
 Workflow rules, checked by [`scripts/check-workflows.mjs`](../scripts/check-workflows.mjs) inside `verify`: every workflow declares top-level `permissions`; every action is pinned to a full commit SHA with its version in a comment; local actions and digest-pinned Docker images are allowed. Workflows also cancel superseded runs.
 
-The required checks on `main` are `verify`, `PR title`, `DCO` and `secret scan`, joined in Phase 1 by `build`, `image (amd64)` and e2e. They run on every PR without path filters: GitHub counts a required check that a path filter skipped as passed, so a filter on a required check is a hole ([accepted risks](architecture/accepted-risks.md#ar-6-required-checks-run-on-every-pr)). Only `actionlint`, which is not required, is path-filtered.
+The required checks on `main` are `verify`, `PR title`, `DCO`, `secret scan`, `build` and `image (amd64)`, joined by `dependency audit` and e2e. They run on every PR without path filters: GitHub counts a required check that a path filter skipped as passed, so a filter on a required check is a hole ([accepted risks](architecture/accepted-risks.md#ar-6-required-checks-run-on-every-pr)). Only `actionlint`, which is not required, is path-filtered.
 
 ### Dependabot
 
