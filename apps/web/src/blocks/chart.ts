@@ -1,17 +1,30 @@
 import { type ChartColours, chartColours } from "@tansuhq/ui";
-import { type ChartData, type ChartSpec, ROLES } from "@tansuhq/ui/spec";
+import type { CartesianData, ChartData, ChartSpec, PieData, SankeyData, TreemapData } from "@tansuhq/ui/spec";
+import { ROLES } from "@tansuhq/ui/spec";
 
 // The `chart` block's glue between the page and @tansuhq/ui's option
 // builders: what counts as empty, and the active theme's colours, read
 // again whenever the root's `data-mode` changes.
 
-/** No x values, or every value of every series missing. */
-export const chartEmpty = (data: ChartData) =>
-  data.x.length === 0 || data.series.every((series) => series.values.every((value) => value === null));
+/** Nothing to draw: no x values or every value missing; no items, or no links. */
+export function chartEmpty(kind: ChartSpec["chart"]["kind"], data: ChartData): boolean {
+  switch (kind) {
+    case "pie":
+    case "treemap":
+      return (data as PieData | TreemapData).items.length === 0;
+    case "sankey":
+      return (data as SankeyData).links.length === 0;
+    default: {
+      const { x, series } = data as CartesianData;
+      return x.length === 0 || series.every((item) => item.values.every((value) => value === null));
+    }
+  }
+}
 
-/** The series keys a chart's data lacks: it still draws, with those series empty, and the author is told. */
+/** The series keys a cartesian chart's data lacks: it still draws, with those series empty, and the author is told. */
 export function missingSeries(spec: Pick<ChartSpec, "chart">, data: ChartData): string[] {
-  const keys = new Set(data.series.map((series) => series.key));
+  if (!("series" in spec.chart)) return [];
+  const keys = new Set((data as CartesianData).series.map((series) => series.key));
   return spec.chart.series.filter((series) => !keys.has(series.key)).map((series) => series.key);
 }
 

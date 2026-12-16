@@ -3,10 +3,25 @@ import { chartEmpty, missingSeries, modeOf, themeColours, watchMode } from "../s
 
 describe("chartEmpty", () => {
   it("is empty with no x, or with every value missing", () => {
-    expect(chartEmpty({ x: [], series: [] })).toBe(true);
-    expect(chartEmpty({ x: ["a"], series: [{ key: "s", values: [null] }] })).toBe(true);
-    expect(chartEmpty({ x: ["a"], series: [] })).toBe(true);
-    expect(chartEmpty({ x: ["a"], series: [{ key: "s", values: [0] }] })).toBe(false);
+    expect(chartEmpty("line", { x: [], series: [] })).toBe(true);
+    expect(chartEmpty("bar", { x: ["a"], series: [{ key: "s", values: [null] }] })).toBe(true);
+    expect(chartEmpty("area", { x: ["a"], series: [] })).toBe(true);
+    expect(chartEmpty("line", { x: ["a"], series: [{ key: "s", values: [0] }] })).toBe(false);
+  });
+
+  it("is empty with no items, or a sankey with no links", () => {
+    expect(chartEmpty("pie", { items: [] })).toBe(true);
+    expect(chartEmpty("treemap", { items: [{ key: "a", label: "A", value: 1 }] })).toBe(false);
+    expect(chartEmpty("sankey", { nodes: [{ key: "a", label: "A" }], links: [] })).toBe(true);
+    expect(
+      chartEmpty("sankey", {
+        nodes: [
+          { key: "a", label: "A" },
+          { key: "b", label: "B" },
+        ],
+        links: [{ source: "a", target: "b", value: 1 }],
+      }),
+    ).toBe(false);
   });
 });
 

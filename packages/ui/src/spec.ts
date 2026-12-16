@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FORMATS } from "./format.ts";
 
 // The declarative UI spec, version 1 (docs/ui/declarative-spec.md, ADR 0024):
-// `kpi`, `chart` (line, bar and area so far), `table`, `form` and `page`. The
+// `kpi`, `chart`, `table`, `form` and `page`. The
 // server validates every spec file at boot, the CLI before publishing, and
 // the shell trusts what the server sends. Exported from `@tansuhq/ui/spec`
 // without React, so the server and the CLI can load it.
@@ -234,12 +234,42 @@ export const CartesianChartSchema = z
   });
 export type CartesianChart = z.infer<typeof CartesianChartSchema>;
 
+/** One colour role for every item, or `identity`: `id-1`… by each item's `order`, `neutral` past nine. */
+const ItemRoleSchema = z.enum([...ROLES, "identity"]);
+export type ItemRole = z.infer<typeof ItemRoleSchema>;
+
+export const PieChartSchema = z.strictObject({
+  kind: z.literal("pie"),
+  role: ItemRoleSchema,
+  format: z.enum(FORMATS),
+  decimals: z.int().min(0).max(6).optional(),
+  donut: z.boolean().optional(),
+});
+export const TreemapChartSchema = z.strictObject({
+  kind: z.literal("treemap"),
+  role: ItemRoleSchema,
+  format: z.enum(FORMATS),
+  decimals: z.int().min(0).max(6).optional(),
+});
+export const SankeyChartSchema = z.strictObject({
+  kind: z.literal("sankey"),
+  role: ItemRoleSchema,
+  format: z.enum(FORMATS),
+  decimals: z.int().min(0).max(6).optional(),
+});
+export type PieChart = z.infer<typeof PieChartSchema>;
+export type TreemapChart = z.infer<typeof TreemapChartSchema>;
+export type SankeyChart = z.infer<typeof SankeyChartSchema>;
+
+export const ChartSchema = z.union([CartesianChartSchema, PieChartSchema, TreemapChartSchema, SankeyChartSchema]);
+export type Chart = z.infer<typeof ChartSchema>;
+
 export const ChartSpecSchema = z.strictObject({
   spec: z.literal(1),
   type: z.literal("chart"),
   title: SpecKeySchema,
   data: DataBindingSchema,
-  chart: CartesianChartSchema,
+  chart: ChartSchema,
   empty: SpecKeySchema.optional(),
 });
 export type ChartSpec = z.infer<typeof ChartSpecSchema>;
@@ -346,7 +376,7 @@ export type KpiData = z.infer<typeof KpiDataSchema>;
 export const MAX_CHART_POINTS = 1000;
 
 /** The response a cartesian `chart` expects: the x values, and each series' values in the same order. */
-export const ChartDataSchema = z
+export const CartesianDataSchema = z
   .object({
     x: z.array(z.union([z.string().max(64), z.number()])).max(MAX_CHART_POINTS),
     series: z.array(z.object({ key: z.string(), values: z.array(z.number().nullable()) })).max(MAX_CHART_SERIES * 2),
@@ -362,7 +392,103 @@ export const ChartDataSchema = z
         });
     });
   });
-export type ChartData = z.infer<typeof ChartDataSchema>;
+export type CartesianData = z.infer<typeof CartesianDataSchema>;
+
+export const MAX_CHART_ITEMS = 200;
+
+/** Creation order, from 1: it picks an item's identity hue, so new items never move old colours. */
+const OrderSchema = z.int().min(1).optional();
+const ItemSchema = z.object({
+  key: z.string().max(64),
+  label: z.string().max(200),
+  value: z.number(),
+  order: OrderSchema,
+});
+
+const uniqueKeys = (keys: readonly string[], path: string, ctx: { issues: unknown[] }) => {
+  keys.forEach((key, index) => {
+    if (keys.indexOf(key) !== index)
+      (ctx.issues as object[]).push({
+        code: "custom",
+        input: key,
+        path: [path, index, "key"],
+        message: "a repeated key",
+      });
+  });
+};
+
+/** The response a `pie` expects. */
+export const PieDataSchema = z.object({ items: z.array(ItemSchema).max(MAX_CHART_ITEMS) }).check((ctx) =>
+  uniqueKeys(
+    ctx.value.items.map((item) => item.key),
+    "items",
+    ctx,
+  ),
+);
+export type PieData = z.infer<typeof PieDataSchema>;
+
+/** The response a `treemap` expects: items with their children, one level deep. */
+export const TreemapDataSchema = z
+  .object({
+    items: z
+      .array(
+        ItemSchema.extend({
+          children: z
+            .array(ItemSchema.omit({ order: true }))
+            .max(MAX_CHART_ITEMS)
+            .optional(),
+        }),
+      )
+      .max(MAX_CHART_ITEMS),
+  })
+  .check((ctx) =>
+    uniqueKeys(
+      ctx.value.items.map((item) => item.key),
+      "items",
+      ctx,
+    ),
+  );
+export type TreemapData = z.infer<typeof TreemapDataSchema>;
+
+/** The response a `sankey` expects: nodes, and links between two different nodes. */
+export const SankeyDataSchema = z
+  .object({
+    nodes: z.array(ItemSchema.omit({ value: true })).max(MAX_CHART_ITEMS),
+    links: z
+      .array(z.object({ source: z.string(), target: z.string(), value: z.number().nonnegative() }))
+      .max(MAX_CHART_ITEMS * 4),
+  })
+  .check((ctx) => {
+    const keys = ctx.value.nodes.map((node) => node.key);
+    uniqueKeys(keys, "nodes", ctx);
+    const known = new Set(keys);
+    ctx.value.links.forEach((link, index) => {
+      if (!known.has(link.source) || !known.has(link.target) || link.source === link.target)
+        ctx.issues.push({
+          code: "custom",
+          input: link,
+          path: ["links", index],
+          message: "a link joins two different nodes",
+        });
+    });
+  });
+export type SankeyData = z.infer<typeof SankeyDataSchema>;
+
+export type ChartData = CartesianData | PieData | TreemapData | SankeyData;
+
+/** The response shape for a chart kind. */
+export function chartDataSchema(kind: Chart["kind"]): z.ZodType<ChartData> {
+  switch (kind) {
+    case "pie":
+      return PieDataSchema;
+    case "treemap":
+      return TreemapDataSchema;
+    case "sankey":
+      return SankeyDataSchema;
+    default:
+      return CartesianDataSchema;
+  }
+}
 
 export const MAX_TABLE_ROWS = 500;
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHarness } from "@tansuhq/sdk/testing";
-import { resolveSpec } from "@tansuhq/ui/spec";
+import { chartDataSchema, resolveSpec } from "@tansuhq/ui/spec";
 import { describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
 
@@ -129,6 +129,30 @@ describe("greeting-consumer's ui data", () => {
       { key: "name", values: expect.arrayContaining([3, 5]) },
     ]);
     expect(body.series[0].values).toHaveLength(body.x.length);
+    harness.close();
+  });
+
+  it("groups names by first letter for its pie, treemap and sankey, keeping each letter's order", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const get = async (path: string) => (await harness.request(path)).json();
+    const pie = await get("/chart/letters");
+    expect(pie.items.slice(0, 3)).toEqual([
+      { key: "A", label: "A", value: 2, order: 1 },
+      { key: "G", label: "G", value: 1, order: 2 },
+      { key: "E", label: "E", value: 1, order: 3 },
+    ]);
+    const tree = await get("/chart/letter-tree");
+    expect(tree.items[0].children).toEqual([
+      { key: "Ada", label: "Ada", value: 1 },
+      { key: "Alan", label: "Alan", value: 1 },
+    ]);
+    const flow = await get("/chart/name-flow");
+    expect(flow.nodes).toContainEqual({ key: "short", label: "1-4" });
+    expect(flow.links).toContainEqual({ source: "letter-A", target: "short", value: 2 });
+    expect(flow.links).toContainEqual({ source: "letter-G", target: "long", value: 1 });
+    expect(chartDataSchema("pie").safeParse(pie).success).toBe(true);
+    expect(chartDataSchema("treemap").safeParse(tree).success).toBe(true);
+    expect(chartDataSchema("sankey").safeParse(flow).success).toBe(true);
     harness.close();
   });
 

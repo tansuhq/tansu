@@ -81,6 +81,64 @@
     {
       "block": {
         "spec": 1,
+        "type": "chart",
+        "title": "greeting-consumer:chart.letters",
+        "data": {
+          "path": "chart/letters"
+        },
+        "chart": {
+          "kind": "pie",
+          "role": "identity",
+          "format": "number",
+          "donut": true
+        }
+      },
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "chart",
+        "title": "greeting-consumer:chart.tree",
+        "data": {
+          "path": "chart/letter-tree"
+        },
+        "chart": {
+          "kind": "treemap",
+          "role": "identity",
+          "format": "number"
+        }
+      },
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "chart",
+        "title": "greeting-consumer:chart.flow",
+        "data": {
+          "path": "chart/name-flow"
+        },
+        "chart": {
+          "kind": "sankey",
+          "role": "identity",
+          "format": "number"
+        }
+      },
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
         "type": "table",
         "title": "greeting-consumer:table.title",
         "data": {

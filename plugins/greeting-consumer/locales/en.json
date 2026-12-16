@@ -20,7 +20,10 @@
   "chart": {
     "title": "Length by name",
     "name": "Name",
-    "greeting": "Greeting"
+    "greeting": "Greeting",
+    "letters": "Names by first letter",
+    "tree": "Names under their letter",
+    "flow": "From letter to name length"
   },
   "form": {
     "title": "Add a name",
