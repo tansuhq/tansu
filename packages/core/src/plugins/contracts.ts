@@ -1,24 +1,13 @@
-import type { ContractDefinition } from "@tansuhq/contracts";
-import { MonthSchema } from "@tansuhq/contracts";
+import { type ContractDefinition, ContractError, issuePaths, MonthSchema } from "@tansuhq/contracts";
 import type { ContractChanged, PluginManifest } from "@tansuhq/sdk";
+
+// One class for every contract failure, shared with the SDK's harness (M2-28).
+export { ContractError };
 
 // Contract resolution and the contract.changed event (ADR 0005,
 // docs/contracts/v1.md, Conventions). Providers register during setup; the
 // loader resolves once every plugin has set up; consumers call through
 // clients that validate every input and output at the boundary.
-
-export class ContractError extends Error {
-  constructor(
-    readonly code: "invalid_input" | "invalid_output" | "provider_failed",
-    readonly contractId: string,
-    readonly method: string,
-    message: string,
-    options?: { cause?: unknown },
-  ) {
-    super(`${contractId}.${method}: ${message}`, options);
-    this.name = "ContractError";
-  }
-}
 
 type Implementation = Record<string, (input: unknown) => unknown>;
 export type Provider = { pluginId: string; source: "standard" | "installed"; implementation: Implementation };
@@ -27,9 +16,6 @@ export type Provider = { pluginId: string; source: "standard" | "installed"; imp
 export type ContractChoices = { single?: Record<string, string>; order?: Record<string, string[]> };
 
 type Listener = { pluginId: string; listener: (payload: ContractChanged) => unknown };
-
-const issuePaths = (error: { issues: { path: PropertyKey[] }[] }) =>
-  [...new Set(error.issues.map((issue) => issue.path.map(String).join(".") || "(root)"))].slice(0, 10);
 
 export class ContractBroker {
   readonly #contracts: ReadonlyMap<string, ContractDefinition>;

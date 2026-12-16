@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTRACTS, ContractCallError, greeting, validatingClient } from "../src/index.ts";
+import { CONTRACTS, ContractError, greeting, validatingClient } from "../src/index.ts";
 
 describe("greeting@1", () => {
   it("is in the registry: a single query contract with hello", () => {
@@ -39,8 +39,22 @@ describe("validatingClient", () => {
     await expect(counting.hello({ name: "" })).rejects.toMatchObject({ code: "invalid_input" });
     expect(calls).toBe(0);
     const error = await counting.hello({ name: "Ada" }).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(ContractCallError);
-    expect(error).toMatchObject({ code: "invalid_output", message: "greeting@1.hello: invalid output" });
+    expect(error).toBeInstanceOf(ContractError);
+    expect(error).toMatchObject({
+      code: "invalid_output",
+      message: "greeting@1.hello: the provider fixture returned invalid output",
+    });
+    await expect(counting.hello({ name: "" })).rejects.toThrow("greeting@1.hello: invalid input at name");
+  });
+
+  it("wraps a provider that throws, keeping the cause", async () => {
+    const cause = new Error("down");
+    const error = await client(() => {
+      throw cause;
+    })
+      .hello({ name: "Ada" })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ name: "ContractError", code: "provider_failed", cause });
   });
 
   it("answers a multi contract with one result tagged with the provider", async () => {

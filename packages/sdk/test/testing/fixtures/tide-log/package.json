@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "tansu": ">=0.0.0"
+  },
   "tansu": {
     "manifest": 1,
     "id": "tide-log",
@@ -21,6 +24,7 @@
       "node",
       "workerd"
     ],
-    "migrations": "migrations"
+    "migrations": "migrations",
+    "configSchema": "config.schema.json"
   }
 }

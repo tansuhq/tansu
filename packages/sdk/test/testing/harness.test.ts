@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineContract } from "@tansuhq/contracts";
 import { describe, expect, it } from "vitest";
@@ -228,6 +230,57 @@ describe("createHarness", () => {
       ["admin", 200, 204],
     ]);
     harness.close();
+  });
+});
+
+describe("createHarness and settings", () => {
+  it("refuses settings the server would refuse, at creation and on config.changed", async () => {
+    await expect(
+      createHarness({ dir, plugin: tideLog, contracts, providers: tides, config: { harbour: "", depth: 3 } }),
+    ).rejects.toThrow(
+      "harness: tide-log settings are not valid: harbour (validation.tooShort), depth (validation.unknown)",
+    );
+    const harness = await createHarness({
+      dir,
+      plugin: tideLog,
+      contracts,
+      providers: tides,
+      config: { harbour: "Eastport" },
+    });
+    expect(harness.api.config).toEqual({ harbour: "Eastport" });
+    await expect(harness.dispatch("config.changed", { config: { harbour: 4 } as never })).rejects.toThrow(
+      "harbour (validation.type)",
+    );
+    expect(harness.api.config).toEqual({ harbour: "Eastport" });
+    harness.close();
+  });
+
+  it("refuses settings for a plugin without a schema, and a schema outside the dialect", async () => {
+    const root = mkdtempSync(join(tmpdir(), "tansu-harness-"));
+    const write = (name: string, tansu: Record<string, unknown>, files: Record<string, string> = {}) => {
+      const at = join(root, name);
+      mkdirSync(at);
+      const manifest = { manifest: 1, id: name, kind: "domain", runtimes: ["node"], ...tansu };
+      writeFileSync(join(at, "package.json"), JSON.stringify({ engines: { tansu: ">=0.0.0" }, tansu: manifest }));
+      for (const [file, text] of Object.entries(files)) writeFileSync(join(at, file), text);
+      return at;
+    };
+    const plain = definePlugin({ setup() {} });
+    const bare = write("bare", {});
+    await expect(createHarness({ dir: bare, plugin: plain, config: { a: 1 } })).rejects.toThrow(
+      "harness: bare has settings but declares no configSchema",
+    );
+    (await createHarness({ dir: bare, plugin: plain, config: {} })).close();
+    const odd = write("odd", { configSchema: "c.json" }, { "c.json": JSON.stringify({ type: "string" }) });
+    await expect(createHarness({ dir: odd, plugin: plain })).rejects.toThrow(/harness: c\.json: /);
+  });
+
+  it("refuses a package without engines.tansu, as the loader does", async () => {
+    const root = mkdtempSync(join(tmpdir(), "tansu-harness-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ tansu: { manifest: 1, id: "loose", kind: "domain" } }));
+    await expect(createHarness({ dir: root, plugin: definePlugin({ setup() {} }) })).rejects.toThrow(
+      "harness: engines.tansu is missing or not a semver range",
+    );
   });
 });
 

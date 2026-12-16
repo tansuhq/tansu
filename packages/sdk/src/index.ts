@@ -9,6 +9,7 @@ export {
   STRING_FORMATS,
   visibleConfigSchema,
 } from "./config-schema.ts";
+export { type FieldErrors, validateConfig } from "./config-values.ts";
 export {
   type Cadence,
   type Clock,
