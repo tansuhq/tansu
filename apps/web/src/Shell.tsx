@@ -2,8 +2,9 @@ import { useTranslation } from "react-i18next";
 import type { SessionUser } from "./auth/client.ts";
 import { FormatContext } from "./blocks/context.ts";
 import type { Catalog } from "./catalog.ts";
+import { HomePage } from "./home/HomePage.tsx";
 import { buildNav } from "./nav.ts";
-import { HomePage, NotFoundPage, PluginPage } from "./pages/index.tsx";
+import { NotFoundPage, PluginPage } from "./pages/index.tsx";
 import { parseRoute } from "./routes.ts";
 import { Sidebar } from "./Sidebar.tsx";
 import { PluginSettingsPage, SettingsPage } from "./settings/SettingsPages.tsx";
@@ -57,7 +58,7 @@ export function Shell({
           {user && signOut ? <Account user={user} signOut={signOut} /> : null}
         </aside>
         <main className="min-w-0 flex-1 p-card">
-          {route.name === "home" ? <HomePage widgets={catalog.widgets} /> : null}
+          {route.name === "home" ? <HomePage catalog={catalog} /> : null}
           {route.name === "settings" || route.name === "settings-section" ? (
             <SettingsPage
               {...(route.name === "settings-section" ? { section: route.section } : {})}

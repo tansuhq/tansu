@@ -17,7 +17,33 @@
   },
   "home": {
     "title": "Home",
-    "empty": "Ancora nessun widget."
+    "empty": "Ancora nessun widget.",
+    "emptyArranging": "La Home è vuota: aggiungi un widget.",
+    "arrange": "Disponi",
+    "help": "Usa i pulsanti o metti a fuoco un widget: le frecce lo spostano, Maiusc+frecce lo ridimensionano, Canc lo rimuove. Puoi anche trascinare i widget.",
+    "add": "Aggiungi un widget",
+    "choose": "Scegli…",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "reset": "Torna al predefinito",
+    "failed": "Salvataggio non riuscito: {{message}}",
+    "missing": "{{widget}} non è più disponibile.",
+    "remove": "Togli dalla Home",
+    "item": "{{widget}}, {{position}} di {{count}}, {{w}} colonne per {{h}} righe",
+    "size": "{{w}} colonne × {{h}} righe",
+    "earlier": "Sposta {{widget}} prima",
+    "later": "Sposta {{widget}} dopo",
+    "narrower": "Restringi {{widget}}",
+    "wider": "Allarga {{widget}}",
+    "shorter": "Abbassa {{widget}}",
+    "taller": "Alza {{widget}}",
+    "removeNamed": "Rimuovi {{widget}}",
+    "said": {
+      "added": "{{widget}} aggiunto in fondo.",
+      "moved": "{{widget}} spostato in posizione {{position}} di {{count}}.",
+      "resized": "{{widget}} ora è {{w}} colonne per {{h}} righe.",
+      "removed": "{{widget}} rimosso."
+    }
   },
   "settings": {
     "title": "Impostazioni",

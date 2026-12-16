@@ -11,30 +11,6 @@ import { followLink } from "../routes.ts";
 // each owns a data scope that its blocks load through, deduplicated, and
 // that leaving the page aborts.
 
-/** Home: every widget, in the catalog's order, each at its default width (arranging comes in M2-17). */
-export function HomePage({ widgets }: { widgets: readonly CatalogWidget[] }) {
-  const { t } = useTranslation();
-  const scope = usePageScope();
-  return (
-    <section className="flex flex-col gap-grid">
-      <h1 className="font-display text-2xl">{t("home.title")}</h1>
-      {widgets.length === 0 ? (
-        <p className="text-text-muted">{t("home.empty")}</p>
-      ) : (
-        <ScopeContext value={scope}>
-          <div className={GRID}>
-            {widgets.map((widget) => (
-              <div key={`${widget.plugin}/${widget.id}`} className={spanClass({ md: widget.size.w })}>
-                <Block plugin={widget.plugin} spec={widget.spec} />
-              </div>
-            ))}
-          </div>
-        </ScopeContext>
-      )}
-    </section>
-  );
-}
-
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (
