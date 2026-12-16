@@ -35,7 +35,8 @@
       "users": "Users",
       "plugins": "Plugins",
       "appearance": "Appearance",
-      "backups": "Backups"
+      "backups": "Backups",
+      "account": "Account"
     },
     "instance": {
       "currency": "Base currency",
@@ -66,6 +67,40 @@
         "last_admin": "The instance needs at least one enabled admin.",
         "no_such_user": "That user no longer exists.",
         "forbidden": "Only an admin can manage users.",
+        "offline": "The server cannot be reached. Try again."
+      }
+    },
+    "account": {
+      "signedInAs": "Signed in as {{name}}."
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "intro": "A passkey signs you in with your device's screen lock or a security key, without a password.",
+      "none": "No passkeys yet.",
+      "name": "Name of the new passkey",
+      "namePlaceholder": "Laptop",
+      "nameOf": "Name of passkey {{name}}",
+      "add": "Add a passkey",
+      "adding": "Waiting for the device…",
+      "rename": "Rename",
+      "remove": "Remove",
+      "added": "Added {{date}}",
+      "used": "last used {{date}}",
+      "off": {
+        "no_public_url": "Passkeys are off: the administrator has not set TANSU_PUBLIC_URL.",
+        "insecure_origin": "Passkeys are off: TANSU_PUBLIC_URL must be an https address with a domain name, or http://localhost.",
+        "unsupported_browser": "This browser does not support passkeys.",
+        "offline": "The server cannot be reached. Try again."
+      },
+      "errors": {
+        "cancelled": "The passkey was not created: the request was cancelled or timed out.",
+        "failed": "The device could not create a passkey.",
+        "invalid_name": "Give the passkey a name, up to 64 characters.",
+        "invalid_passkey": "The passkey could not be verified. Try again.",
+        "passkey_exists": "This passkey is already registered.",
+        "too_many_passkeys": "An account keeps at most 20 passkeys. Remove one first.",
+        "no_such_passkey": "This passkey no longer exists.",
+        "too_many_challenges": "Too many passkey requests at once. Try again in a few minutes.",
         "offline": "The server cannot be reached. Try again."
       }
     }
@@ -140,6 +175,20 @@
       "invalid_request": "Enter a username and a password.",
       "offline": "The server cannot be reached. Try again.",
       "account_disabled": "An admin has disabled this account."
+    },
+    "passkey": {
+      "or": "or",
+      "signIn": "Sign in with a passkey",
+      "signingIn": "Waiting for the passkey…",
+      "errors": {
+        "cancelled": "Passkey sign-in was cancelled or timed out.",
+        "failed": "The device could not sign in with a passkey.",
+        "invalid_credentials": "This passkey cannot sign in here.",
+        "too_many_attempts": "Too many failed attempts. Wait a few minutes, then try again.",
+        "account_disabled": "An admin has disabled this account.",
+        "too_many_challenges": "Too many passkey requests at once. Try again in a few minutes.",
+        "offline": "The server cannot be reached. Try again."
+      }
     }
   },
   "invite": {

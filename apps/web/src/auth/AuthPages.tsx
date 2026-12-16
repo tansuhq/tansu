@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, type ReactNode, useReducer } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   amountSample,
@@ -14,6 +14,8 @@ import {
   submitLogin,
   submitSetup,
 } from "./client.ts";
+import { type PasskeyLogin, passkeyLoginClick, startPasskeyLogin, type WebAuthn } from "./passkeys.ts";
+import { browserWebAuthn } from "./webauthn.ts";
 
 // The two pages a visitor without a session sees: first-boot setup, while
 // no admin exists, and login. Text inputs are 16px so iOS does not zoom.
@@ -24,6 +26,8 @@ const browserFetch: Fetch = (url, init) => globalThis.fetch(url, init);
 const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
 const BUTTON =
   "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
+const SECONDARY =
+  "h-control border-hairline bg-surface px-4 text-text pressable hover:bg-surface-sunken active:opacity-80 disabled:opacity-50";
 
 function Field({
   name,
@@ -169,10 +173,16 @@ export function SetupView({ state, onChange, onSubmit }: View<SetupForm>) {
 
 export type LoginForm = { username: string; password: string };
 
-/** Login, as data in and events out. */
-export function LoginView({ state, onChange, onSubmit }: View<LoginForm>) {
+/** Login, as data in and events out; `passkey` adds the passkey button when passkeys are on. */
+export function LoginView({
+  state,
+  onChange,
+  onSubmit,
+  passkey,
+}: View<LoginForm> & { passkey?: { state: PasskeyLogin; onClick: () => void } }) {
   const { t } = useTranslation();
   const { values, busy, code } = state;
+  const key = passkey?.state.phase === "ready" ? passkey.state : null;
   return (
     <Card title={t("login.title")}>
       <form onSubmit={onSubmit} className="flex flex-col gap-grid">
@@ -209,6 +219,19 @@ export function LoginView({ state, onChange, onSubmit }: View<LoginForm>) {
           {t(busy ? "login.signingIn" : "login.signIn")}
         </button>
       </form>
+      {key && passkey ? (
+        <div className="flex flex-col gap-grid">
+          <p className="text-center text-sm text-text-muted">{t("login.passkey.or")}</p>
+          <button type="button" disabled={key.busy || busy} onClick={passkey.onClick} className={SECONDARY}>
+            {t(key.busy ? "login.passkey.signingIn" : "login.passkey.signIn")}
+          </button>
+          {key.code ? (
+            <p role="alert" className="text-sm text-bad">
+              {t(`login.passkey.errors.${key.code}`, { defaultValue: t("auth.failed") })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -284,16 +307,21 @@ export function SetupPage({
 export function LoginPage({
   signedIn,
   fetch = browserFetch,
+  webauthn = browserWebAuthn,
 }: {
   signedIn: (user: SessionUser) => void;
   fetch?: Fetch;
+  webauthn?: WebAuthn;
 }) {
   const view = useForm<LoginForm>(
     { username: "", password: "" },
     (values) => submitLogin(fetch, values.username, values.password),
     signedIn,
   );
-  return <LoginView {...view} />;
+  const [key, setKey] = useState<PasskeyLogin>({ phase: "hidden" });
+  useEffect(() => startPasskeyLogin(fetch, webauthn, setKey), [fetch, webauthn]);
+  const onClick = () => passkeyLoginClick(key, setKey, fetch, webauthn, signedIn);
+  return <LoginView {...view} passkey={{ state: key, onClick }} />;
 }
 
 export function InvitePage({

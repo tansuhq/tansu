@@ -105,13 +105,16 @@ const sectionLinks = (html: string) =>
   [...html.matchAll(/<a [^>]*href="(\/settings\/[a-z]+)"/g)].map((match) => match[1]);
 
 describe("SettingsPage", () => {
-  it("says so when there is nothing to set", async () => {
-    const html = await page();
-    expect(html).toContain("Nothing to set yet.");
-    expect(html).not.toContain("<nav");
+  it("opens Account for a viewer, with who is signed in and the passkeys loading", async () => {
+    const html = await page({ username: "vic" });
+    expect(sectionLinks(html)).toEqual(["/settings/account"]);
+    expect(html).toMatch(/<h2[^>]*>Account<\/h2>/);
+    expect(html).toContain("Signed in as vic.");
+    expect(html).toMatch(/<h3[^>]*>Passkeys<\/h3>/);
+    expect(html).toContain('aria-busy="true"');
   });
 
-  it("shows an admin the five sections and opens Instance first, read-only", async () => {
+  it("shows an admin the six sections and opens Instance first, read-only", async () => {
     const html = await page({ userRole: "admin" });
     expect(sectionLinks(html)).toEqual([
       "/settings/instance",
@@ -119,6 +122,7 @@ describe("SettingsPage", () => {
       "/settings/plugins",
       "/settings/appearance",
       "/settings/backups",
+      "/settings/account",
     ]);
     expect(html).toMatch(/<a href="\/settings\/instance" aria-current="page"/);
     expect(html).toMatch(/<h2[^>]*>Instance<\/h2>/);
@@ -136,10 +140,10 @@ describe("SettingsPage", () => {
     expect(plugins).toContain("No plugin has settings you can change.");
   });
 
-  it("gives an editor only Plugins, and refuses the admin's sections", async () => {
+  it("gives an editor Plugins and Account, and refuses the admin's sections", async () => {
     const settings = [{ plugin: "goals", title: "goals:name" }];
     const html = await page({ userRole: "editor", settings });
-    expect(sectionLinks(html)).toEqual(["/settings/plugins"]);
+    expect(sectionLinks(html)).toEqual(["/settings/plugins", "/settings/account"]);
     expect(html).toMatch(/<a href="\/settings\/plugins\/goals"[^>]*>Savings goals<\/a>/);
     const refused = await page({ userRole: "editor", settings, section: "backups" });
     expect(refused).toContain('role="alert"');
