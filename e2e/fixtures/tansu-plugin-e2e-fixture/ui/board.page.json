@@ -1,0 +1,6 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "e2e-fixture:pages.board",
+  "blocks": [{ "block": "ui/count.kpi.json", "span": { "sm": 12, "md": 6 } }]
+}

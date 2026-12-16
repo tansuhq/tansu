@@ -1,0 +1,12 @@
+# Verdaccio for the docker smoke test: a closed registry with no uplink, so
+# the only packages it serves are the fixtures the test publishes.
+storage: /verdaccio/storage
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: 1
+packages:
+  "**":
+    access: $all
+    publish: $authenticated
+log: { type: stdout, format: pretty, level: warn }

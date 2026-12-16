@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "label": {
+      "type": "string",
+      "maxLength": 40,
+      "x-tansu-label": "e2e-fixture:settings.label",
+      "x-tansu-help": "e2e-fixture:settings.labelHelp"
+    }
+  }
+}
