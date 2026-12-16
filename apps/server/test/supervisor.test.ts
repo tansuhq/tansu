@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { type Supervisor, superviseServer } from "../src/supervisor.ts";
+import { type PluginChange, RESTART_EXIT_CODE, type Supervisor, superviseServer } from "../src/supervisor.ts";
 
 const FAKE = fileURLToPath(new URL("./fixtures/fake-server.mjs", import.meta.url));
 const running: Supervisor[] = [];
@@ -22,9 +22,12 @@ async function freePort(): Promise<number> {
   });
 }
 
-async function start(mode: string, overrides: Partial<Parameters<typeof superviseServer>[0]> = {}) {
+type Options = Partial<Parameters<typeof superviseServer>[0]>;
+
+async function start(mode: string, given: Options | ((log: string) => Options) = {}) {
   const log = join(mkdtempSync(join(tmpdir(), "tansu-supervisor-")), "events.log");
   writeFileSync(log, "");
+  const overrides = typeof given === "function" ? given(log) : given;
   const port = await freePort();
   const lines: string[] = [];
   const supervisor = superviseServer({
@@ -123,6 +126,85 @@ describe("superviseServer", () => {
     const { supervisor, lines } = await start("ready", { command: "/nonexistent/node-binary" });
     await until(() => supervisor.state === "backoff");
     expect(lines.some((l) => /^supervisor: server could not start: .*; restarting in 50 ms$/.test(l))).toBe(true);
+  });
+
+  it("starts the server again at once when it exits asking for a restart", async () => {
+    expect(RESTART_EXIT_CODE).toBe(75);
+    const { supervisor, lines, events } = await start("restart-once");
+    await until(() => supervisor.state === "ready");
+    expect(events()).toEqual(["start", "start"]);
+    expect(lines).toContain("supervisor: server asked for a restart");
+    expect(lines.some((l) => l.includes("restarting in"))).toBe(false);
+  });
+
+  describe("after a plugin change", () => {
+    // A marker in memory; rollback appends "rollback" to the fake server's log.
+    function change(rollback: (log: string) => Promise<void> = async (log) => appendFileSync(log, "rollback\n")) {
+      let marker: { package: string; version: string; rolledBack: boolean } | null = {
+        package: "tansu-plugin-fixture",
+        version: "1.0.0",
+        rolledBack: false,
+      };
+      const calls: string[] = [];
+      const options = (log: string): Options => ({
+        pluginChange: {
+          read: () => marker,
+          rollback: async () => {
+            calls.push("rollback");
+            await rollback(log);
+            if (marker) marker = { ...marker, rolledBack: true };
+          },
+          clear: () => {
+            calls.push("clear");
+            marker = null;
+          },
+        } satisfies PluginChange,
+      });
+      return { options, calls, marker: () => marker };
+    }
+
+    it("clears the change once the server is ready", async () => {
+      const pending = change();
+      const { supervisor, lines } = await start("ready", pending.options);
+      await until(() => supervisor.state === "ready");
+      expect(pending.calls).toEqual(["clear"]);
+      expect(pending.marker()).toBeNull();
+      expect(lines).toContain("supervisor: plugin change confirmed");
+    });
+
+    it("retries once, then restores the previous plugins and boots again", async () => {
+      const pending = change();
+      const { supervisor, lines, events } = await start("crash-until-rollback", pending.options);
+      await until(() => supervisor.state === "ready");
+      expect(events()).toEqual(["start", "start", "rollback", "start"]);
+      expect(pending.calls).toEqual(["rollback", "clear"]);
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          "supervisor: server exited with code 1; restarting in 50 ms",
+          "supervisor: server exited with code 1; restoring the plugins from before tansu-plugin-fixture@1.0.0",
+          "supervisor: previous plugins restored",
+          "supervisor: plugin change confirmed",
+        ]),
+      );
+    });
+
+    it("rolls back only once, then keeps backing off", async () => {
+      const pending = change(async () => {});
+      const { lines } = await start("crash", pending.options);
+      await until(() => lines.filter((l) => l.includes("restarting in")).length >= 3);
+      expect(pending.calls).toEqual(["rollback"]);
+      expect(pending.marker()).toMatchObject({ rolledBack: true });
+    });
+
+    it("backs off when the rollback itself fails", async () => {
+      const pending = change(async () => {
+        throw new Error("npm ci failed");
+      });
+      const { supervisor, lines, events } = await start("crash", pending.options);
+      await until(() => lines.includes("supervisor: restoring the previous plugins failed: npm ci failed"));
+      expect(supervisor.state).toBe("backoff");
+      await until(() => events().length >= 3);
+    });
   });
 
   it("uses a 5 s grace period by default", () => {

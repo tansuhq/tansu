@@ -211,6 +211,20 @@ Admin only, from Settings → Plugins. The mechanics are in [ADR 0022](adr/0022-
 3. On confirmation: snapshot of the plugin lockfile, `npm install --ignore-scripts` of the exact version, a scan that rejects native code (`.node` files, `binding.gyp`, `gypfile`), a database backup.
 4. Restart. The new code loads; its pending migrations run.
 
+Until the M2 dialog, the pipeline is reached through `POST /api/_tansu/plugins/install` (admin only) with `{"name": "<package>", "version": "<version, range or dist-tag>"}`; `version` defaults to `latest`. The name must be a registry package name: URLs, paths, git and file specs are refused with `422 validation`. Other answers:
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| 202 | | Installed; the body names the package, the exact version and the plugin id, and the server restarts. |
+| 404 | `not_found`, `version_not_found` | The registry has no such package, or no version matching the request. |
+| 409 | `change_pending` | Another change is running or waits for its restart. |
+| 422 | `plugin_rejected` | A check in step 2 failed, before install, or the installed package does not match the registry metadata (rolled back). |
+| 422 | `native_code` | The scan found native code; rolled back. |
+| 500 | `backup_failed`, `rollback_failed` | The backup failed (rolled back), or the rollback itself failed. |
+| 502 | `registry_unreachable`, `registry_error`, `install_failed` | The registry could not be read, or npm failed (rolled back). |
+
+On disk, under `<data>/plugins`: `.previous/` holds the snapshot, `.pending.json` the change the next boot must confirm, `.npm-cache/` the cache the offline rollback uses. The server asks for the restart by exiting with code 75; run without the supervisor, it simply stops.
+
 **Uninstall** removes the package and keeps the plugin's tables and settings, so a reinstall finds its data. Settings lists leftover tables with their size.
 
 **Purge** is separate and explicit: after a backup, it drops the plugin's tables, its migration records and its settings. It needs the plugin to be uninstalled first.
@@ -219,7 +233,7 @@ Admin only, from Settings → Plugins. The mechanics are in [ADR 0022](adr/0022-
 
 ## Safe mode
 
-If the server does not reach `/ready` after a plugin change, the supervisor retries once, then restores the previous lockfile with an offline `npm ci` and boots again. If that boot also fails, it starts in **safe mode**:
+If the server does not reach `/ready` after a plugin change, the supervisor retries once, then restores the previous lockfile with an offline `npm ci` and boots again. When the server reaches `/ready`, the change is confirmed and the marker removed. If the boot after the rollback also fails, it starts in **safe mode** (until M2, it keeps restarting with back-off):
 
 - every third-party plugin is disabled; the core and the standard plugins load;
 - a banner shows the admin the plugin named in the pending change and its last log lines;

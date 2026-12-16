@@ -4,8 +4,21 @@ import { type ChildProcess, spawn } from "node:child_process";
 // waits for /ready, restarts it with capped exponential back-off, and on
 // SIGTERM/SIGINT forwards the signal and kills after a grace period. It
 // loads no plugin code, so a plugin that crashes the server cannot take it
-// down. Every failure goes through `afterFailure`, the one place where the
-// plugin-change rollback (M1-25) and safe mode (M2-09) will plug in.
+// down. Every failure goes through `afterFailure`, where the plugin-change
+// rollback lives and safe mode (M2-09) will plug in.
+
+/** The exit code with which the server asks to be started again at once, after a plugin change. */
+export const RESTART_EXIT_CODE = 75;
+
+/** The pending plugin change, as the supervisor sees it (ADR 0022). */
+export type PluginChange = {
+  /** The pending change, or null; `rolledBack` once the previous plugins were restored. */
+  read(): { package: string; version: string; rolledBack: boolean } | null;
+  /** Restores the snapshot taken before the change and marks the change rolled back. */
+  rollback(): Promise<void>;
+  /** Forgets the change: the server reached /ready with it. */
+  clear(): void;
+};
 
 export type SupervisorState = "starting" | "ready" | "backoff" | "stopping" | "stopped";
 
@@ -20,6 +33,8 @@ export type SupervisorOptions = {
   backoff?: { initialMs: number; maxMs: number };
   /** How long a signalled child may take to exit before SIGKILL. */
   graceMs?: number;
+  /** Where a pending plugin change is read and rolled back; none means no rollback. */
+  pluginChange?: PluginChange;
   log: (line: string) => void;
 };
 
@@ -42,12 +57,15 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
     pollIntervalMs = 250,
     backoff = { initialMs: 1000, maxMs: 30_000 },
     graceMs = 5000,
+    pluginChange,
     log,
   } = options;
 
   let state: SupervisorState = "starting";
   let child: ChildProcess | null = null;
   let failures = 0;
+  // Failed boots in a row since the last plugin change.
+  let changeFailures = 0;
   let restartTimer: NodeJS.Timeout | undefined;
   let resolveStopped: () => void = () => {};
   const stopped = new Promise<void>((resolve) => {
@@ -64,10 +82,30 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
     target.once("exit", () => clearTimeout(killer));
   }
 
-  // Today every failure restarts after a back-off. A pending plugin change
-  // will instead count boots and roll back or enter safe mode (ADR 0022).
+  // A failure restarts after a back-off. With a plugin change pending, the
+  // second failed boot in a row restores the previous plugins first (ADR
+  // 0022); if the server still fails, it keeps backing off until safe mode.
   function afterFailure(reason: string) {
     if (state === "stopping" || state === "stopped") return;
+    const change = pluginChange?.read();
+    if (pluginChange && change && !change.rolledBack && ++changeFailures >= 2) {
+      changeFailures = 0;
+      state = "backoff";
+      log(`supervisor: ${reason}; restoring the plugins from before ${change.package}@${change.version}`);
+      pluginChange.rollback().then(
+        () => {
+          log("supervisor: previous plugins restored");
+          if (state === "backoff") launch();
+        },
+        (error: unknown) => {
+          log(
+            `supervisor: restoring the previous plugins failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          if (state === "backoff") restartTimer = setTimeout(launch, backoff.maxMs);
+        },
+      );
+      return;
+    }
     const delay = Math.min(backoff.initialMs * 2 ** failures, backoff.maxMs);
     failures++;
     state = "backoff";
@@ -90,7 +128,12 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
       if (ok && child === target && state === "starting") {
         state = "ready";
         failures = 0;
+        changeFailures = 0;
         log("supervisor: server ready");
+        if (pluginChange?.read()) {
+          pluginChange.clear();
+          log("supervisor: plugin change confirmed");
+        }
         return;
       }
       await sleep(pollIntervalMs);
@@ -108,6 +151,11 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
       if (state === "stopping") {
         state = "stopped";
         resolveStopped();
+      } else if (target.exitCode === RESTART_EXIT_CODE) {
+        log("supervisor: server asked for a restart");
+        failures = 0;
+        changeFailures = 0;
+        launch();
       } else afterFailure(reason);
     };
     target.once("error", (error) => settle(`server could not start: ${error.message}`));

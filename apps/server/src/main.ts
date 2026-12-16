@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { boot } from "./boot.ts";
 import { loadConfigOrExit } from "./config.ts";
+import { RESTART_EXIT_CODE } from "./supervisor.ts";
 
 // The server process: wiring only, exercised by the tests of what it calls.
 // From apps/server/dist/src/main.js, the shell's build is apps/web/dist.
@@ -16,6 +17,9 @@ boot({
   publicUrl: config.publicUrl,
   logLevel: config.logLevel,
   standardPluginsDir,
+  npmRegistry: config.npmRegistry,
+  // The 202 is on its way; the supervisor starts the server again at once.
+  restart: () => setTimeout(() => process.exit(RESTART_EXIT_CODE), 250),
   listen: (app) => {
     serve({ fetch: app.fetch, port: config.port }, ({ port }) => console.error(`server: listening on port ${port}`));
   },

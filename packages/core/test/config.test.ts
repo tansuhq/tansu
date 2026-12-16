@@ -15,7 +15,13 @@ describe("parseConfig", () => {
   it("applies the defaults to an empty environment", () => {
     expect(parseConfig({})).toEqual({
       ok: true,
-      config: { port: 7070, dataDir: "/data", publicUrl: null, logLevel: "info" },
+      config: {
+        port: 7070,
+        dataDir: "/data",
+        publicUrl: null,
+        logLevel: "info",
+        npmRegistry: "https://registry.npmjs.org/",
+      },
       warnings: [],
     });
   });
@@ -26,10 +32,17 @@ describe("parseConfig", () => {
       TANSU_DATA_DIR: "/srv/tansu",
       TANSU_PUBLIC_URL: "https://tansu.example.org/",
       TANSU_LOG_LEVEL: "debug",
+      TANSU_NPM_REGISTRY: "http://verdaccio:4873/npm",
     });
     expect(result).toEqual({
       ok: true,
-      config: { port: 8123, dataDir: "/srv/tansu", publicUrl: "https://tansu.example.org", logLevel: "debug" },
+      config: {
+        port: 8123,
+        dataDir: "/srv/tansu",
+        publicUrl: "https://tansu.example.org",
+        logLevel: "debug",
+        npmRegistry: "http://verdaccio:4873/npm/",
+      },
       warnings: [],
     });
   });
@@ -42,6 +55,17 @@ describe("parseConfig", () => {
   it("keeps a public URL's path, without its trailing slash", () => {
     const result = parseConfig({ TANSU_PUBLIC_URL: "http://nas.local:7070/tansu/" });
     expect(result.ok && result.config.publicUrl).toBe("http://nas.local:7070/tansu");
+  });
+
+  it("keeps a registry's path, with exactly one trailing slash", () => {
+    for (const [raw, url] of [
+      ["https://registry.npmjs.org", "https://registry.npmjs.org/"],
+      ["http://nas.local:4873/npm//", "http://nas.local:4873/npm/"],
+    ])
+      expect(parseConfig({ TANSU_NPM_REGISTRY: raw })).toMatchObject({ ok: true, config: { npmRegistry: url } });
+    expect(errorsOf(parseConfig({ TANSU_NPM_REGISTRY: "https://u:p@registry.example/" }))).toEqual([
+      "TANSU_NPM_REGISTRY: must be an http or https URL without credentials, query or fragment",
+    ]);
   });
 
   it("rejects ports that are not whole numbers from 1 to 65535", () => {

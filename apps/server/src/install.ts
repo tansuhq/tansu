@@ -1,0 +1,208 @@
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  type ApiEnv,
+  checkInstallCandidate,
+  type InstalledPlugin,
+  isRegistryName,
+  isVersionSpec,
+  packumentUrl,
+  requireRole,
+  resolveVersion,
+} from "@tansuhq/core";
+import type { Hono } from "hono";
+import {
+  findNativeCode,
+  type Npm,
+  npmFlags,
+  readPendingChange,
+  restoreTree,
+  snapshotTree,
+  writePendingChange,
+} from "./plugin-tree.ts";
+
+// The install pipeline of ADR 0022, steps 1 to 6, and its admin endpoint.
+// The registry is the only source: a request names a package and a version,
+// never a URL, path or git spec. Nothing installed is imported here: the
+// new code loads at the restart that follows.
+
+export type InstallOutcome =
+  | { ok: true; package: string; version: string; pluginId: string }
+  | {
+      ok: false;
+      status: 404 | 409 | 422 | 500 | 502;
+      code: string;
+      message: string;
+      fields?: Record<string, string>;
+    };
+
+export type InstallerOptions = {
+  /** `<data>/plugins`: the npm prefix of the installed plugins. */
+  dir: string;
+  /** TANSU_NPM_REGISTRY, ending in a slash. */
+  registry: string;
+  npm: Npm;
+  /** Step 5: a database backup, before the restart loads new code. */
+  backup: () => Promise<string>;
+  coreVersion: string;
+  /** The contract ids this core knows. */
+  contracts: ReadonlySet<string>;
+  /** The ready plugins, for `requires` and duplicate ids. */
+  installed: () => readonly InstalledPlugin[];
+  fetch?: typeof fetch;
+  now?: () => Date;
+  log?: (line: string) => void;
+  registryTimeoutMs?: number;
+};
+
+export type Installer = { install(name: unknown, version: unknown): Promise<InstallOutcome> };
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+export function createInstaller(options: InstallerOptions): Installer {
+  const { dir, registry, npm, coreVersion, contracts } = options;
+  const fetchJson = options.fetch ?? fetch;
+  const now = options.now ?? (() => new Date());
+  const log = options.log ?? ((line: string) => console.error(line));
+  const timeoutMs = options.registryTimeoutMs ?? 30_000;
+  // One change at a time; after a success, none until the restart.
+  let state: "idle" | "busy" | "done" = "idle";
+
+  const fail = (status: 404 | 409 | 422 | 500 | 502, code: string, text: string): InstallOutcome => ({
+    ok: false,
+    status,
+    code,
+    message: text,
+  });
+  const warn = (text: string, fields: Record<string, unknown>) =>
+    log(JSON.stringify({ level: "warn", message: text, ...fields }));
+
+  // Step 1: the packument, read as plain JSON; a redirect is refused.
+  async function packument(name: string): Promise<{ doc: Record<string, unknown> } | { failed: InstallOutcome }> {
+    let response: Response;
+    try {
+      response = await fetchJson(packumentUrl(registry, name), {
+        headers: { accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      warn("plugin registry unreachable", { package: name, reason: message(error) });
+      return { failed: fail(502, "registry_unreachable", "the plugin registry cannot be reached") };
+    }
+    if (response.status === 404) return { failed: fail(404, "not_found", `${name} is not on the registry`) };
+    const body: unknown = response.ok ? await response.json().catch(() => null) : null;
+    if (typeof body !== "object" || body === null || (body as { name?: unknown }).name !== name) {
+      warn("plugin registry answered unexpectedly", { package: name, status: response.status });
+      return { failed: fail(502, "registry_error", "the plugin registry gave an unusable answer") };
+    }
+    return { doc: body as Record<string, unknown> };
+  }
+
+  const candidate = (doc: Record<string, unknown>) =>
+    checkInstallCandidate(doc, { coreVersion, runtime: "node", contracts, installed: options.installed() });
+
+  // Steps 2 to 6, once the version is checked. A failure after npm ran
+  // restores the snapshot.
+  async function apply(name: string, version: string, pluginId: string): Promise<InstallOutcome> {
+    mkdirSync(dir, { recursive: true });
+    snapshotTree(dir);
+    const rollback = async (outcome: InstallOutcome): Promise<InstallOutcome> => {
+      try {
+        await restoreTree(dir, npm);
+      } catch (error) {
+        warn("plugin rollback failed", { package: name, version, reason: message(error) });
+        return fail(500, "rollback_failed", "the install failed and the previous plugins could not be restored");
+      }
+      return outcome;
+    };
+    try {
+      await npm(["install", ...npmFlags(dir), "--registry", registry, "--save-exact", `${name}@${version}`]);
+    } catch (error) {
+      warn("plugin install failed", { package: name, version, reason: message(error) });
+      return rollback(fail(502, "install_failed", `npm could not install ${name}@${version}`));
+    }
+    // The tarball's own package.json must say what the registry metadata said.
+    let installed: Record<string, unknown> | null = null;
+    try {
+      installed = JSON.parse(readFileSync(join(dir, "node_modules", name, "package.json"), "utf8"));
+    } catch {}
+    const recheck = installed && installed.version === version ? candidate(installed) : null;
+    if (!recheck?.ok || recheck.pluginId !== pluginId)
+      return rollback(
+        fail(
+          422,
+          "plugin_rejected",
+          `the installed package does not match the registry metadata of ${name}@${version}`,
+        ),
+      );
+    const native = findNativeCode(dir);
+    if (native) return rollback(fail(422, "native_code", `${name}@${version} brings native code: ${native}`));
+    try {
+      await options.backup();
+    } catch (error) {
+      warn("backup before plugin change failed", { package: name, version, reason: message(error) });
+      return rollback(fail(500, "backup_failed", "the database backup failed, so the change was undone"));
+    }
+    writePendingChange(dir, { package: name, version, at: now().toISOString(), rolledBack: false });
+    log(JSON.stringify({ level: "info", message: "plugin installed; restarting", package: name, version }));
+    return { ok: true, package: name, version, pluginId };
+  }
+
+  return {
+    async install(name, version = "latest") {
+      const fields: Record<string, string> = {};
+      if (typeof name !== "string" || !isRegistryName(name)) fields.name = "invalid";
+      if (typeof version !== "string" || !isVersionSpec(version)) fields.version = "invalid";
+      if (Object.keys(fields).length)
+        return { ...fail(422, "validation", "name a registry package and a version, range or tag"), fields };
+      if (state !== "idle" || readPendingChange(dir))
+        return fail(409, "change_pending", "another plugin change is running or waits for a restart");
+      state = "busy";
+      let outcome: InstallOutcome = fail(500, "internal", "the install stopped unexpectedly");
+      try {
+        outcome = await run(name as string, version as string);
+        return outcome;
+      } finally {
+        state = outcome.ok ? "done" : "idle";
+      }
+    },
+  };
+
+  async function run(name: string, version: string): Promise<InstallOutcome> {
+    const fetched = await packument(name);
+    if ("failed" in fetched) return fetched.failed;
+    const { doc } = fetched;
+    const exact = resolveVersion(doc, version);
+    if (!exact) return fail(404, "version_not_found", `${name} has no version matching ${version}`);
+    const manifest = (doc.versions as Record<string, unknown>)[exact];
+    const checked =
+      typeof manifest === "object" && manifest !== null && (manifest as { name?: unknown }).name === name
+        ? candidate(manifest as Record<string, unknown>)
+        : ({ ok: false, reason: "the registry metadata is not a package" } as const);
+    if (!checked.ok) return fail(422, "plugin_rejected", checked.reason);
+    return apply(name, exact, checked.pluginId);
+  }
+}
+
+/**
+ * POST /_tansu/plugins/install, admin only: `{ name, version? }`. On success
+ * it answers 202 and then calls `restart`, which ends this process so the
+ * supervisor starts it again with the new plugin.
+ */
+export function installRoutes(api: Hono<ApiEnv>, installer: Installer, restart: () => void): void {
+  api.post("/_tansu/plugins/install", requireRole("admin"), async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const { name, version } = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+    const outcome = await installer.install(name, version ?? "latest");
+    if (!outcome.ok) {
+      const { status, code, message: text, fields } = outcome;
+      return c.json({ error: { code, message: text, ...(fields ? { fields } : {}) } }, status);
+    }
+    setImmediate(restart);
+    return c.json(
+      { package: outcome.package, version: outcome.version, pluginId: outcome.pluginId, restarting: true },
+      202,
+    );
+  });
+}

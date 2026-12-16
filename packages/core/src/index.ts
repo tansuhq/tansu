@@ -66,6 +66,15 @@ export {
   type Registrations,
 } from "./plugins/host-api.ts";
 export {
+  type CandidateCheck,
+  checkInstallCandidate,
+  type InstalledPlugin,
+  isRegistryName,
+  isVersionSpec,
+  packumentUrl,
+  resolveVersion,
+} from "./plugins/install.ts";
+export {
   type LoadedPlugin,
   type LoadOptions,
   loadPlugins,
