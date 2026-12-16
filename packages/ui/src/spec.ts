@@ -558,3 +558,4 @@ export function dataUrl(plugin: string, binding: DataBinding, filters: Readonly<
     .join("/");
   return `/api/p/${encodeURIComponent(plugin)}/${encoded}${search ? `?${search}` : ""}`;
 }
+export * from "./layout.ts";
