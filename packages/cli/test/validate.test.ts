@@ -52,6 +52,12 @@ describe("validatePlugin", () => {
     ]);
   });
 
+  it("wants nav icons from @tansuhq/ui's set", () => {
+    expect(fields(copy("savings-goals", (_, pkg) => (pkg.tansu.ui.nav[0].icon = "unicorn")))).toEqual([
+      "tansu.ui.nav[0].icon: unicorn: not in @tansuhq/ui's icon set",
+    ]);
+  });
+
   it("reports every missing referenced file", () => {
     const dir = copy("savings-goals", (d) => {
       rmSync(join(d, "ui/progress.widget.json"));

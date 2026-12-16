@@ -7,5 +7,26 @@
     "count_one": "{{count}} plugin",
     "count_many": "{{count}} di plugin",
     "count_other": "{{count}} plugin"
+  },
+  "nav": {
+    "label": "Principale",
+    "home": "Home",
+    "settings": "Impostazioni",
+    "failed": "Non è stato possibile caricare le pagine dei plugin."
+  },
+  "home": {
+    "title": "Home",
+    "empty": "Ancora nessun widget."
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "empty": "Ancora niente da impostare."
+  },
+  "page": {
+    "pending": "Questa pagina non si può ancora mostrare."
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "home": "Torna alla Home"
   }
 }

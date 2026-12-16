@@ -13,5 +13,11 @@
   },
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "lucide-react": "1.93.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
   }
 }

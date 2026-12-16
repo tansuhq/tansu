@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { PluginManifestSchema, referencedPaths, SemverRangeSchema } from "@tansuhq/sdk";
+import { isIconName } from "@tansuhq/ui";
 
 // `tansu plugin validate <dir>` (ADR 0003, rule 16): checks a plugin's
 // package.json, its "tansu" manifest and every file the manifest names,
@@ -93,6 +94,13 @@ export function validatePlugin(dir: string): Problem[] {
       problems.push({ field: "tansu.configSchema", message: `${manifest.configSchema}: not valid JSON` });
     }
   }
+  manifest.ui?.nav?.forEach((entry, index) => {
+    if (!isIconName(entry.icon))
+      problems.push({
+        field: `tansu.ui.nav[${index}].icon`,
+        message: `${entry.icon}: not in @tansuhq/ui's icon set`,
+      });
+  });
   if (
     manifest.locales &&
     kindOf(join(dir, manifest.locales)) === "dir" &&
