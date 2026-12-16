@@ -53,6 +53,8 @@ export function namespacesOf(catalog: Catalog): string[] {
     ...catalog.pages.map((page) => page.title),
     ...catalog.widgets.map((widget) => widget.title),
     ...catalog.nav.flatMap((entry) => (entry.group ? [entry.group] : [])),
+    // A plugin with settings and no page still names itself in Settings.
+    ...catalog.settings.map((entry) => entry.title),
   ];
   const namespaces = new Set<string>();
   for (const key of keys) {

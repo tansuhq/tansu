@@ -53,6 +53,11 @@ describe("namespacesOf", () => {
     expect(namespacesOf(catalog)).toEqual(["budget", "goals", "plan"]);
     expect(namespacesOf(EMPTY_CATALOG)).toEqual([]);
   });
+
+  it("includes a plugin that only has settings, so the settings list shows its name", () => {
+    const settingsOnly = { ...EMPTY_CATALOG, settings: [{ plugin: "rates", title: "rates:name" }] };
+    expect(namespacesOf(settingsOnly)).toEqual(["rates"]);
+  });
 });
 
 describe("watchCatalog", () => {
