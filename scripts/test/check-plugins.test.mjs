@@ -67,3 +67,16 @@ test("fails a provider whose tests do not run the contract's conformance suite (
   assert.equal(result.status, 1);
   assert.match(result.stderr, /provides greeting@1 but no test runs its conformance suite/);
 });
+
+test("fails a standard plugin that does not run on both runtimes (rule 12)", () => {
+  const root = mkdtempSync(join(tmpdir(), "tansu-plugins-"));
+  const dir = join(root, "plugins", "savings-goals");
+  cpSync(fixture, dir, { recursive: true });
+  const pkgPath = join(dir, "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+  pkg.tansu.runtimes = ["node"];
+  writeFileSync(pkgPath, JSON.stringify(pkg));
+  const result = run(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /declares runtimes \["node", "workerd"\]/);
+});

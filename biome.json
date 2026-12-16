@@ -24,5 +24,89 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "packages/core/src/**",
+        "packages/sdk/src/**",
+        "!packages/sdk/src/testing/**",
+        "packages/contracts/src/**",
+        "plugins/*/src/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["node:*"],
+                    "message": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter."
+                  }
+                ],
+                "paths": {
+                  "assert": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "assert/strict": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "async_hooks": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "buffer": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "child_process": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "cluster": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "console": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "constants": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "crypto": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "dgram": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "diagnostics_channel": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "dns": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "dns/promises": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "domain": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "events": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "fs": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "fs/promises": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "http": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "http2": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "https": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "inspector": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "inspector/promises": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "module": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "net": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "os": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "path": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "path/posix": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "path/win32": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "perf_hooks": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "process": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "punycode": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "querystring": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "readline": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "readline/promises": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "repl": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "stream": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "stream/consumers": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "stream/promises": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "stream/web": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "string_decoder": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "sys": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "timers": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "timers/promises": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "tls": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "trace_events": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "tty": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "url": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "util": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "util/types": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "v8": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "vm": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "wasi": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "worker_threads": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter.",
+                  "zlib": "Portable packages run on Workers: no Node built-ins (rule 12, ADR 0001). Take the dependency through the host API or a platform adapter."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

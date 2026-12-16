@@ -30,6 +30,15 @@ else {
         process.exitCode = 1;
       }
   if (process.exitCode === 0)
+    for (const dir of dirs) {
+      // Rule 12: a standard plugin runs wherever Tansu does.
+      const { runtimes = [] } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).tansu;
+      if (runtimes.length > 0 && !(runtimes.includes("node") && runtimes.includes("workerd"))) {
+        console.error(`${dir}: a standard plugin declares runtimes ["node", "workerd"] (rule 12)`);
+        process.exitCode = 1;
+      }
+    }
+  if (process.exitCode === 0)
     for (const dir of dirs)
       for (const contractId of missingConformance(dir)) {
         console.error(`${dir}: provides ${contractId} but no test runs its conformance suite (rule 20)`);
