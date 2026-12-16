@@ -56,25 +56,30 @@ The core boots in Docker, a toy plugin provides a contract another consumes, the
 | M2-03 | `feat(core): add passkeys` | register and sign in with WebAuthn | human |
 | M2-04 | `feat(core): add TOTP as a second factor` | enrol, verify, recovery codes | human |
 | M2-05 | `feat(core): add the trusted-header mode` | header honoured only from trusted CIDRs, stripped otherwise; settings show the effective configuration | human |
-| M2-06 | `feat(core): list the plugin catalog` | npm search by keyword, `verified.json` marks, cached | |
-| M2-07 | `feat(web): add the install and upgrade dialog` | manifest and contract check before install; trust statement; progress through restart | human |
+| M2-06 | `feat(core): list the plugin catalog` | npm search by keyword, `verified.json` marks, cached; registry requests work behind an `HTTPS_PROXY` | |
+| M2-07 | `feat(web): add the install and upgrade dialog` | on top of the M1 install endpoint: manifest and contract check shown before install; trust statement; progress through restart | human |
 | M2-08 | `feat(core): uninstall and purge plugins` | uninstall keeps tables; purge after a backup | human |
-| M2-09 | `feat(server): add safe mode` | retry, rollback, third-party plugins off, culprit shown; `TANSU_SAFE_MODE` | human |
+| M2-09 | `feat(server): add safe mode` | when the boot after the M1 rollback also fails: third-party plugins off, the culprit and its last log lines shown; `TANSU_SAFE_MODE` | human |
 | M2-10 | `feat(core): schedule backups with retention` | scheduled `VACUUM INTO`, list, download, prune | human |
 | M2-11 | `feat(core): export and import data` | per-plugin CSV and JSON export hooks, SQLite download, restore from either | human |
 | M2-12 | `feat(core): run scheduled jobs` | `api.schedule` cadences in the instance time zone, no overlap, one catch-up run | |
 | M2-13 | `feat(core): add the plugin http client` | timeouts, size limits, no cookies, host-only logging | |
-| M2-14 | `feat(core): store write-only plugin secrets` | `x-tansu-secret` never returned or logged | human |
+| M2-14 | `feat(core): store write-only plugin secrets` | `x-tansu-secret` never returned or logged; an editor saves the settings fields their role sees | human |
 | M2-15 | `feat(ui): render chart, table and form specs` | cartesian charts, tables with cursor paging, forms with 409 and 422 handling | |
 | M2-16 | `feat(ui): add pie, treemap and sankey charts` | the remaining chart kinds with `identity` colours | |
 | M2-17 | `feat(web): arrange the Home grid` | users add, move, resize and remove widgets | |
 | M2-18 | `feat(web): reorder and hide sidebar entries` | per user, persisted | |
 | M2-19 | `feat(web): switch themes per user` | theme plugins install and switch without reload; charts rebuild | |
-| M2-20 | `feat(cli): add tansu theme check` | tokens, CSS restrictions, WCAG AA pairs | |
-| M2-21 | `feat(cli): add create-tansu-plugin and the plugin guide` | template with declarative and custom-page examples; guide in `docs/` | |
+| M2-20 | `feat(cli): finish tansu theme check` | fonts (formats, licence file, size), and the same check when a theme plugin installs; tokens, CSS restrictions and contrast landed in M1 | |
+| M2-21 | `feat(cli): add create-tansu-plugin and the plugin guide` | template with declarative and custom-page examples (after M2-25); guide in `docs/` | |
 | M2-22 | `feat(core): check for updates` | static manifest, nothing sent, `TANSU_UPDATE_CHECK=false` | |
 | M2-23 | `feat(web): make the shell a PWA` | precached shell and latin fonts; `/api` never cached | |
 | M2-24 | `test(core): evaluate node --permission without addons` | a report and a recommendation in an issue, following ADR 0004 | |
+| M2-25 | `feat(web): give custom pages their own stylesheet` | an ADR picks how a custom page's utility classes reach the browser (#59); the greeting page uses a class the shell does not | human |
+| M2-26 | `feat(core): revalidate plugin settings after an upgrade` | at boot, stored settings are checked against the plugin's current schema; an invalid field reads as its default and is listed for the admin; nothing is deleted | human |
+| M2-27 | `feat(sdk): export requireRole for plugin routes` | the role check `docs/plugin-api.md` documents, portable, with the core's role order; the harness honours it | |
+| M2-28 | `test(core): run the SDK harness and the core over the same fixtures` | one fixture plugin goes through `@tansuhq/sdk/testing` and the real loader in a core test, and both agree on registrations, roles and contract checks | |
+| M2-29 | `fix(server): answer errors in one shape` | every `/api` error is `{ error: { code, message } }`, the server's own 404, 500 and 503 included (#46) | |
 
 ## M3: Cash flow
 
