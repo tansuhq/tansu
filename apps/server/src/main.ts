@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { boot } from "./boot.ts";
 import { loadConfigOrExit } from "./config.ts";
+import { readVerified, useEnvironmentProxy } from "./registry-access.ts";
 import { RESTART_EXIT_CODE } from "./supervisor.ts";
 
 // The server process: wiring only, exercised by the tests of what it calls.
@@ -9,7 +10,11 @@ import { RESTART_EXIT_CODE } from "./supervisor.ts";
 const webRoot = fileURLToPath(new URL("../../../web/dist", import.meta.url));
 // The standard plugins sit at the repository root, as in the image.
 const standardPluginsDir = fileURLToPath(new URL("../../../../plugins", import.meta.url));
+// verified.json sits at the repository root, as in the image.
+const verifiedFile = fileURLToPath(new URL("../../../../verified.json", import.meta.url));
 const config = loadConfigOrExit();
+// The registry, for the catalog and installs, may sit behind HTTPS_PROXY.
+useEnvironmentProxy();
 
 boot({
   dataDir: config.dataDir,
@@ -19,6 +24,7 @@ boot({
   logLevel: config.logLevel,
   standardPluginsDir,
   npmRegistry: config.npmRegistry,
+  verified: readVerified(verifiedFile, (line) => console.error(line)),
   // The 202 is on its way; the supervisor starts the server again at once.
   restart: () => setTimeout(() => process.exit(RESTART_EXIT_CODE), 250),
   listen: (app) => {

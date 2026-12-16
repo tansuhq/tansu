@@ -127,6 +127,18 @@ export { transaction } from "./transaction.ts";
 /** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
 export const CORE_MIGRATIONS_OWNER = "_tansu";
 export { createLogger, isSensitiveKey, logSink, REDACTED, redact, type StructuredLogger } from "./logger.ts";
+export {
+  CATALOG_TTL_MS,
+  type CatalogEntry,
+  type CatalogList,
+  type CatalogOptions,
+  catalogEntry,
+  catalogRoutes,
+  createPluginCatalog,
+  PLUGIN_KEYWORD,
+  type PluginCatalog,
+  searchUrl,
+} from "./plugins/catalog.ts";
 export { ContractBroker, type ContractChoices, ContractError, type Provider } from "./plugins/contracts.ts";
 export type { DiscoveredPlugin } from "./plugins/discovered.ts";
 export {

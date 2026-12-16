@@ -15,6 +15,7 @@ import {
 } from "./client.ts";
 import { fieldsOf } from "./form.ts";
 import { type AuthStatusState, startAuthStatus } from "./instance-auth.ts";
+import { PluginCatalog } from "./PluginCatalog.tsx";
 import { SettingsFields } from "./SettingsForm.tsx";
 import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
 import { UsersSection } from "./UsersSection.tsx";
@@ -36,19 +37,35 @@ function Link({ href, current = false, children }: { href: string; current?: boo
   );
 }
 
-/** Settings → Plugins: the plugins whose settings this user may see. */
-function PluginsSection({ settings }: { settings: readonly { plugin: string; title: string }[] }) {
+/** Settings → Plugins: the plugins whose settings this user may see; for admins, the catalog too. */
+function PluginsSection({
+  settings,
+  catalog,
+}: {
+  settings: readonly { plugin: string; title: string }[];
+  catalog: boolean;
+}) {
   const { t } = useTranslation();
-  return settings.length === 0 ? (
-    <p className="text-text-muted">{t("settings.noPlugins")}</p>
-  ) : (
-    <ul className="flex flex-col gap-1">
-      {settings.map(({ plugin, title }) => (
-        <li key={plugin}>
-          <Link href={`/settings/plugins/${encodeURIComponent(plugin)}`}>{t(title)}</Link>
-        </li>
-      ))}
-    </ul>
+  return (
+    <>
+      {settings.length === 0 ? (
+        <p className="text-text-muted">{t("settings.noPlugins")}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {settings.map(({ plugin, title }) => (
+            <li key={plugin}>
+              <Link href={`/settings/plugins/${encodeURIComponent(plugin)}`}>{t(title)}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {catalog ? (
+        <>
+          <h3 className="text-base">{t("settings.catalog.title")}</h3>
+          <PluginCatalog />
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -160,7 +177,7 @@ export function SettingsPage({
     body = (
       <>
         <h2 className="text-lg">{t(`settings.section.${choice.section}`)}</h2>
-        {choice.section === "plugins" ? <PluginsSection settings={settings} /> : null}
+        {choice.section === "plugins" ? <PluginsSection settings={settings} catalog={userRole === "admin"} /> : null}
         {choice.section === "instance" ? <InstanceSection instance={instance} /> : null}
         {choice.section === "users" ? <UsersSection self={self ?? 0} /> : null}
         {choice.section === "account" ? <AccountSection username={username ?? ""} /> : null}

@@ -1,10 +1,12 @@
 # Tansu's image (ADR 0016, ADR 0022): one volume at /data, the unprivileged
 # `node` user (uid 1000), npm kept for runtime plugin installs, the supervisor
 # as entry point. Dependabot updates the tag and digest together, patch only.
+# Docker Hub's official image, pulled through Google's mirror: the same
+# digest, without Docker Hub's anonymous pull limits and token outages.
 # Build from the repository root: docker build -f apps/server/Dockerfile .
 
 # ---- build: install with dev dependencies, build every workspace ----------
-FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM mirror.gcr.io/library/node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /app
 COPY . .
 # The committed lockfile pins every integrity hash; no dependency runs a
@@ -16,13 +18,14 @@ RUN npm ci --ignore-scripts --no-audit --no-fund \
  && find packages plugins -name '*.tsbuildinfo' -delete
 
 # ---- runtime ---------------------------------------------------------------
-FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+FROM mirror.gcr.io/library/node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 ENV NODE_ENV=production \
     TANSU_DATA_DIR=/data
 WORKDIR /app
 # The application stays owned by root and read-only to the server; only
 # /data belongs to `node`.
-COPY --from=build /app/package.json /app/package-lock.json ./
+# verified.json is optional: the [n] glob lets the copy succeed without it.
+COPY --from=build /app/package.json /app/package-lock.json /app/verified.jso[n] ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/server/package.json ./apps/server/
 COPY --from=build /app/apps/server/dist ./apps/server/dist

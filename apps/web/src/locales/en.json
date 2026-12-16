@@ -135,6 +135,15 @@
         "too_many_attempts": "Too many wrong codes. Wait a few minutes, then try again.",
         "offline": "The server cannot be reached. Try again."
       }
+    },
+    "catalog": {
+      "title": "Available plugins",
+      "verified": "Verified",
+      "installed": "Installed: {{version}}",
+      "unverified": "Not verified: the Tansu maintainers have not reviewed this plugin. Once installed, it can read and change all your data.",
+      "empty": "The registry lists no plugins.",
+      "unreachable": "The plugin registry cannot be reached. Check the network or TANSU_NPM_REGISTRY.",
+      "stale": "The registry cannot be reached right now: this is the list from {{when}}."
     }
   },
   "page": {
