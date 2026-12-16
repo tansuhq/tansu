@@ -80,6 +80,7 @@ The core boots in Docker, a toy plugin provides a contract another consumes, the
 | M2-27 | `feat(sdk): export requireRole for plugin routes` | the role check `docs/plugin-api.md` documents, portable, with the core's role order; the harness honours it | |
 | M2-28 | `test(core): run the SDK harness and the core over the same fixtures` | one fixture plugin goes through `@tansuhq/sdk/testing` and the real loader in a core test, and both agree on registrations, roles and contract checks | |
 | M2-29 | `fix(server): answer errors in one shape` | every `/api` error is `{ error: { code, message } }`, the server's own 404, 500 and 503 included (#46) | |
+| M2-30 | `build: keep plugins behind the SDK boundary` | a gate in `verify` fails a plugin that imports the core, an adapter, an app or another plugin, in its source or its `package.json` (rule 32, [ADR 0027](adr/0027-plugins-in-the-monorepo.md)) | |
 
 ## M3: Cash flow
 

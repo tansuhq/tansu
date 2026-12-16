@@ -32,6 +32,7 @@ A record is never edited to say something new. To change a decision, write a new
 | [0024](0024-declarative-spec.md) | The declarative UI spec | spike S4 |
 | [0025](0025-google-auth-without-gcp.md) | Google Sheets without a GCP project (stub, deferred to M7) | spike S5 |
 | [0026](0026-plugin-licence-exception.md) | Plugins may carry any licence: an additional permission under AGPL section 7 | ADR 0014's open question |
+| [0027](0027-plugins-in-the-monorepo.md) | First-party plugins stay in the monorepo, behind the same boundary as third-party ones | the maintainer, gate 1 |
 
 ## Template
 
