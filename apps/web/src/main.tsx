@@ -4,6 +4,7 @@ import { I18nextProvider } from "react-i18next";
 import { App } from "./App.tsx";
 import { DARK_QUERY, followColourScheme } from "./color-scheme.ts";
 import { createI18n, detectLanguage } from "./i18n.ts";
+import { registerShellWorker } from "./pwa/register.ts";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -20,3 +21,5 @@ createRoot(root).render(
     </I18nextProvider>
   </StrictMode>,
 );
+
+registerShellWorker(navigator.serviceWorker, import.meta.env.PROD);
