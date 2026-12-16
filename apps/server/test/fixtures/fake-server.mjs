@@ -12,9 +12,14 @@ const launches = () =>
 
 record("start");
 
+const rolledBack = () => readFileSync(FAKE_LOG, "utf8").split("\n").includes("rollback");
+
 if (FAKE_MODE === "crash" || (FAKE_MODE === "crash-twice" && launches() <= 2)) {
   process.exit(1);
 }
+if (FAKE_MODE === "crash-until-rollback" && !rolledBack()) process.exit(1);
+// The server's own request for a restart, as after a plugin install.
+if (FAKE_MODE === "restart-once" && launches() === 1) process.exit(75);
 
 const ready = FAKE_MODE !== "never-ready";
 const server = createServer((req, res) => {

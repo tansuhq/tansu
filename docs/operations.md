@@ -31,6 +31,7 @@ An empty value counts as unset: `TANSU_PORT=` in a compose file means the defaul
 | `TANSU_DATA_DIR` | `/data` | An absolute path: the directory that holds the database, installed plugins and backups. |
 | `TANSU_PUBLIC_URL` | unset | The address users reach Tansu at, `http` or `https`, with an optional path and no credentials, query or fragment (`https://tansu.example.org`). A trailing slash is dropped. When it is `https`, session cookies are `Secure` ([security model](security-model.md)). |
 | `TANSU_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+| `TANSU_NPM_REGISTRY` | `https://registry.npmjs.org/` | The npm registry plugins install from, `http` or `https`, with an optional path and no credentials, query or fragment (`http://verdaccio:4873/`). A trailing slash is added. The install pipeline reads package metadata from it and passes it to npm ([plugin API](plugin-api.md#install-upgrade-and-removal)). |
 
 Later releases add variables to this table as their features arrive.
 

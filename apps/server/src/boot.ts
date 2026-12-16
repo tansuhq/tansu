@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { argon2idHasher, discoverPlugins, openDatabase, readMigrations } from "@tansuhq/adapter-node";
-import type { ContractDefinition } from "@tansuhq/contracts";
+import { CONTRACTS, type ContractDefinition } from "@tansuhq/contracts";
 import {
   CORE_MIGRATIONS_OWNER,
   createApi,
@@ -20,9 +20,11 @@ import {
 import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { createServer } from "./http.ts";
+import { createInstaller, installRoutes } from "./install.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
 import { pluginAssets } from "./plugin-assets.ts";
 import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
+import { type Npm, npmRunner } from "./plugin-tree.ts";
 import { readSpecs } from "./specs.ts";
 import { uiRoutes } from "./ui-catalog.ts";
 
@@ -78,6 +80,9 @@ export async function boot({
   logLevel = "info",
   setupTimeoutMs,
   contracts,
+  npmRegistry = "https://registry.npmjs.org/",
+  npm = npmRunner(),
+  restart = () => {},
 }: {
   dataDir: string;
   webRoot: string;
@@ -95,6 +100,11 @@ export async function boot({
   setupTimeoutMs?: number;
   /** The contracts plugins may use; defaults to @tansuhq/contracts' registry. */
   contracts?: ReadonlyMap<string, ContractDefinition>;
+  /** TANSU_NPM_REGISTRY, ending in a slash. */
+  npmRegistry?: string;
+  npm?: Npm;
+  /** Ends the process so the supervisor starts it again, after a plugin change. */
+  restart?: () => void;
 }): Promise<Booted> {
   const { app, markReady, mountApi, mountPluginAssets } = createServer({ webRoot });
   const sink = logSink({ level: logLevel, write: log });
@@ -170,6 +180,28 @@ export async function boot({
     const configSchemas = readConfigSchemas(specSources, sink);
     uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas);
     pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host });
+    const installer = createInstaller({
+      dir: join(dataDir, "plugins"),
+      registry: npmRegistry,
+      npm,
+      backup: () => database.backup(backupDir),
+      coreVersion: coreVersion(),
+      contracts: new Set((contracts ?? CONTRACTS).keys()),
+      installed: () =>
+        plugins.plugins.flatMap((plugin) =>
+          plugin.state === "ready"
+            ? [
+                {
+                  packageName: plugin.packageName,
+                  pluginId: plugin.pluginId,
+                  provides: plugin.manifest?.provides ?? [],
+                },
+              ]
+            : [],
+        ),
+      log: sink,
+    });
+    installRoutes(api, installer, restart);
   } catch (error) {
     host?.stop();
     await database.close();

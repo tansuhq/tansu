@@ -14,6 +14,8 @@ export type Config = {
   /** Origin plus optional path, without a trailing slash; null when unset. */
   publicUrl: string | null;
   logLevel: LogLevel;
+  /** The registry plugins install from: an http(s) URL ending in a slash. */
+  npmRegistry: string;
 };
 
 export type Environment = Record<string, string | undefined>;
@@ -45,6 +47,9 @@ const publicUrl = z.string().transform((value, ctx) => {
   return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
 });
 
+// A registry is a base URL: npm appends package names to it.
+const registryUrl = publicUrl.transform((value) => `${value}/`);
+
 // Each variable: its schema, the message when the value is invalid, and the
 // default when it is unset or empty.
 const VARIABLES = {
@@ -59,6 +64,11 @@ const VARIABLES = {
     schema: z.enum(LOG_LEVELS),
     message: `must be one of ${LOG_LEVELS.join(", ")}`,
     fallback: "info",
+  },
+  TANSU_NPM_REGISTRY: {
+    schema: registryUrl,
+    message: "must be an http or https URL without credentials, query or fragment",
+    fallback: "https://registry.npmjs.org/",
   },
 } as const;
 
@@ -122,6 +132,7 @@ export function parseConfig(env: Environment): ConfigResult {
       dataDir: values.TANSU_DATA_DIR as string,
       publicUrl: values.TANSU_PUBLIC_URL as string | null,
       logLevel: values.TANSU_LOG_LEVEL as LogLevel,
+      npmRegistry: values.TANSU_NPM_REGISTRY as string,
     },
     warnings,
   };
