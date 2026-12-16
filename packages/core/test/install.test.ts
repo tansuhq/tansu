@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  candidateDetails,
   checkInstallCandidate,
   type InstalledPlugin,
   isRegistryName,
@@ -151,5 +152,46 @@ describe("checkInstallCandidate", () => {
       tansu: { manifest: 1, id: "dusk", kind: "theme", theme: { css: "t.css", palette: "p.json", modes: ["dark"] } },
     };
     expect(check(doc)).toEqual({ ok: true, pluginId: "dusk" });
+  });
+});
+
+describe("candidateDetails", () => {
+  const installed: InstalledPlugin[] = [
+    { packageName: "@tansuhq/plugin-greeting", pluginId: "greeting", provides: ["greeting@1"] },
+    { packageName: "tansu-plugin-hello", pluginId: "hello", provides: ["other@1"] },
+  ];
+  const doc = (extra: Record<string, unknown> = {}, tansu: Record<string, unknown> = {}) => ({
+    name: "tansu-plugin-hello",
+    version: "1.0.0",
+    engines: { tansu: "0.x" },
+    tansu: { manifest: 1, id: "hello", kind: "domain", runtimes: ["node"], ...tansu },
+    ...extra,
+  });
+  const details = (d: Record<string, unknown>) => candidateDetails(d, { coreVersion: "0.4.0", installed });
+
+  it("describes the manifest, the engines range and each requires against the ready plugins", () => {
+    expect(details(doc({}, { provides: ["x@1"], requires: ["greeting@1", "other@1"] }))).toEqual({
+      pluginId: "hello",
+      kind: "domain",
+      engines: "0.x",
+      enginesSatisfied: true,
+      provides: ["x@1"],
+      // other@1 comes from the package being replaced, so it does not count.
+      requires: [
+        { contract: "greeting@1", satisfied: true },
+        { contract: "other@1", satisfied: false },
+      ],
+    });
+  });
+
+  it("reports a missing or excluding engines range, and null for a bad manifest", () => {
+    expect(details(doc({ engines: { tansu: "^9.0.0" } }))).toMatchObject({
+      engines: "^9.0.0",
+      enginesSatisfied: false,
+    });
+    expect(details(doc({ engines: undefined }))).toMatchObject({ engines: null, enginesSatisfied: false });
+    expect(details(doc({ engines: { tansu: "not a range" } }))).toMatchObject({ engines: null });
+    expect(details(doc({}, { kind: "nonsense" }))).toBeNull();
+    expect(details({ name: "x" })).toBeNull();
   });
 });

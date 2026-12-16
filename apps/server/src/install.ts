@@ -2,6 +2,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type ApiEnv,
+  type CandidateDetails,
+  candidateDetails,
   checkInstallCandidate,
   type InstalledPlugin,
   isRegistryName,
@@ -26,6 +28,8 @@ import {
 // never a URL, path or git spec. Nothing installed is imported here: the
 // new code loads at the restart that follows.
 
+type Refusal = Extract<InstallOutcome, { ok: false }>;
+
 export type InstallOutcome =
   | { ok: true; package: string; version: string; pluginId: string }
   | {
@@ -49,13 +53,46 @@ export type InstallerOptions = {
   contracts: ReadonlySet<string>;
   /** The ready plugins, for `requires` and duplicate ids. */
   installed: () => readonly InstalledPlugin[];
+  /** The version each loaded package runs, for the dry run; none by default. */
+  versions?: () => ReadonlyMap<string, string>;
   fetch?: typeof fetch;
   now?: () => Date;
   log?: (line: string) => void;
   registryTimeoutMs?: number;
 };
 
-export type Installer = { install(name: unknown, version: unknown): Promise<InstallOutcome> };
+/** The dry run: what installing would mean, before anything is installed. */
+export type CheckOutcome =
+  | {
+      ok: true;
+      package: string;
+      /** The exact version the request resolves to. */
+      version: string;
+      /** The version this instance runs, or null. */
+      installed: string | null;
+      /** Whether the install pipeline would accept it; `reason` says why not. */
+      installable: boolean;
+      reason: string | null;
+      /** Null when the manifest is invalid. */
+      plugin: CandidateDetails | null;
+    }
+  | Refusal;
+
+/** A loaded plugin as GET /_tansu/plugins lists it. */
+export type LoadedPluginRow = {
+  package: string;
+  pluginId: string | null;
+  version: string | null;
+  source: "standard" | "installed";
+  state: "ready" | "disabled";
+  /** Why it is disabled, or null. */
+  reason: string | null;
+};
+
+export type Installer = {
+  install(name: unknown, version: unknown): Promise<InstallOutcome>;
+  check(name: unknown, version: unknown): Promise<CheckOutcome>;
+};
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -68,7 +105,7 @@ export function createInstaller(options: InstallerOptions): Installer {
   // One change at a time; after a success, none until the restart.
   let state: "idle" | "busy" | "done" = "idle";
 
-  const fail = (status: 404 | 409 | 422 | 500 | 502, code: string, text: string): InstallOutcome => ({
+  const fail = (status: Refusal["status"], code: string, text: string): Refusal => ({
     ok: false,
     status,
     code,
@@ -78,7 +115,7 @@ export function createInstaller(options: InstallerOptions): Installer {
     log(JSON.stringify({ level: "warn", message: text, ...fields }));
 
   // Step 1: the packument, read as plain JSON; a redirect is refused.
-  async function packument(name: string): Promise<{ doc: Record<string, unknown> } | { failed: InstallOutcome }> {
+  async function packument(name: string): Promise<{ doc: Record<string, unknown> } | { failed: Refusal }> {
     let response: Response;
     try {
       response = await fetchJson(packumentUrl(registry, name), {
@@ -149,13 +186,45 @@ export function createInstaller(options: InstallerOptions): Installer {
     return { ok: true, package: name, version, pluginId };
   }
 
+  const invalid = (name: unknown, version: unknown): Refusal | null => {
+    const fields: Record<string, string> = {};
+    if (typeof name !== "string" || !isRegistryName(name)) fields.name = "invalid";
+    if (typeof version !== "string" || !isVersionSpec(version)) fields.version = "invalid";
+    return Object.keys(fields).length
+      ? { ...fail(422, "validation", "name a registry package and a version, range or tag"), fields }
+      : null;
+  };
+
   return {
+    async check(name, version = "latest") {
+      const refused = invalid(name, version);
+      if (refused) return refused;
+      const fetched = await packument(name as string);
+      if ("failed" in fetched) return fetched.failed;
+      const exact = resolveVersion(fetched.doc, version as string);
+      if (!exact) return fail(404, "version_not_found", `${name} has no version matching ${version}`);
+      const raw = (fetched.doc.versions as Record<string, unknown>)[exact];
+      const manifest =
+        typeof raw === "object" && raw !== null && (raw as { name?: unknown }).name === name
+          ? (raw as Record<string, unknown>)
+          : null;
+      const checked = manifest
+        ? candidate(manifest)
+        : ({ ok: false, reason: "the registry metadata is not a package" } as const);
+      return {
+        ok: true,
+        package: name as string,
+        version: exact,
+        installed: options.versions?.().get(name as string) ?? null,
+        installable: checked.ok,
+        reason: checked.ok ? null : checked.reason,
+        plugin: manifest ? candidateDetails(manifest, { coreVersion, installed: options.installed() }) : null,
+      };
+    },
+
     async install(name, version = "latest") {
-      const fields: Record<string, string> = {};
-      if (typeof name !== "string" || !isRegistryName(name)) fields.name = "invalid";
-      if (typeof version !== "string" || !isVersionSpec(version)) fields.version = "invalid";
-      if (Object.keys(fields).length)
-        return { ...fail(422, "validation", "name a registry package and a version, range or tag"), fields };
+      const refused = invalid(name, version);
+      if (refused) return refused;
       if (state !== "idle" || readPendingChange(dir))
         return fail(409, "change_pending", "another plugin change is running or waits for a restart");
       state = "busy";
@@ -186,11 +255,33 @@ export function createInstaller(options: InstallerOptions): Installer {
 }
 
 /**
- * POST /_tansu/plugins/install, admin only: `{ name, version? }`. On success
- * it answers 202 and then calls `restart`, which ends this process so the
- * supervisor starts it again with the new plugin.
+ * The admin's install routes. POST /_tansu/plugins/install `{ name, version? }`
+ * answers 202 on success and then calls `restart`, which ends this process
+ * so the supervisor starts it again with the new plugin. POST
+ * /_tansu/plugins/install/check takes the same body and installs nothing.
+ * GET /_tansu/plugins lists what this process loaded.
  */
-export function installRoutes(api: Hono<ApiEnv>, installer: Installer, restart: () => void): void {
+export function installRoutes(
+  api: Hono<ApiEnv>,
+  installer: Installer,
+  restart: () => void,
+  loaded: () => readonly LoadedPluginRow[] = () => [],
+): void {
+  // The dry run of POST /_tansu/plugins/install: same body, nothing installed.
+  api.post("/_tansu/plugins/install/check", requireRole("admin"), async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const { name, version } = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+    const outcome = await installer.check(name, version ?? "latest");
+    if (!outcome.ok) {
+      const { status, code, message: text, fields } = outcome;
+      return c.json({ error: { code, message: text, ...(fields ? { fields } : {}) } }, status);
+    }
+    const { ok: _, ...answer } = outcome;
+    return c.json(answer);
+  });
+  // The plugins this process loaded, for the dialog's result after a restart.
+  api.get("/_tansu/plugins", requireRole("admin"), (c) => c.json({ plugins: loaded() }));
+
   api.post("/_tansu/plugins/install", requireRole("admin"), async (c) => {
     const body: unknown = await c.req.json().catch(() => null);
     const { name, version } = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};

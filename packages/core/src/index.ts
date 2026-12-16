@@ -151,6 +151,8 @@ export {
 } from "./plugins/host-api.ts";
 export {
   type CandidateCheck,
+  type CandidateDetails,
+  candidateDetails,
   checkInstallCandidate,
   type InstalledPlugin,
   isRegistryName,

@@ -117,6 +117,7 @@ describe("createPluginCatalog", () => {
       { status: 500 },
       { objects: "nope" as unknown as unknown[] },
       { objects: [] },
+      { objects: [] },
     ]);
     await instance.list();
     advance(CATALOG_TTL_MS);
@@ -132,7 +133,18 @@ describe("createPluginCatalog", () => {
     expect((await instance.list())?.stale).toBe(true);
     expect((await instance.list())?.stale).toBe(true);
     expect(await instance.list()).toMatchObject({ plugins: [], stale: false });
-    expect(urls).toHaveLength(5);
+    expect(urls).toHaveLength(6);
+  });
+
+  it("searches the plain word when the qualified search finds nothing, as on Verdaccio", async () => {
+    const verdaccio = {
+      package: { name: "tansu-plugin-good", "dist-tags": { latest: "2.0.0" }, keywords: ["tansu-plugin"] },
+    };
+    const { instance, urls } = catalog([{ objects: [] }, { objects: [verdaccio] }]);
+    expect((await instance.list())?.plugins).toEqual([
+      { name: "tansu-plugin-good", version: "2.0.0", description: null, verified: true },
+    ]);
+    expect(urls).toEqual([searchUrl(REGISTRY, 0), `${REGISTRY}-/v1/search?text=tansu-plugin&size=250&from=0`]);
   });
 
   it("answers null when the registry fails and nothing is cached", async () => {

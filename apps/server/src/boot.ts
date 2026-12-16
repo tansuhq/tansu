@@ -196,7 +196,14 @@ export async function boot({
     const configSchemas = readConfigSchemas(specSources, sink);
     uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas);
     pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host });
+    const readyVersions = () =>
+      new Map(
+        plugins.plugins.flatMap((plugin) =>
+          plugin.state === "ready" && plugin.version ? [[plugin.packageName, plugin.version] as const] : [],
+        ),
+      );
     const installer = createInstaller({
+      versions: readyVersions,
       dir: join(dataDir, "plugins"),
       registry: npmRegistry,
       npm,
@@ -217,7 +224,16 @@ export async function boot({
         ),
       log: sink,
     });
-    installRoutes(api, installer, restart);
+    installRoutes(api, installer, restart, () =>
+      plugins.plugins.map(({ packageName, pluginId, version, source, state, reason }) => ({
+        package: packageName,
+        pluginId,
+        version,
+        source,
+        state,
+        reason,
+      })),
+    );
     catalogRoutes(
       api,
       createPluginCatalog({
@@ -226,12 +242,7 @@ export async function boot({
         log: sink,
         ...(registryFetch ? { fetch: registryFetch } : {}),
       }),
-      () =>
-        new Map(
-          plugins.plugins.flatMap((plugin) =>
-            plugin.state === "ready" && plugin.version ? [[plugin.packageName, plugin.version] as const] : [],
-          ),
-        ),
+      readyVersions,
     );
   } catch (error) {
     host?.stop();

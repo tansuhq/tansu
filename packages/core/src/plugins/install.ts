@@ -94,3 +94,41 @@ export function checkInstallCandidate(
   if (doc.gypfile === true) return fail("the package builds native code");
   return { ok: true, pluginId: manifest.id };
 }
+
+export type CandidateDetails = {
+  pluginId: string;
+  kind: string;
+  /** `engines.tansu`, or null when missing. */
+  engines: string | null;
+  enginesSatisfied: boolean;
+  provides: string[];
+  requires: { contract: string; satisfied: boolean }[];
+};
+
+/**
+ * What the install dialog shows about one version before install: the
+ * manifest's id and kind, `engines.tansu` against this core, and each
+ * `requires` against the ready plugins. Null when the manifest is invalid.
+ * Whether it may be installed is `checkInstallCandidate`'s answer.
+ */
+export function candidateDetails(
+  doc: Record<string, unknown>,
+  options: { coreVersion: string; installed: readonly InstalledPlugin[] },
+): CandidateDetails | null {
+  const parsed = PluginManifestSchema.safeParse(doc.tansu);
+  if (!parsed.success) return null;
+  const manifest = parsed.data;
+  const range = (doc.engines as Record<string, unknown> | undefined)?.tansu;
+  const engines = typeof range === "string" && semver.validRange(range) !== null ? range : null;
+  const provided = new Set(
+    options.installed.filter((plugin) => plugin.packageName !== doc.name).flatMap((plugin) => plugin.provides),
+  );
+  return {
+    pluginId: manifest.id,
+    kind: manifest.kind,
+    engines,
+    enginesSatisfied: engines !== null && semver.satisfies(options.coreVersion, engines, { includePrerelease: true }),
+    provides: [...(manifest.provides ?? [])],
+    requires: (manifest.requires ?? []).map((contract) => ({ contract, satisfied: provided.has(contract) })),
+  };
+}
