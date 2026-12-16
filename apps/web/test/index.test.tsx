@@ -9,15 +9,13 @@ describe("web", () => {
     expect(packageName).toBe("web");
   });
 
-  it("renders the shell at Home before the catalog arrives", async () => {
+  it("renders the loading line until it knows who is here", async () => {
     const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
     const html = renderToStaticMarkup(
       <I18nextProvider i18n={i18n}>
         <App fetch={async () => new Response(null, { status: 401 })} />
       </I18nextProvider>,
     );
-    expect(html).toContain("Tansu");
-    expect(html).toMatch(/<h1[^>]*>Home<\/h1>/);
-    expect(html).toContain('href="/settings"');
+    expect(html).toContain("Loading…");
   });
 });

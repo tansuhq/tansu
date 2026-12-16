@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "Tansu",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "offline": "The server cannot be reached. Reload to try again."
   },
   "plugins": {
     "count_one": "{{count}} plugin",
@@ -53,5 +54,49 @@
     "pattern": "Not in the expected form.",
     "format": "Not in the expected format.",
     "unknown": "Not a known setting."
+  },
+  "auth": {
+    "logout": "Log out",
+    "failed": "Something went wrong. Try again."
+  },
+  "setup": {
+    "title": "Set up Tansu",
+    "intro": "Create the administrator account and choose how this instance shows money and time. You can change the instance settings later.",
+    "username": "Administrator username",
+    "password": "Password",
+    "passwordHelp": "At least 15 characters. A few unrelated words make a good one.",
+    "currency": "Base currency",
+    "currencyHelp": "Totals and net worth are shown in this currency.",
+    "language": "Language",
+    "numberLocale": "Number format",
+    "numberLocaleHelp": "A locale such as en-GB or it-IT. Amounts will look like {{sample}}.",
+    "timeZone": "Time zone",
+    "timeZoneHelp": "An IANA name such as Europe/Rome. It decides when a day and a month begin.",
+    "create": "Create the administrator",
+    "creating": "Creating…",
+    "errors": {
+      "required": "Fill this in.",
+      "username": "A username has 1 to 64 characters.",
+      "password": "A password has 15 to 1,024 characters.",
+      "currency": "Choose a currency from the list.",
+      "language": "Choose English or Italian.",
+      "locale": "This is not a locale the browser can format numbers in.",
+      "timeZone": "This is not an IANA time zone name.",
+      "setup_done": "This instance is already set up. Reload to log in.",
+      "offline": "The server cannot be reached. Try again."
+    }
+  },
+  "login": {
+    "title": "Log in to Tansu",
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Log in",
+    "signingIn": "Logging in…",
+    "errors": {
+      "invalid_credentials": "Wrong username or password.",
+      "too_many_attempts": "Too many failed attempts. Wait a few minutes, then try again.",
+      "invalid_request": "Enter a username and a password.",
+      "offline": "The server cannot be reached. Try again."
+    }
   }
 }

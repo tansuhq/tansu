@@ -98,7 +98,7 @@ afterEach(async () => {
 
 async function session(server: Booted, role: Role) {
   await createUser(server.database.db, hasher, { username: role, password: "fifteen characters", role });
-  const response = await server.app.request("/api/auth/login", {
+  const response = await server.app.request("/api/_tansu/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username: role, password: "fifteen characters" }),

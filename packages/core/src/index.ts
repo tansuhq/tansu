@@ -83,3 +83,18 @@ export {
   writePluginConfig,
 } from "./settings/config.ts";
 export { settings } from "./settings/schema.ts";
+export {
+  adminExists,
+  CORE_SETTINGS_OWNER,
+  checkSetup,
+  currencyExponent,
+  type InstanceSettings,
+  LANGUAGES,
+  type Language,
+  numberLocale,
+  readInstanceSettings,
+  runSetup,
+  type SetupFieldErrors,
+  type SetupInput,
+  timeZone,
+} from "./setup.ts";

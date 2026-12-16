@@ -31,11 +31,24 @@ export function pluginLogger(pluginId: string, sink: (line: string) => void): Lo
   return { debug, info, warn, error };
 }
 
-/** `now`, `today` and `month` in the instance's time zone. */
-export function instanceClock(timeZone: string, now: () => Date = () => new Date()) {
-  const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+/** `now`, `today` and `month` in the instance's time zone, read on each call when it is a function. */
+export function instanceClock(timeZone: string | (() => string), now: () => Date = () => new Date()) {
+  const zone = typeof timeZone === "function" ? timeZone : () => timeZone;
+  const formats = new Map<string, Intl.DateTimeFormat>();
+  const formatFor = (name: string) => {
+    let format = formats.get(name);
+    if (!format) {
+      format = new Intl.DateTimeFormat("en-CA", { timeZone: name, year: "numeric", month: "2-digit", day: "2-digit" });
+      formats.set(name, format);
+    }
+    return format;
+  };
   const today = () => {
-    const parts = Object.fromEntries(format.formatToParts(now()).map((part) => [part.type, part.value]));
+    const parts = Object.fromEntries(
+      formatFor(zone())
+        .formatToParts(now())
+        .map((part) => [part.type, part.value]),
+    );
     return `${parts.year}-${parts.month}-${parts.day}`;
   };
   return { now, today, month: () => today().slice(0, 7) };
@@ -56,6 +69,8 @@ export type HostApiHandle = {
   close: () => void;
   /** Replaces what `api.config` returns; the caller fires config.changed. */
   setConfig: (config: Readonly<Record<string, unknown>>) => void;
+  /** Replaces what `api.instance` returns and the time zone `api.clock` uses. */
+  setInstance: (instance: Instance) => void;
 };
 
 export function createHostApi(options: {
@@ -73,6 +88,7 @@ export function createHostApi(options: {
   const id = options.plugin.id;
   const { broker, manifest, source } = options;
   let config = Object.freeze({ ...options.config });
+  let instance: Instance = Object.freeze({ ...options.instance });
   const self = { id, source, manifest };
   let open = true;
   const registrations: Registrations = {
@@ -124,8 +140,10 @@ export function createHostApi(options: {
     http: { fetch: later("http.fetch", "a later slice") as typeof fetch },
     logger: pluginLogger(id, options.log),
     i18n: { t: later("i18n.t", "i18n, M1-20") },
-    instance: Object.freeze({ ...options.instance }),
-    clock: instanceClock(options.instance.timeZone, options.now),
+    get instance() {
+      return instance;
+    },
+    clock: instanceClock(() => instance.timeZone, options.now),
     signal: options.signal,
   };
   return {
@@ -136,6 +154,9 @@ export function createHostApi(options: {
     },
     setConfig: (next) => {
       config = Object.freeze({ ...next });
+    },
+    setInstance: (next) => {
+      instance = Object.freeze({ ...next });
     },
   };
 }

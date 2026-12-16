@@ -2,6 +2,7 @@ import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { Database } from "../database.ts";
+import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
 import type { PasswordHasher } from "./password.ts";
 import { FailureLimiter } from "./rate-limit.ts";
 import type { Role } from "./schema.ts";
@@ -17,7 +18,7 @@ export type ApiEnv = { Variables: { user: User | undefined } };
 export const LOGIN_ACCOUNT_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
 export const LOGIN_ADDRESS_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 };
 
-const fail = (c: Context, status: 400 | 401 | 403 | 415 | 429, code: string, message: string) =>
+const fail = (c: Context, status: 400 | 401 | 403 | 409 | 415 | 429, code: string, message: string) =>
   c.json({ error: { code, message } }, status);
 
 /**
@@ -58,15 +59,25 @@ export type AuthOptions = {
   secure: boolean;
   /** The client's address as the platform sees it, for the per-address login limit. */
   clientAddress: (c: Context) => string | undefined;
+  /** Called once setup has stored the instance settings, so the running instance can use them. */
+  onSetup?: (instance: InstanceSettings) => void | Promise<void>;
   now?: () => Date;
 };
 
 /**
  * The `/api` app: the write guard and the session lookup on every request,
- * then `/api/auth/login`, `/api/auth/logout` and `/api/auth/me`. Later
- * routes (plugins, settings) mount on the app this returns.
+ * then the core's account routes under `/api/_tansu/`: `setup` (status and
+ * first-boot setup), `login`, `logout` and `me`. Later routes (plugins,
+ * settings) mount on the app this returns.
  */
-export function createApi({ db, hasher, secure, clientAddress, now = () => new Date() }: AuthOptions): Hono<ApiEnv> {
+export function createApi({
+  db,
+  hasher,
+  secure,
+  clientAddress,
+  onSetup,
+  now = () => new Date(),
+}: AuthOptions): Hono<ApiEnv> {
   const cookie = sessionCookieName(secure);
   const clock = () => now().getTime();
   // Accounts are keyed by user id: one entry per real user, so the map
@@ -88,7 +99,42 @@ export function createApi({ db, hasher, secure, clientAddress, now = () => new D
     return next();
   });
 
-  api.post("/auth/login", async (c) => {
+  const startSession = async (c: Context, user: User) => {
+    const session = await createSession(db, user.id, now());
+    setCookie(c, cookie, session.token, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+      secure,
+      maxAge: Math.floor(SESSION_ABSOLUTE_MS / 1000),
+    });
+    return c.json({ user: { id: user.id, username: user.username, role: user.role } });
+  };
+
+  // Public: the shell asks before anyone can log in. `language` is the
+  // instance's default UI language, for the login page.
+  api.get("/_tansu/setup", async (c) => {
+    if (!(await adminExists(db))) return c.json({ needed: true });
+    const instance = await readInstanceSettings(db);
+    return c.json({ needed: false, ...(instance ? { language: instance.language } : {}) });
+  });
+
+  api.post("/_tansu/setup", async (c) => {
+    if (await adminExists(db)) return fail(c, 409, "setup_done", "this instance is already set up");
+    const checked = checkSetup(await c.req.json().catch(() => null));
+    if (!checked.ok)
+      return c.json(
+        { error: { code: "validation", message: "some fields are not valid", fields: checked.fields } },
+        422,
+      );
+    const user = await runSetup(db, hasher, checked, now);
+    if (!user) return fail(c, 409, "setup_done", "this instance is already set up");
+    await onSetup?.(checked.instance);
+    // The admin is signed in: setup is the first login.
+    return startSession(c, user);
+  });
+
+  api.post("/_tansu/login", async (c) => {
     const body = LoginSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return fail(c, 400, "invalid_request", "send a username and a password");
     const address = clientAddress(c) ?? "unknown";
@@ -115,25 +161,17 @@ export function createApi({ db, hasher, secure, clientAddress, now = () => new D
 
     accounts.reset(account);
     byAddress.forgive(address);
-    const session = await createSession(db, user.id, now());
-    setCookie(c, cookie, session.token, {
-      path: "/",
-      httpOnly: true,
-      sameSite: "Lax",
-      secure,
-      maxAge: Math.floor(SESSION_ABSOLUTE_MS / 1000),
-    });
-    return c.json({ user: { id: user.id, username: user.username, role: user.role } });
+    return startSession(c, user);
   });
 
-  api.post("/auth/logout", async (c) => {
+  api.post("/_tansu/logout", async (c) => {
     const token = getCookie(c, cookie);
     if (token) await revokeSession(db, token);
     deleteCookie(c, cookie, { path: "/", secure, httpOnly: true, sameSite: "Lax" });
     return c.body(null, 204);
   });
 
-  api.get("/auth/me", requireRole("viewer"), (c) => c.json({ user: c.get("user") }));
+  api.get("/_tansu/me", requireRole("viewer"), (c) => c.json({ user: c.get("user") }));
 
   api.notFound((c) => c.json({ error: { code: "not_found", message: "no such endpoint" } }, 404));
   return api;

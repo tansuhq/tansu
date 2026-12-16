@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "Tansu",
-    "loading": "Caricamento…"
+    "loading": "Caricamento…",
+    "offline": "Il server non risponde. Ricarica per riprovare."
   },
   "plugins": {
     "count_one": "{{count}} plugin",
@@ -54,5 +55,49 @@
     "pattern": "Non è nella forma attesa.",
     "format": "Non è nel formato atteso.",
     "unknown": "Non è un'impostazione nota."
+  },
+  "auth": {
+    "logout": "Esci",
+    "failed": "Qualcosa è andato storto. Riprova."
+  },
+  "setup": {
+    "title": "Configura Tansu",
+    "intro": "Crea l'account amministratore e scegli come questa istanza mostra importi e date. Le impostazioni dell'istanza si possono cambiare in seguito.",
+    "username": "Nome utente dell'amministratore",
+    "password": "Password",
+    "passwordHelp": "Almeno 15 caratteri. Qualche parola scollegata fra loro funziona bene.",
+    "currency": "Valuta di base",
+    "currencyHelp": "Totali e patrimonio sono mostrati in questa valuta.",
+    "language": "Lingua",
+    "numberLocale": "Formato dei numeri",
+    "numberLocaleHelp": "Un locale come it-IT o en-GB. Gli importi appariranno così: {{sample}}.",
+    "timeZone": "Fuso orario",
+    "timeZoneHelp": "Un nome IANA come Europe/Rome. Decide quando iniziano un giorno e un mese.",
+    "create": "Crea l'amministratore",
+    "creating": "Creazione…",
+    "errors": {
+      "required": "Compila questo campo.",
+      "username": "Un nome utente ha da 1 a 64 caratteri.",
+      "password": "Una password ha da 15 a 1.024 caratteri.",
+      "currency": "Scegli una valuta dall'elenco.",
+      "language": "Scegli inglese o italiano.",
+      "locale": "Il browser non sa formattare i numeri con questo locale.",
+      "timeZone": "Questo non è il nome di un fuso orario IANA.",
+      "setup_done": "Questa istanza è già configurata. Ricarica per accedere.",
+      "offline": "Il server non risponde. Riprova."
+    }
+  },
+  "login": {
+    "title": "Accedi a Tansu",
+    "username": "Nome utente",
+    "password": "Password",
+    "signIn": "Accedi",
+    "signingIn": "Accesso…",
+    "errors": {
+      "invalid_credentials": "Nome utente o password errati.",
+      "too_many_attempts": "Troppi tentativi falliti. Aspetta qualche minuto e riprova.",
+      "invalid_request": "Inserisci nome utente e password.",
+      "offline": "Il server non risponde. Riprova."
+    }
   }
 }

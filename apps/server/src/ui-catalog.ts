@@ -139,13 +139,15 @@ export function uiRoutes(
   api: Hono<ApiEnv>,
   plugins: readonly LoadedPlugin[],
   specs: Specs,
-  instance: CatalogInstance,
+  /** Read on each request: setup changes it while the server runs. */
+  instance: CatalogInstance | (() => CatalogInstance),
   configSchemas: ConfigSchemas = new Map(),
 ): void {
   api.get("/_tansu/ui", requireRole("viewer"), (c) => {
     const user = c.get("user");
     // requireRole has already turned an anonymous request away.
-    const catalog = uiCatalog(plugins, user?.role ?? "viewer", specs, instance, configSchemas);
+    const current = typeof instance === "function" ? instance() : instance;
+    const catalog = uiCatalog(plugins, user?.role ?? "viewer", specs, current, configSchemas);
     c.header("Cache-Control", "no-store");
     return c.json(catalog);
   });

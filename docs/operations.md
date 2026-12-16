@@ -17,6 +17,8 @@ serves Tansu on <http://localhost:7070> and keeps everything mutable in the name
 - starts the supervisor, which starts the server and restarts it when it exits;
 - declares a `HEALTHCHECK` on `/health` and exposes port 7070.
 
+On first boot the browser lands on `/setup`: the admin's username and password, the base currency, the UI language, the number format and the time zone. Until that form is sent, anyone who can reach the port can become the admin, so finish setup before exposing the instance. The instance settings live in the database (`_tansu_settings`), not in environment variables.
+
 ## Configuration
 
 Tansu reads its configuration from `TANSU_*` environment variables once, at boot. A value that fails validation stops the process with a message that names the variable; the message never repeats the value, because some values are secrets. A `TANSU_*` name that Tansu does not know produces a warning and is otherwise ignored, so a typo shows up in the logs instead of silently doing nothing.

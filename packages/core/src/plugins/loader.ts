@@ -53,6 +53,8 @@ export type PluginHost = {
    * thrown back. No restart.
    */
   setConfig(pluginId: string, config: Readonly<Record<string, unknown>>): Promise<void>;
+  /** Hands every loaded plugin the instance settings that setup stored: `api.instance` and `api.clock` follow. */
+  setInstance(instance: Instance): void;
 };
 
 export type LoadOptions = {
@@ -274,6 +276,9 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     },
     stop: () => controller.abort(),
     warnings: broker.warnings,
+    setInstance: (instance) => {
+      for (const handle of handles.values()) handle.setInstance(instance);
+    },
     setConfig: async (pluginId, config) => {
       const candidate = candidates.find((c) => c.pluginId === pluginId && c.state === "ready");
       const handle = candidate && handles.get(candidate);

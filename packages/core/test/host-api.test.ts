@@ -79,6 +79,20 @@ describe("createHostApi", () => {
     expect(Object.isFrozen(h.api.config)).toBe(true);
   });
 
+  it("swaps the instance it serves, and the clock's time zone with it, when setup stores new settings", () => {
+    const h = handle();
+    h.setInstance({ ...instance, baseCurrency: "JPY", currencyExponent: 0, timeZone: "America/Los_Angeles" });
+    expect(h.api.instance).toEqual({
+      ...instance,
+      baseCurrency: "JPY",
+      currencyExponent: 0,
+      timeZone: "America/Los_Angeles",
+    });
+    expect(Object.isFrozen(h.api.instance)).toBe(true);
+    // 12:30 UTC on 31 January is still 31 January in Los Angeles.
+    expect(h.api.clock.today()).toBe("2026-01-31");
+  });
+
   it("serves the plugin, a frozen config and instance, and the clock in the instance's zone", () => {
     const { api } = handle();
     expect(api.plugin).toEqual({ id: "demo", version: "1.2.3" });

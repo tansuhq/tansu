@@ -30,7 +30,7 @@ async function start(publicUrl?: string) {
 }
 
 const login = (server: Booted, username: string, password: string, headers: Record<string, string> = {}) =>
-  server.app.request("/api/auth/login", {
+  server.app.request("/api/_tansu/login", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify({ username, password }),
@@ -57,7 +57,7 @@ describe("login", () => {
     expect(cookie).toMatch(
       /^__Host-tansu_session=[A-Za-z0-9_-]{43}; Max-Age=2592000; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
     );
-    const me = await server.app.request("/api/auth/me", { headers: { Cookie: cookieOf(response) } });
+    const me = await server.app.request("/api/_tansu/me", { headers: { Cookie: cookieOf(response) } });
     expect(me.status).toBe(200);
   });
 
@@ -73,7 +73,7 @@ describe("login", () => {
 
   it("answers 400 for a body without username and password", async () => {
     const server = await start();
-    const response = await server.app.request("/api/auth/login", {
+    const response = await server.app.request("/api/_tansu/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "not json",
@@ -83,7 +83,7 @@ describe("login", () => {
 
   it("rejects a form post and a cross-site request before checking credentials", async () => {
     const server = await start();
-    const form = await server.app.request("/api/auth/login", {
+    const form = await server.app.request("/api/_tansu/login", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: "username=alice&password=correct+horse+battery",
@@ -143,23 +143,23 @@ describe("sessions over HTTP", () => {
   it("me answers the user with the cookie and 401 without it; logout revokes", async () => {
     const server = await start();
     const cookie = cookieOf(await login(server, "alice", "correct horse battery"));
-    expect((await server.app.request("/api/auth/me")).status).toBe(401);
-    const me = await server.app.request("/api/auth/me", { headers: { Cookie: cookie } });
+    expect((await server.app.request("/api/_tansu/me")).status).toBe(401);
+    const me = await server.app.request("/api/_tansu/me", { headers: { Cookie: cookie } });
     expect(await me.json()).toEqual({ user: { id: 1, username: "alice", role: "editor" } });
 
-    const logout = await server.app.request("/api/auth/logout", {
+    const logout = await server.app.request("/api/_tansu/logout", {
       method: "POST",
       headers: { Cookie: cookie, "Content-Type": "application/json" },
       body: "{}",
     });
     expect(logout.status).toBe(204);
     expect(logout.headers.get("Set-Cookie")).toMatch(/^tansu_session=; Max-Age=0; Path=\//);
-    expect((await server.app.request("/api/auth/me", { headers: { Cookie: cookie } })).status).toBe(401);
+    expect((await server.app.request("/api/_tansu/me", { headers: { Cookie: cookie } })).status).toBe(401);
   });
 
   it("logout without a session still clears the cookie", async () => {
     const server = await start();
-    const logout = await server.app.request("/api/auth/logout", {
+    const logout = await server.app.request("/api/_tansu/logout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "{}",

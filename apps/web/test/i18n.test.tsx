@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
-import { App } from "../src/App.tsx";
+import { App, AppView } from "../src/App.tsx";
+import { EMPTY_CATALOG } from "../src/catalog.ts";
 import { createI18n, detectLanguage, localeUrl } from "../src/i18n.ts";
 
 const notFound = async () => new Response("{}", { status: 404 });
@@ -68,10 +69,26 @@ describe("App", () => {
     const i18n = await createI18n({ language: "it", fetch: notFound });
     const html = renderToStaticMarkup(
       <I18nextProvider i18n={i18n}>
-        <App />
+        <AppView
+          session={{ phase: "signed-in", user: { id: 1, username: "ada", role: "admin" } }}
+          pathname="/"
+          search=""
+          catalog={{ catalog: EMPTY_CATALOG, failed: false }}
+          signedIn={() => {}}
+          signOut={() => {}}
+        />
       </I18nextProvider>,
     );
     expect(html).toContain("Impostazioni");
+    expect(html).toContain(">Esci</button>");
     expect(html).toContain('lang="it"');
+    // Before the session is known, the loading line is Italian too.
+    expect(
+      renderToStaticMarkup(
+        <I18nextProvider i18n={i18n}>
+          <App />
+        </I18nextProvider>,
+      ),
+    ).toContain("Caricamento");
   });
 });
