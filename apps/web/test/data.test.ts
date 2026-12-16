@@ -39,6 +39,22 @@ describe("createDataScope", () => {
     await expect(scope.load("/api/p/x/a")).rejects.toBeInstanceOf(DataError);
   });
 
+  it("refreshes: forgets every answer, counts, and tells each listener until it stops listening", async () => {
+    let calls = 0;
+    const scope = createDataScope(async () => Response.json({ call: ++calls }));
+    await scope.load("/api/p/x/a");
+    const heard: number[] = [];
+    const stop = scope.subscribe(() => heard.push(scope.generation()));
+    expect(scope.generation()).toBe(0);
+    const { refresh } = scope;
+    refresh();
+    expect(await scope.load("/api/p/x/a")).toEqual({ call: 2 });
+    stop();
+    scope.refresh();
+    expect(heard).toEqual([1]);
+    expect(scope.generation()).toBe(2);
+  });
+
   it("keeps an answer but not a failure, so asking again fetches again", async () => {
     let calls = 0;
     const scope = createDataScope(async () =>

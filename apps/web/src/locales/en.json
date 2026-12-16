@@ -158,7 +158,15 @@
   "blocks": {
     "error": "This could not be loaded.",
     "empty": "Nothing to show yet.",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "form": {
+      "saved": "Saved.",
+      "stale": "This changed elsewhere since you opened it. Reload to see the latest version, then make your change again.",
+      "reload": "Reload",
+      "failed": "This could not be saved. Try again.",
+      "confirmDelete": "This cannot be undone. Go ahead?",
+      "cancel": "Cancel"
+    }
   },
   "validation": {
     "type": "Not the right kind of value.",

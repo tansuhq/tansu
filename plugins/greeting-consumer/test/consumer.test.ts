@@ -93,6 +93,33 @@ describe("greeting-consumer's ui data", () => {
     harness.close();
   });
 
+  it("adds a name through its form, refusing one already there field by field", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const post = (body: unknown) =>
+      harness.request("/names", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const added = await post({ name: " Hedy " });
+    expect(added.status).toBe(201);
+    expect(await added.json()).toEqual({ id: 13 });
+    const rows = (await (await harness.request("/table/greetings?sort=name")).json()).rows;
+    expect(rows.map((row: { name: string }) => row.name)).toContain("Hedy");
+    const taken = await post({ name: "ada" });
+    expect(taken.status).toBe(422);
+    expect(await taken.json()).toEqual({
+      error: {
+        code: "validation",
+        message: "some fields are not valid",
+        fields: { name: "greeting-consumer:form.taken" },
+      },
+    });
+    for (const bad of [{ name: "" }, { name: "x".repeat(41) }, { name: 3 }, null])
+      expect((await post(bad)).status).toBe(400);
+    harness.close();
+  });
+
   it("ships page and widget specs the shell accepts", () => {
     const read = (path: string) => JSON.parse(readFileSync(join(dir, path), "utf8"));
     expect(resolveSpec("page", "ui/greetings.page.json", read)).toMatchObject({ ok: true });

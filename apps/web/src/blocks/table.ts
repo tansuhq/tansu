@@ -102,7 +102,7 @@ export function ariaSort(sort: Sort | null, field: string): "ascending" | "desce
   return sort.direction === "asc" ? "ascending" : "descending";
 }
 
-/** Rows after the first page, kept for the URL of the first page they follow. */
+/** Rows after the first page, kept for the first page they follow (`from`: its URL and the scope's refresh count). */
 export type Later = { from: string; rows: Row[]; cursor: string | null; loading: boolean; failed: boolean };
 
 export type TableState = {
@@ -118,7 +118,7 @@ export type TableState = {
  */
 export function tableState(
   spec: Pick<TableSpec, "paging">,
-  url: string | null,
+  from: string | null,
   first: BlockView<TableData>,
   later: Later | null,
   sort: Sort | null,
@@ -126,7 +126,7 @@ export function tableState(
 ): TableState {
   if (first.state !== "ready") return { view: first };
   if (spec.paging !== "cursor") return { view: { state: "ready", data: sortRows(first.data.rows, sort, collator) } };
-  const own = url !== null && later?.from === url ? later : null;
+  const own = from !== null && later?.from === from ? later : null;
   const rows = own?.rows ?? first.data.rows;
   const cursor = own ? own.cursor : (first.data.nextCursor ?? null);
   const view: BlockView<Row[]> = { state: "ready", data: rows };

@@ -13,6 +13,12 @@ export type DataScope = {
   load(url: string): Promise<unknown>;
   /** Aborts every request still in flight and forgets every answer; later loads fetch afresh. */
   abort(): void;
+  /** Forgets every answer and tells every block to load again: after a form submits. */
+  refresh(): void;
+  /** Calls `listener` after each refresh; returns the function that stops it. */
+  subscribe(listener: () => void): () => void;
+  /** How many refreshes there have been: a block loads again when it changes. */
+  generation(): number;
 };
 
 export class DataError extends Error {
@@ -26,7 +32,15 @@ export class DataError extends Error {
 
 export function createDataScope(fetch: Fetch): DataScope {
   let controller = new AbortController();
+  let generation = 0;
   const requests = new Map<string, Promise<unknown>>();
+  const listeners = new Set<() => void>();
+  const abort = () => {
+    controller.abort();
+    // React's strict mode unmounts and remounts once: the remount fetches again.
+    controller = new AbortController();
+    requests.clear();
+  };
   return {
     load(url) {
       let request = requests.get(url);
@@ -49,12 +63,19 @@ export function createDataScope(fetch: Fetch): DataScope {
       }
       return request;
     },
-    abort() {
-      controller.abort();
-      // React's strict mode unmounts and remounts once: the remount fetches again.
-      controller = new AbortController();
-      requests.clear();
+    abort,
+    refresh() {
+      abort();
+      generation += 1;
+      for (const listener of [...listeners]) listener();
     },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    generation: () => generation,
   };
 }
 
@@ -86,7 +107,7 @@ const isAbort = (error: unknown) => error instanceof DOMException && error.name 
  * is gone. A failure is logged for the plugin's author.
  */
 export function startLoad(
-  scope: DataScope,
+  scope: Pick<DataScope, "load">,
   url: string,
   report: (outcome: Outcome) => void,
   log: (message: string) => void = console.error,
