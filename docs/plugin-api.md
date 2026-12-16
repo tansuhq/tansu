@@ -103,7 +103,7 @@ The `"tansu"` field of `package.json`. The core reads it without running plugin 
 
 Outside the `"tansu"` field, the core reads `name`, `version`, `exports["."]`, `keywords` (the catalog lists packages with `tansu-plugin`), `license` and `engines.tansu` (a semver range against the core version; a plugin whose range excludes the running core is not loaded).
 
-Community plugins are unscoped and named `tansu-plugin-<id>`. `tansu plugin validate` checks the manifest and every file it references; CI runs it on every standard plugin (rule 16).
+Community plugins are unscoped and named `tansu-plugin-<id>`. `tansu plugin validate` checks the manifest and every file it references; CI runs it on every standard plugin (rule 16), with `--unbuilt` because it runs before the build that writes custom pages' modules.
 
 **Theme plugins** have no `exports`, `routes`, `migrations` or code: only `kind: "theme"`, `id`, `theme` and `locales` for the theme's display name.
 

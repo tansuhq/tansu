@@ -21,7 +21,8 @@ const dirs = existsSync(parent)
 
 if (dirs.length === 0) console.log("plugins: none in plugins/ yet");
 else {
-  process.exitCode = main(["plugin", "validate", ...dirs]);
+  // --unbuilt: verify runs before the build that writes custom pages' modules.
+  process.exitCode = main(["plugin", "validate", "--unbuilt", ...dirs]);
   // A plugin whose manifest failed has been reported; the ownership check needs a valid one.
   if (process.exitCode === 0)
     for (const dir of dirs)
