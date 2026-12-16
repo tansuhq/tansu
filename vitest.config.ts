@@ -17,6 +17,7 @@ export default defineConfig({
       // hold no logic; what they call is tested.
       exclude: [
         "apps/web/src/main.tsx",
+        "apps/web/src/pwa/sw-entry.ts",
         "apps/server/src/main.ts",
         "apps/server/src/supervise.ts",
         "apps/server/src/admin-main.ts",

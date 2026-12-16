@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img">
+  <title>Tansu</title>
+  <rect width="512" height="512" rx="96" fill="#1f2a37"/>
+  <g fill="none" stroke="#f4f1ea" stroke-width="24" stroke-linejoin="round">
+    <rect x="120" y="112" width="272" height="288" rx="16"/>
+    <path d="M120 208h272M120 304h272"/>
+  </g>
+  <g fill="#f4f1ea">
+    <circle cx="256" cy="160" r="14"/>
+    <circle cx="256" cy="256" r="14"/>
+    <circle cx="256" cy="352" r="14"/>
+  </g>
+</svg>
