@@ -11,6 +11,7 @@ import type {
 } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import type { Database } from "../database.ts";
+import { createLogger } from "../logger.ts";
 import type { ContractBroker } from "./contracts.ts";
 
 // The `api` a plugin's setup receives, scoped to that plugin. Contracts and
@@ -24,19 +25,10 @@ export class RegistrationClosedError extends Error {
   }
 }
 
-/** Field names that may carry financial data or personal text (rule 29); the structured logger of M1-18 replaces this. */
-const SENSITIVE = /amount|balance|description|merchant|account|note|memo|payee|iban|value|price|total/i;
-
+/** `api.logger`: JSON lines tagged with the plugin, redacted (rule 29); the process's log sink filters and stamps them. */
 export function pluginLogger(pluginId: string, sink: (line: string) => void): Logger {
-  const write =
-    (level: "debug" | "info" | "warn" | "error") =>
-    (message: string, fields: Record<string, unknown> = {}) => {
-      const safe = Object.fromEntries(
-        Object.entries(fields).map(([key, value]) => [key, SENSITIVE.test(key) ? "[redacted]" : value]),
-      );
-      sink(JSON.stringify({ level, plugin: pluginId, message, ...safe }));
-    };
-  return { debug: write("debug"), info: write("info"), warn: write("warn"), error: write("error") };
+  const { debug, info, warn, error } = createLogger({ write: sink, level: "debug", fields: { plugin: pluginId } });
+  return { debug, info, warn, error };
 }
 
 /** `now`, `today` and `month` in the instance's time zone. */
