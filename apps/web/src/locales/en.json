@@ -6,5 +6,26 @@
   "plugins": {
     "count_one": "{{count}} plugin",
     "count_other": "{{count}} plugins"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "settings": "Settings",
+    "failed": "Plugin pages could not be loaded."
+  },
+  "home": {
+    "title": "Home",
+    "empty": "No widgets yet."
+  },
+  "settings": {
+    "title": "Settings",
+    "empty": "Nothing to set yet."
+  },
+  "page": {
+    "pending": "This page cannot be shown yet."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to Home"
   }
 }

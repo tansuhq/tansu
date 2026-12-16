@@ -19,6 +19,7 @@ import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { createServer } from "./http.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
+import { uiRoutes } from "./ui-catalog.ts";
 
 export type Booted = {
   app: Hono;
@@ -132,6 +133,7 @@ export async function boot({
         : [];
     });
     localeRoutes(api, readLocales(sources, sink));
+    uiRoutes(api, host.plugins);
   } catch (error) {
     host?.stop();
     await database.close();

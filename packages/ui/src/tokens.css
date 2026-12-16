@@ -97,3 +97,7 @@
     box-shadow: none;
   }
 }
+/* The sidebar's divider: a hairline on the inline end only. */
+@utility border-e-hairline {
+  border-inline-end: var(--border-width-hairline) solid var(--color-border-subtle);
+}

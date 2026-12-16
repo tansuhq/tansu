@@ -1,0 +1,78 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { I18nextProvider } from "react-i18next";
+import { describe, expect, it } from "vitest";
+import type { Catalog } from "../src/catalog.ts";
+import { createI18n, type Language } from "../src/i18n.ts";
+import { Shell } from "../src/Shell.tsx";
+
+const catalog: Catalog = {
+  pages: [
+    { plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "spec" },
+    { plugin: "budget", id: "month", title: "budget:pages.month", kind: "spec" },
+    { plugin: "budget", id: "year", title: "budget:pages.year", kind: "module" },
+  ],
+  widgets: [],
+  nav: [
+    { plugin: "goals", page: "goals", title: "goals:pages.goals", icon: "target", weight: 60 },
+    { plugin: "budget", page: "month", title: "budget:pages.month", icon: "wallet", weight: 10, group: "budget:nav" },
+    { plugin: "budget", page: "year", title: "budget:pages.year", icon: "chart-line", weight: 20, group: "budget:nav" },
+  ],
+};
+
+async function render(pathname: string, { failed = false, language = "en" as Language } = {}) {
+  const i18n = await createI18n({ language, fetch: async () => new Response("{}", { status: 404 }) });
+  i18n.addResourceBundle("en", "goals", { pages: { goals: "Goals" } });
+  i18n.addResourceBundle("en", "budget", { pages: { month: "Month", year: "Year" }, nav: "Budget" });
+  return renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <Shell pathname={pathname} catalog={catalog} failed={failed} />
+    </I18nextProvider>,
+  );
+}
+
+const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map((match) => match[1]);
+
+describe("Shell", () => {
+  it("lists Home, the plugins' entries by weight, then Settings", async () => {
+    const html = await render("/");
+    expect(links(html)).toEqual(["/", "/p/budget/month", "/p/budget/year", "/p/goals/goals", "/settings"]);
+    expect(html).toContain("<summary");
+    expect(html).toContain("Budget");
+    expect(html).toMatch(/<h1[^>]*>Home<\/h1>/);
+  });
+
+  it("marks the current page and opens the group that holds it", async () => {
+    const html = await render("/p/budget/year");
+    expect(html).toMatch(/<a href="\/p\/budget\/year" aria-current="page"/);
+    expect(html).not.toMatch(/<a href="\/" aria-current/);
+    expect(html).toContain("<details open");
+    expect(html).toMatch(/<h1[^>]*>Year<\/h1>/);
+    expect(await render("/")).not.toContain("<details open");
+  });
+
+  it("renders Settings, and not-found for an unknown path or a page the catalog lacks", async () => {
+    expect(await render("/settings")).toMatch(/<h1[^>]*>Settings<\/h1>/);
+    expect(await render("/nowhere")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
+    expect(await render("/p/goals/secret")).toMatch(/<h1[^>]*>Page not found<\/h1>/);
+  });
+
+  it("gives every tappable element hover: and active: states", async () => {
+    for (const path of ["/", "/p/goals/goals", "/nowhere"]) {
+      const html = await render(path);
+      const tappable = [...html.matchAll(/<(a|summary|button)\b[^>]*>/g)].map((match) => match[0]);
+      expect(tappable.length).toBeGreaterThan(0);
+      for (const tag of tappable) expect(tag).toMatch(/class="[^"]*hover:[^"]*active:/);
+    }
+  });
+
+  it("keeps the content column at min-w-0", async () => {
+    expect(await render("/")).toMatch(/<main class="[^"]*\bmin-w-0\b/);
+  });
+
+  it("says so when the catalog could not be loaded, in the user's language", async () => {
+    expect(await render("/", { failed: true })).toContain("Plugin pages could not be loaded.");
+    const italian = await render("/", { failed: true, language: "it" });
+    expect(italian).toContain("Non è stato possibile caricare le pagine dei plugin.");
+    expect(italian).toContain("Impostazioni");
+  });
+});

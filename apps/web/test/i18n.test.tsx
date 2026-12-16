@@ -71,7 +71,7 @@ describe("App", () => {
         <App />
       </I18nextProvider>,
     );
-    expect(html).toContain("<h1>Tansu</h1>");
+    expect(html).toContain("Impostazioni");
     expect(html).toContain('lang="it"');
   });
 });
