@@ -2,13 +2,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import { App } from "./App.tsx";
+import { DARK_QUERY, followColourScheme } from "./color-scheme.ts";
 import { createI18n, detectLanguage } from "./i18n.ts";
+import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing from index.html");
 
 const i18n = await createI18n({ language: detectLanguage(navigator.languages) });
 document.documentElement.lang = i18n.language;
+followColourScheme(document.documentElement, window.matchMedia(DARK_QUERY));
 
 createRoot(root).render(
   <StrictMode>

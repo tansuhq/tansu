@@ -1,0 +1,99 @@
+/*
+ * The theming spec's tokens as Tailwind 4 utilities (docs/theming.md).
+ * Import after "tailwindcss". Tailwind's own palette, radii and shadows are
+ * cleared, so a utility exists only for a token: `bg-surface`, `text-muted`,
+ * `rounded-md`, `shadow-md`, `border-token`. A theme sets the values on :root.
+ */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --font-*: initial;
+}
+
+@theme inline {
+  --color-background: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-surface-sunken: var(--color-surface-sunken);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-ink: var(--color-ink);
+  --color-border-subtle: var(--color-border-subtle);
+  --color-primary: var(--color-primary);
+  --color-primary-text: var(--color-primary-text);
+  --color-focus: var(--color-focus);
+  --color-good: var(--color-good);
+  --color-bad: var(--color-bad);
+  --color-bad-soft: var(--color-bad-soft);
+  --color-neutral: var(--color-neutral);
+  --color-id-1: var(--color-id-1);
+  --color-id-2: var(--color-id-2);
+  --color-id-3: var(--color-id-3);
+  --color-id-4: var(--color-id-4);
+  --color-id-5: var(--color-id-5);
+  --color-id-6: var(--color-id-6);
+  --color-id-7: var(--color-id-7);
+  --color-id-8: var(--color-id-8);
+  --color-id-9: var(--color-id-9);
+  --color-shadow: var(--shadow-color);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  /* The spec's shadow tokens are offsets: a hard shadow down and to the right. */
+  --shadow-sm: var(--shadow-sm) var(--shadow-sm) var(--shadow-blur) var(--shadow-color);
+  --shadow-md: var(--shadow-md) var(--shadow-md) var(--shadow-blur) var(--shadow-color);
+  --shadow-lg: var(--shadow-lg) var(--shadow-lg) var(--shadow-blur) var(--shadow-color);
+  --shadow-xl: var(--shadow-xl) var(--shadow-xl) var(--shadow-blur) var(--shadow-color);
+
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+@utility border-token {
+  border-style: solid;
+  border-width: var(--border-width);
+  border-color: var(--color-ink);
+}
+@utility border-strong {
+  border-style: solid;
+  border-width: var(--border-width-strong);
+  border-color: var(--color-ink);
+}
+@utility border-hairline {
+  border-style: solid;
+  border-width: var(--border-width-hairline);
+  border-color: var(--color-border-subtle);
+}
+@utility p-card {
+  padding: var(--space-card);
+}
+@utility gap-grid {
+  gap: var(--space-gap);
+}
+@utility h-control {
+  min-height: var(--control-height);
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+/* A pressable lifts onto the large shadow on hover and sinks to none on press. */
+@utility pressable {
+  box-shadow: var(--shadow-md) var(--shadow-md) var(--shadow-blur) var(--shadow-color);
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+  &:hover {
+    transform: translate(calc(-1 * var(--press-lift)), calc(-1 * var(--press-lift)));
+    box-shadow: var(--shadow-lg) var(--shadow-lg) var(--shadow-blur) var(--shadow-color);
+  }
+  &:active {
+    transform: translate(var(--press-depth), var(--press-depth));
+    box-shadow: none;
+  }
+}

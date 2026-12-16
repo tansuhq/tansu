@@ -137,7 +137,10 @@ describe("tansu plugin validate", () => {
 
   it("exits 2 with usage for anything else", () => {
     expect(run().code).toBe(2);
-    expect(run("plugin", "validate")).toMatchObject({ code: 2, err: ["usage: tansu plugin validate <dir> [<dir>…]"] });
-    expect(run("theme", "check", "x").code).toBe(2);
+    expect(run("plugin", "validate")).toMatchObject({
+      code: 2,
+      err: ["usage: tansu plugin validate <dir> [<dir>…]\n       tansu theme check <dir> [<dir>…]"],
+    });
+    expect(run("plugin", "publish", "x").code).toBe(2);
   });
 });

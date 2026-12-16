@@ -1,6 +1,12 @@
+import { checkTheme } from "./theme.ts";
 import { validatePlugin } from "./validate.ts";
 
-const USAGE = "usage: tansu plugin validate <dir> [<dir>…]";
+const USAGE = "usage: tansu plugin validate <dir> [<dir>…]\n       tansu theme check <dir> [<dir>…]";
+
+const COMMANDS: Record<string, (dir: string) => { field: string; message: string }[]> = {
+  "plugin validate": validatePlugin,
+  "theme check": checkTheme,
+};
 
 /** Runs the CLI on `argv` (without node and the script) and returns the exit code. */
 export function main(
@@ -9,13 +15,14 @@ export function main(
   err: (line: string) => void = console.error,
 ): number {
   const [group, command, ...dirs] = argv;
-  if (group !== "plugin" || command !== "validate" || dirs.length === 0) {
+  const run = COMMANDS[`${group} ${command}`];
+  if (!run || dirs.length === 0) {
     err(USAGE);
     return 2;
   }
   let failed = false;
   for (const dir of dirs) {
-    const problems = validatePlugin(dir);
+    const problems = run(dir);
     if (problems.length === 0) {
       out(`${dir}: valid`);
       continue;

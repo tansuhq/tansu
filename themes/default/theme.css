@@ -1,0 +1,81 @@
+/*
+ * The default theme's skeleton (docs/theming.md, The default theme): its
+ * structure is final; its colours are placeholder greys that pass the
+ * contrast pairs, until the palette's own design PR (M3) replaces them.
+ */
+:root {
+  --color-background: #f2f2f2;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #e8e8e8;
+  --color-text: #1a1a1a;
+  --color-text-muted: #545454;
+  --color-ink: #111111;
+  --color-border-subtle: #cccccc;
+  --color-primary: #333333;
+  --color-primary-text: #ffffff;
+  --color-focus: #1a1a1a;
+  --color-good: #3a3a3a;
+  --color-bad: #5a5a5a;
+  --color-bad-soft: #a3a3a3;
+  --color-neutral: #757575;
+  --color-id-1: #1f1f1f;
+  --color-id-2: #2b2b2b;
+  --color-id-3: #383838;
+  --color-id-4: #454545;
+  --color-id-5: #525252;
+  --color-id-6: #5f5f5f;
+  --color-id-7: #6c6c6c;
+  --color-id-8: #797979;
+  --color-id-9: #868686;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --border-width: 2px;
+  --border-width-strong: 3px;
+  --border-width-hairline: 1px;
+  --shadow-color: #111111;
+  --shadow-blur: 0;
+  --shadow-sm: 3px;
+  --shadow-md: 4px;
+  --shadow-lg: 5px;
+  --shadow-xl: 8px;
+  --press-lift: 2px;
+  --press-depth: 3px;
+
+  --font-sans: system-ui, sans-serif;
+  --font-display: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --space-card: 16px;
+  --space-gap: 16px;
+  --control-height: 40px;
+}
+
+:root[data-mode="dark"] {
+  --color-background: #121212;
+  --color-surface: #1c1c1c;
+  --color-surface-raised: #262626;
+  --color-surface-sunken: #0d0d0d;
+  --color-text: #ededed;
+  --color-text-muted: #ababab;
+  --color-ink: #e6e6e6;
+  --color-border-subtle: #3a3a3a;
+  --color-primary: #d9d9d9;
+  --color-primary-text: #121212;
+  --color-focus: #f5f5f5;
+  --color-good: #e0e0e0;
+  --color-bad: #bdbdbd;
+  --color-bad-soft: #6b6b6b;
+  --color-neutral: #9a9a9a;
+  --color-id-1: #f2f2f2;
+  --color-id-2: #e3e3e3;
+  --color-id-3: #d4d4d4;
+  --color-id-4: #c5c5c5;
+  --color-id-5: #b6b6b6;
+  --color-id-6: #a7a7a7;
+  --color-id-7: #989898;
+  --color-id-8: #898989;
+  --color-id-9: #7a7a7a;
+  --shadow-color: #000000;
+}

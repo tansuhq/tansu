@@ -1,0 +1,4 @@
+{
+  "light": { "axisLine": "#555555", "gridLine": "#dddddd", "tooltipBackground": "#ffffff", "areaOpacity": 0.25 },
+  "dark": { "axisLine": "#b0b0b0", "gridLine": "#333333", "tooltipBackground": "#262626", "areaOpacity": 0.35 }
+}
