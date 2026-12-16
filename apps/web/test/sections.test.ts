@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { pickSection, SECTIONS, sectionHref, sectionsFor } from "../src/settings/sections.ts";
 
 describe("the settings sections", () => {
-  it("are six, in a fixed order", () => {
-    expect(SECTIONS).toEqual(["instance", "users", "plugins", "appearance", "backups", "account"]);
+  it("are seven, in a fixed order", () => {
+    expect(SECTIONS).toEqual(["instance", "users", "plugins", "appearance", "backups", "account", "sidebar"]);
   });
 
   it("are all an admin's", () => {
@@ -11,10 +11,10 @@ describe("the settings sections", () => {
     expect(sectionsFor("admin", true)).toEqual(SECTIONS);
   });
 
-  it("give an editor or a viewer Account, and Plugins only when a plugin has settings they may see", () => {
+  it("give an editor or a viewer Account and Sidebar, and Plugins only when a plugin has settings they may see", () => {
     for (const role of ["editor", "viewer"] as const) {
-      expect(sectionsFor(role, true)).toEqual(["plugins", "account"]);
-      expect(sectionsFor(role, false)).toEqual(["account"]);
+      expect(sectionsFor(role, true)).toEqual(["plugins", "account", "sidebar"]);
+      expect(sectionsFor(role, false)).toEqual(["account", "sidebar"]);
     }
   });
 

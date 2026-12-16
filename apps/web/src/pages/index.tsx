@@ -1,9 +1,8 @@
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Block, PageView } from "../blocks/Blocks.tsx";
+import { PageView } from "../blocks/Blocks.tsx";
 import { ScopeContext, usePageScope } from "../blocks/context.ts";
-import { GRID, spanClass } from "../blocks/grid.ts";
-import type { Catalog, CatalogWidget } from "../catalog.ts";
+import type { Catalog } from "../catalog.ts";
 import { CustomPageView } from "../custom/CustomPage.tsx";
 import { followLink } from "../routes.ts";
 

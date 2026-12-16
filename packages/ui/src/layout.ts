@@ -31,3 +31,28 @@ export const HomeLayoutSchema = z
     });
   });
 export type HomeLayout = z.infer<typeof HomeLayoutSchema>;
+
+// A user's sidebar (M2-18): the order they chose and the entries they hid.
+// Keys are a nav entry's `plugin/page`, or `group:<key>` for a group. Keys
+// the sidebar no longer has are kept, so an entry that comes back returns
+// to its place; new entries take their default place.
+
+export const MAX_NAV_KEYS = 500;
+const NavKeySchema = z.string().min(1).max(200);
+
+export const NavPrefsSchema = z
+  .strictObject({
+    version: z.literal(1),
+    order: z.array(NavKeySchema).max(MAX_NAV_KEYS),
+    hidden: z.array(NavKeySchema).max(MAX_NAV_KEYS),
+  })
+  .check((ctx) => {
+    for (const field of ["order", "hidden"] as const) {
+      const list = ctx.value[field];
+      list.forEach((key, index) => {
+        if (list.indexOf(key) !== index)
+          ctx.issues.push({ code: "custom", input: key, path: [field, index], message: `${key} is listed twice` });
+      });
+    }
+  });
+export type NavPrefs = z.infer<typeof NavPrefsSchema>;

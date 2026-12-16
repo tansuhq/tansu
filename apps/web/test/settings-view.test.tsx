@@ -107,14 +107,14 @@ const sectionLinks = (html: string) =>
 describe("SettingsPage", () => {
   it("opens Account for a viewer, with who is signed in and the passkeys loading", async () => {
     const html = await page({ username: "vic" });
-    expect(sectionLinks(html)).toEqual(["/settings/account"]);
+    expect(sectionLinks(html)).toEqual(["/settings/account", "/settings/sidebar"]);
     expect(html).toMatch(/<h2[^>]*>Account<\/h2>/);
     expect(html).toContain("Signed in as vic.");
     expect(html).toMatch(/<h3[^>]*>Passkeys<\/h3>/);
     expect(html).toContain('aria-busy="true"');
   });
 
-  it("shows an admin the six sections and opens Instance first, read-only", async () => {
+  it("shows an admin the seven sections and opens Instance first, read-only", async () => {
     const html = await page({ userRole: "admin" });
     expect(sectionLinks(html)).toEqual([
       "/settings/instance",
@@ -123,6 +123,7 @@ describe("SettingsPage", () => {
       "/settings/appearance",
       "/settings/backups",
       "/settings/account",
+      "/settings/sidebar",
     ]);
     expect(html).toMatch(/<a href="\/settings\/instance" aria-current="page"/);
     expect(html).toMatch(/<h2[^>]*>Instance<\/h2>/);
@@ -143,7 +144,7 @@ describe("SettingsPage", () => {
   it("gives an editor Plugins and Account, and refuses the admin's sections", async () => {
     const settings = [{ plugin: "goals", title: "goals:name" }];
     const html = await page({ userRole: "editor", settings });
-    expect(sectionLinks(html)).toEqual(["/settings/plugins", "/settings/account"]);
+    expect(sectionLinks(html)).toEqual(["/settings/plugins", "/settings/account", "/settings/sidebar"]);
     expect(html).toMatch(/<a href="\/settings\/plugins\/goals"[^>]*>Savings goals<\/a>/);
     const refused = await page({ userRole: "editor", settings, section: "backups" });
     expect(refused).toContain('role="alert"');

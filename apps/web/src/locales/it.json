@@ -63,7 +63,8 @@
       "plugins": "Plugin",
       "appearance": "Aspetto",
       "backups": "Backup",
-      "account": "Account"
+      "account": "Account",
+      "sidebar": "Barra laterale"
     },
     "instance": {
       "currency": "Valuta di base",
@@ -214,6 +215,14 @@
         "network": "Tansu non è raggiungibile. Controlla la connessione e riprova.",
         "other": "L'installazione non è riuscita."
       }
+    },
+    "sidebar": {
+      "help": "Spunta cosa mostra la barra laterale e scegli l'ordine. Home e Impostazioni restano sempre. Le modifiche si salvano subito.",
+      "empty": "Nessun plugin aggiunge ancora pagine alla barra laterale.",
+      "up": "Sposta {{entry}} su",
+      "down": "Sposta {{entry}} giù",
+      "reset": "Ripristina l'ordine predefinito",
+      "failed": "Salvataggio non riuscito: {{message}}"
     }
   },
   "page": {

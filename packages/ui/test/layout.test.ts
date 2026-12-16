@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HomeLayoutSchema, MAX_HOME_WIDGETS } from "../src/spec.ts";
+import { HomeLayoutSchema, MAX_HOME_WIDGETS, MAX_NAV_KEYS, NavPrefsSchema } from "../src/spec.ts";
 
 const item = (widget: string, w = 6, h = 1) => ({ plugin: "greeting-consumer", widget, w, h });
 
@@ -29,5 +29,28 @@ describe("HomeLayoutSchema", () => {
     ["too many widgets", { version: 1, items: Array.from({ length: MAX_HOME_WIDGETS + 1 }, (_, i) => item(`w${i}`)) }],
   ])("refuses %s", (_, layout) => {
     expect(HomeLayoutSchema.safeParse(layout).success).toBe(false);
+  });
+});
+
+describe("NavPrefsSchema", () => {
+  it("accepts an order and hidden keys, each listed once", () => {
+    const prefs = { version: 1, order: ["notes/notes", "group:budget:nav", "budget/month"], hidden: ["notes/notes"] };
+    expect(NavPrefsSchema.parse(prefs)).toEqual(prefs);
+  });
+
+  it.each([
+    ["a key twice in the order", { version: 1, order: ["a/b", "a/b"], hidden: [] }, "a/b is listed twice"],
+    ["a key twice in hidden", { version: 1, order: [], hidden: ["a/b", "a/b"] }, "a/b is listed twice"],
+    ["an empty key", { version: 1, order: [""], hidden: [] }, undefined],
+    [
+      "too many keys",
+      { version: 1, order: Array.from({ length: MAX_NAV_KEYS + 1 }, (_, i) => `p/${i}`), hidden: [] },
+      undefined,
+    ],
+    ["an unknown field", { version: 1, order: [], hidden: [], extra: 1 }, undefined],
+  ])("refuses %s", (_, prefs, message) => {
+    const result = NavPrefsSchema.safeParse(prefs);
+    expect(result.success).toBe(false);
+    if (message) expect(result.error?.issues[0]?.message).toBe(message);
   });
 });
