@@ -62,7 +62,7 @@ export function Shell({
             <SettingsPage
               {...(route.name === "settings-section" ? { section: route.section } : {})}
               userRole={user?.role ?? "viewer"}
-              {...(user ? { self: user.id } : {})}
+              {...(user ? { self: user.id, username: user.username } : {})}
               settings={catalog.settings}
               instance={catalog.instance}
             />

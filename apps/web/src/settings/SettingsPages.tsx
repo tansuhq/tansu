@@ -4,6 +4,7 @@ import type { SessionUser } from "../auth/client.ts";
 import { FormatContext } from "../blocks/context.ts";
 import type { CatalogInstance } from "../catalog.ts";
 import { followLink } from "../routes.ts";
+import { AccountSection } from "./AccountSection.tsx";
 import {
   formEvents,
   type SettingsAction,
@@ -83,12 +84,15 @@ export function SettingsPage({
   section,
   userRole,
   self,
+  username,
   settings,
   instance,
 }: {
   section?: Section;
   /** The signed-in user's id, for Users. */
   self?: number;
+  /** The signed-in user's name, for Account. */
+  username?: string;
   userRole: SessionUser["role"];
   settings: readonly { plugin: string; title: string }[];
   instance: CatalogInstance;
@@ -111,6 +115,7 @@ export function SettingsPage({
         {choice.section === "plugins" ? <PluginsSection settings={settings} /> : null}
         {choice.section === "instance" ? <InstanceSection instance={instance} /> : null}
         {choice.section === "users" ? <UsersSection self={self ?? 0} /> : null}
+        {choice.section === "account" ? <AccountSection username={username ?? ""} /> : null}
         {choice.section === "appearance" || choice.section === "backups" ? (
           <p className="text-text-muted">{t("settings.later")}</p>
         ) : null}

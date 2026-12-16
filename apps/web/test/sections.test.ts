@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { pickSection, SECTIONS, sectionHref, sectionsFor } from "../src/settings/sections.ts";
 
 describe("the settings sections", () => {
-  it("are five, in a fixed order", () => {
-    expect(SECTIONS).toEqual(["instance", "users", "plugins", "appearance", "backups"]);
+  it("are six, in a fixed order", () => {
+    expect(SECTIONS).toEqual(["instance", "users", "plugins", "appearance", "backups", "account"]);
   });
 
   it("are all an admin's", () => {
@@ -11,10 +11,10 @@ describe("the settings sections", () => {
     expect(sectionsFor("admin", true)).toEqual(SECTIONS);
   });
 
-  it("give an editor or a viewer only Plugins, and only when a plugin has settings they may see", () => {
+  it("give an editor or a viewer Account, and Plugins only when a plugin has settings they may see", () => {
     for (const role of ["editor", "viewer"] as const) {
-      expect(sectionsFor(role, true)).toEqual(["plugins"]);
-      expect(sectionsFor(role, false)).toEqual([]);
+      expect(sectionsFor(role, true)).toEqual(["plugins", "account"]);
+      expect(sectionsFor(role, false)).toEqual(["account"]);
     }
   });
 
@@ -29,6 +29,7 @@ describe("the settings sections", () => {
     const editor = sectionsFor("editor", true);
     expect(pickSection(editor, undefined)).toEqual({ show: "section", section: "plugins" });
     expect(pickSection(editor, "backups")).toEqual({ show: "forbidden" });
+    expect(pickSection(sectionsFor("viewer", false), undefined)).toEqual({ show: "section", section: "account" });
     expect(pickSection([], undefined)).toEqual({ show: "empty" });
     expect(pickSection([], "instance")).toEqual({ show: "forbidden" });
   });

@@ -36,7 +36,8 @@
       "users": "Utenti",
       "plugins": "Plugin",
       "appearance": "Aspetto",
-      "backups": "Backup"
+      "backups": "Backup",
+      "account": "Account"
     },
     "instance": {
       "currency": "Valuta di base",
@@ -68,6 +69,40 @@
         "no_such_user": "Questo utente non esiste più.",
         "forbidden": "Solo un amministratore può gestire gli utenti.",
         "offline": "Il server non è raggiungibile. Riprova."
+      }
+    },
+    "account": {
+      "signedInAs": "Accesso effettuato come {{name}}."
+    },
+    "passkeys": {
+      "title": "Passkey",
+      "intro": "Una passkey ti fa entrare con il blocco schermo del dispositivo o con una chiave di sicurezza, senza password.",
+      "none": "Nessuna passkey.",
+      "name": "Nome della nuova passkey",
+      "namePlaceholder": "Portatile",
+      "nameOf": "Nome della passkey {{name}}",
+      "add": "Aggiungi una passkey",
+      "adding": "In attesa del dispositivo…",
+      "rename": "Rinomina",
+      "remove": "Rimuovi",
+      "added": "Aggiunta il {{date}}",
+      "used": "ultimo uso il {{date}}",
+      "off": {
+        "no_public_url": "Le passkey sono disattivate: l'amministratore non ha impostato TANSU_PUBLIC_URL.",
+        "insecure_origin": "Le passkey sono disattivate: TANSU_PUBLIC_URL deve essere un indirizzo https con un nome di dominio, oppure http://localhost.",
+        "unsupported_browser": "Questo browser non supporta le passkey.",
+        "offline": "Il server non risponde. Riprova."
+      },
+      "errors": {
+        "cancelled": "La passkey non è stata creata: la richiesta è stata annullata o è scaduta.",
+        "failed": "Il dispositivo non è riuscito a creare una passkey.",
+        "invalid_name": "Dai un nome alla passkey, al massimo 64 caratteri.",
+        "invalid_passkey": "Non è stato possibile verificare la passkey. Riprova.",
+        "passkey_exists": "Questa passkey è già registrata.",
+        "too_many_passkeys": "Un account tiene al massimo 20 passkey. Rimuovine una prima.",
+        "no_such_passkey": "Questa passkey non esiste più.",
+        "too_many_challenges": "Troppe richieste di passkey insieme. Riprova tra qualche minuto.",
+        "offline": "Il server non risponde. Riprova."
       }
     }
   },
@@ -141,6 +176,20 @@
       "invalid_request": "Inserisci nome utente e password.",
       "offline": "Il server non risponde. Riprova.",
       "account_disabled": "Un amministratore ha disattivato questo account."
+    },
+    "passkey": {
+      "or": "oppure",
+      "signIn": "Entra con una passkey",
+      "signingIn": "In attesa della passkey…",
+      "errors": {
+        "cancelled": "L'accesso con passkey è stato annullato o è scaduto.",
+        "failed": "Il dispositivo non è riuscito a entrare con una passkey.",
+        "invalid_credentials": "Questa passkey non può entrare qui.",
+        "too_many_attempts": "Troppi tentativi falliti. Aspetta qualche minuto e riprova.",
+        "account_disabled": "Un amministratore ha disattivato questo account.",
+        "too_many_challenges": "Troppe richieste di passkey insieme. Riprova tra qualche minuto.",
+        "offline": "Il server non risponde. Riprova."
+      }
     }
   },
   "invite": {

@@ -9,6 +9,7 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "14.2.0",
     "@tansuhq/theme-default": "0.0.0",
     "@tansuhq/ui": "0.0.0",
     "i18next": "27.2.13",
