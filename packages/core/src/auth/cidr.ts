@@ -43,10 +43,10 @@ const MAPPED_PREFIX = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff];
 
 /** The address's bytes, 4 for IPv4 (mapped IPv6 included) or 16 for IPv6; null when it is not one. */
 export function parseAddress(text: string): Uint8Array | null {
-  const plain = text
-    .trim()
-    .replace(/^\[(.*)\]$/, "$1")
-    .replace(/%.*$/, "");
+  const trimmed = text.trim();
+  const unbracketed = trimmed.startsWith("[") && trimmed.endsWith("]") ? trimmed.slice(1, -1) : trimmed;
+  const zone = unbracketed.indexOf("%");
+  const plain = zone === -1 ? unbracketed : unbracketed.slice(0, zone);
   if (!plain.includes(":")) return ipv4(plain);
   const bytes = ipv6(plain);
   if (bytes && MAPPED_PREFIX.every((byte, i) => bytes[i] === byte)) return bytes.slice(12);

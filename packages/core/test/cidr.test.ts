@@ -14,6 +14,13 @@ describe("parseAddress", () => {
     expect(bytes("1:2:3:4:5:6:7:8")).toHaveLength(16);
   });
 
+  it("reads a long run of zone separators in linear time", () => {
+    const started = performance.now();
+    expect(parseAddress(`::1${"%".repeat(100_000)}`)).not.toBeNull();
+    expect(parseAddress("%".repeat(100_000))).toBeNull();
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it("refuses what is not an address", () => {
     for (const bad of [
       "",
