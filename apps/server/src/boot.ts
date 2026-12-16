@@ -146,6 +146,7 @@ export async function boot({
         plugins.setInstance(current);
       },
       secure: publicUrl?.startsWith("https:") ?? false,
+      publicUrl,
       // Requests built in tests have no socket behind them.
       clientAddress: (c) => {
         try {

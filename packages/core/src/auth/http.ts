@@ -6,6 +6,8 @@ import { apiErrors, errorBody } from "../http-errors.ts";
 import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
 import { acceptInvite, inviteRole } from "./admin.ts";
 import { userAdminRoutes, userError } from "./admin-http.ts";
+import { type PasskeyAvailability, passkeyAvailability } from "./passkeys.ts";
+import { passkeyRoutes } from "./passkeys-http.ts";
 import type { PasswordHasher } from "./password.ts";
 import { FailureLimiter } from "./rate-limit.ts";
 import type { Role } from "./schema.ts";
@@ -65,6 +67,8 @@ export type AuthOptions = {
   hasher: PasswordHasher;
   /** True when TANSU_PUBLIC_URL is https: the cookie gets `Secure` and the `__Host-` prefix. */
   secure: boolean;
+  /** TANSU_PUBLIC_URL, the passkeys' relying party; without it passkeys are off. */
+  publicUrl?: string | null | undefined;
   /** The client's address as the platform sees it, for the per-address login limit. */
   clientAddress: (c: Context) => string | undefined;
   /** Where a handler's unexpected error is reported, as one JSON line (see `apiErrors`). */
@@ -84,6 +88,7 @@ export function createApi({
   db,
   hasher,
   secure,
+  publicUrl,
   clientAddress,
   onSetup,
   log,
@@ -197,6 +202,8 @@ export function createApi({
   });
 
   userAdminRoutes(api, { db, now });
+  const availability: PasskeyAvailability = passkeyAvailability(publicUrl);
+  passkeyRoutes(api, { db, availability, now, limits: { byAccount, byAddress }, clientAddress, startSession });
 
   api.post("/_tansu/logout", async (c) => {
     const token = getCookie(c, cookie);

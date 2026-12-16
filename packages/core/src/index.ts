@@ -16,9 +16,31 @@ export {
   requireRole,
   writeGuard,
 } from "./auth/http.ts";
+export {
+  authenticationOptions,
+  type ListedPasskey,
+  listPasskeys,
+  PASSKEY_CHALLENGE_TTL_MS,
+  PASSKEY_MAX_CHALLENGES,
+  PASSKEY_NAME_MAX_LENGTH,
+  PASSKEYS_PER_USER,
+  type PasskeyAvailability,
+  PasskeyError,
+  type PasskeyOwner,
+  passkeyAvailability,
+  passkeyName,
+  passkeyOwner,
+  type RelyingParty,
+  registerPasskey,
+  registrationOptions,
+  removePasskey,
+  renamePasskey,
+  verifyPasskeyLogin,
+} from "./auth/passkeys.ts";
+export { PASSKEY_OPTIONS_LIMIT } from "./auth/passkeys-http.ts";
 export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./auth/password.ts";
 export { FailureLimiter } from "./auth/rate-limit.ts";
-export { invites, ROLES, type Role, sessions, users } from "./auth/schema.ts";
+export { invites, passkeyChallenges, passkeys, ROLES, type Role, sessions, users } from "./auth/schema.ts";
 export {
   createSession,
   newSessionToken,
