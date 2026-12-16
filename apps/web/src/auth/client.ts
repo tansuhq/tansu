@@ -50,7 +50,8 @@ export function startSession(fetch: Fetch, report: (session: Session) => void): 
 /** Where the address bar should be for this session, or null where it already fits. */
 export function sessionPath(session: Session, pathname: string): string | null {
   if (session.phase === "setup") return pathname === "/setup" ? null : "/setup";
-  if (session.phase === "login") return pathname === "/login" ? null : "/login";
+  // An invite link works without a session: it makes one.
+  if (session.phase === "login") return pathname === "/login" || inviteToken(pathname) ? null : "/login";
   if (session.phase === "signed-in" && (pathname === "/setup" || pathname === "/login")) return "/";
   return null;
 }
@@ -111,6 +112,20 @@ async function submit(fetch: Fetch, url: string, body: unknown): Promise<Submitt
 }
 
 export const submitSetup = (fetch: Fetch, form: SetupForm) => submit(fetch, "/api/_tansu/setup", form);
+
+/** The token in an `/invite/<token>` path, or null. */
+export function inviteToken(pathname: string): string | null {
+  const match = /^\/invite\/([^/]+)\/?$/.exec(pathname);
+  if (!match?.[1]) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
+
+export const submitInvite = (fetch: Fetch, token: string, username: string, password: string) =>
+  submit(fetch, "/api/_tansu/invites/accept", { token, username, password });
 
 export const submitLogin = (fetch: Fetch, username: string, password: string) =>
   submit(fetch, "/api/_tansu/login", { username, password });
