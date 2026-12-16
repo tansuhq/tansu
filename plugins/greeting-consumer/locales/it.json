@@ -17,6 +17,11 @@
     "text": "Saluto",
     "length": "Lunghezza"
   },
+  "chart": {
+    "title": "Lunghezza per nome",
+    "name": "Nome",
+    "greeting": "Saluto"
+  },
   "form": {
     "title": "Aggiungi un nome",
     "name": "Nome",

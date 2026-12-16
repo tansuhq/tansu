@@ -1,6 +1,9 @@
-import { formatValue } from "@tansuhq/ui";
+import { type ChartColours, cartesianOption, formatValue } from "@tansuhq/ui";
 import {
   type BlockSpec,
+  type ChartData,
+  ChartDataSchema,
+  type ChartSpec,
   dataUrl,
   type KpiData,
   KpiDataSchema,
@@ -10,8 +13,9 @@ import {
   TableDataSchema,
   type TableSpec,
 } from "@tansuhq/ui/spec";
-import { type ReactNode, useContext, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { chartEmpty, missingSeries, modeOf, themeColours, watchMode } from "./chart.ts";
 import { FormatContext, useScope } from "./context.ts";
 import { type BlockView, blockView, startLoad } from "./data.ts";
 import { FormBlock } from "./Form.tsx";
@@ -206,11 +210,74 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
   );
 }
 
-/** Any block of spec v1; `chart` joins in M2-15. */
+// ECharts is most of the shell's weight: it loads with the first chart, not with the shell.
+const Chart = lazy(() => import("@tansuhq/ui/chart").then((module) => ({ default: module.Chart })));
+const SKELETON = <div aria-busy="true" className="h-64 w-full animate-pulse bg-surface-sunken" />;
+
+export function ChartView({
+  spec,
+  view,
+  colours,
+}: {
+  spec: ChartSpec;
+  view: BlockView<ChartData>;
+  colours: ChartColours;
+}) {
+  const { t } = useTranslation();
+  const format = useContext(FormatContext);
+  const data = view.state === "ready" ? view.data : null;
+  // Built once per data, theme and language: a new option redraws the chart.
+  const option = useMemo(
+    () =>
+      data &&
+      cartesianOption(spec.chart, data, colours, format, {
+        series: (key) => t(key),
+        trend: (series) => t("blocks.chart.trend", { series }),
+      }),
+    [spec.chart, data, colours, format, t],
+  );
+  return (
+    <BlockFrame title={spec.title} view={view} empty={spec.empty}>
+      {() =>
+        option ? (
+          <Suspense fallback={SKELETON}>
+            <Chart option={option} label={t(spec.title)} />
+          </Suspense>
+        ) : null
+      }
+    </BlockFrame>
+  );
+}
+
+const documentRoot = () => (typeof document === "undefined" ? null : document.documentElement);
+
+function ChartBlock({ plugin, spec }: { plugin: string; spec: ChartSpec }) {
+  const view = blockView(useOutcome(safeUrl(() => dataUrl(plugin, spec.data))), ChartDataSchema, chartEmpty);
+  const mode = useSyncExternalStore(
+    (listener) => watchMode(documentRoot(), listener),
+    () => modeOf(documentRoot()),
+    () => "",
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the mode is when the theme's colours change.
+  const colours = useMemo(
+    () =>
+      themeColours(documentRoot(), (property) => getComputedStyle(document.documentElement).getPropertyValue(property)),
+    [mode],
+  );
+  const missing = view.state === "ready" ? missingSeries(spec, view.data).join(", ") : "";
+  useEffect(() => {
+    if (missing) console.error(`tansu: ${plugin} ${spec.data.path}: no data for the series ${missing}`);
+  }, [missing, plugin, spec.data.path]);
+  return <ChartView spec={spec} view={view} colours={colours} />;
+}
+
+/** Any block of spec v1. */
 export function Block({ plugin, spec }: { plugin: string; spec: BlockSpec }) {
   switch (spec.type) {
     case "kpi":
       return <KpiBlock plugin={plugin} spec={spec} />;
+    case "chart":
+      return <ChartBlock plugin={plugin} spec={spec} />;
     case "table":
       return <TableBlock plugin={plugin} spec={spec} />;
     case "form":

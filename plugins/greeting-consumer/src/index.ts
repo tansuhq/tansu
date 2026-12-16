@@ -72,6 +72,18 @@ export default definePlugin({
         return c.json({ rows: rows.slice(offset, end), nextCursor: end < rows.length ? String(end) : null });
       });
 
+      // chart: the length of each name's greeting, in the order the names were added.
+      app.get("/chart/lengths", async (c) => {
+        const texts = await Promise.all(names.map(async (name) => (await hello(name)).text));
+        return c.json({
+          x: [...names],
+          series: [
+            { key: "greeting", values: texts.map((text) => text.length) },
+            { key: "name", values: names.map((name) => name.length) },
+          ],
+        });
+      });
+
       // form: add a name to the table; a name already there is refused field by field (422).
       app.post("/names", async (c) => {
         const body: unknown = await c.req.json().catch(() => null);

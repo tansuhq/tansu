@@ -1,8 +1,9 @@
-import type { FormSpec, KpiData, KpiSpec, PageSpec, Sort, TableSpec } from "@tansuhq/ui/spec";
+import type { ChartColours } from "@tansuhq/ui";
+import type { ChartSpec, FormSpec, KpiData, KpiSpec, PageSpec, Sort, TableSpec } from "@tansuhq/ui/spec";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
-import { KpiView, type MoreRows, PageView, TableView } from "../src/blocks/Blocks.tsx";
+import { ChartView, KpiView, type MoreRows, PageView, TableView } from "../src/blocks/Blocks.tsx";
 import { FormatContext, ScopeContext } from "../src/blocks/context.ts";
 import { type BlockView, createDataScope } from "../src/blocks/data.ts";
 import { type FormEvents, FormView } from "../src/blocks/Form.tsx";
@@ -61,6 +62,19 @@ describe("KpiView", () => {
     expect(await render({ state: "empty" }, { ...spec, empty: "ledger:kpi.none" })).toContain("No balance yet");
   });
 });
+
+const chart: ChartSpec = {
+  spec: 1,
+  type: "chart",
+  title: "ledger:charts.monthly",
+  data: { path: "series/monthly" },
+  chart: {
+    kind: "line",
+    x: { format: "month" },
+    y: { format: "money" },
+    series: [{ key: "a", label: "ledger:series.a", role: "ink" }],
+  },
+};
 
 const table: TableSpec = {
   spec: 1,
@@ -166,6 +180,7 @@ describe("PageView", () => {
         { block: spec, span: { lg: 4 } },
         { block: { ...table, paging: "cursor", sort: { field: "date", direction: "desc" } } },
         { block: form },
+        { block: chart },
       ],
     };
     const scope = createDataScope(() => new Promise(() => {}));
@@ -180,7 +195,7 @@ describe("PageView", () => {
     expect(html).toContain('class="col-span-12 lg:col-span-4"');
     expect(html).toContain("Balance");
     expect(html).toContain("Entries");
-    expect(html.match(/aria-busy="true"/g)).toHaveLength(2);
+    expect(html.match(/aria-busy="true"/g)).toHaveLength(3);
     expect(html).toMatch(/<form novalidate="" class="[^"]*">/i);
   });
 });
@@ -291,5 +306,35 @@ describe("FormView", () => {
     expect(html).toContain("This cannot be undone. Go ahead?");
     expect(html).toMatch(/<button type="button" class="[^"]*">Remove<\/button>/);
     expect(html).toContain(">Cancel</button>");
+  });
+});
+
+describe("ChartView", () => {
+  const colours = {
+    roles: {},
+    text: "",
+    axis: "",
+    grid: "",
+    tooltip: "",
+    areaOpacity: 0.25,
+  } as unknown as ChartColours;
+
+  async function renderChart(view: BlockView<{ x: string[]; series: { key: string; values: number[] }[] }>) {
+    const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
+    i18n.addResourceBundle("en", "ledger", { charts: { monthly: "Monthly spending" } });
+    return renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <ChartView spec={chart} view={view} colours={colours} />
+      </I18nextProvider>,
+    );
+  }
+
+  it("draws a labelled chart once the data is there, and the block states before", async () => {
+    // The chart's code loads on first use: until then, the block holds its place.
+    const ready = await renderChart({ state: "ready", data: { x: ["2026-01"], series: [{ key: "a", values: [1] }] } });
+    expect(ready).toContain("Monthly spending");
+    expect(ready).toContain('<div aria-busy="true" class="h-64 w-full animate-pulse bg-surface-sunken"></div>');
+    expect(await renderChart({ state: "loading" })).toContain('aria-busy="true"');
+    expect(await renderChart({ state: "empty" })).toContain("Nothing to show yet.");
   });
 });

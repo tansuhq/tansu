@@ -120,6 +120,18 @@ describe("greeting-consumer's ui data", () => {
     harness.close();
   });
 
+  it("charts each name's length against its greeting's", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const body = await (await harness.request("/chart/lengths")).json();
+    expect(body.x.slice(0, 2)).toEqual(["Ada", "Grace"]);
+    expect(body.series).toEqual([
+      { key: "greeting", values: expect.arrayContaining([6, 8]) },
+      { key: "name", values: expect.arrayContaining([3, 5]) },
+    ]);
+    expect(body.series[0].values).toHaveLength(body.x.length);
+    harness.close();
+  });
+
   it("ships page and widget specs the shell accepts", () => {
     const read = (path: string) => JSON.parse(readFileSync(join(dir, path), "utf8"));
     expect(resolveSpec("page", "ui/greetings.page.json", read)).toMatchObject({ ok: true });

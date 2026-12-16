@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas for `kpi`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `chart` and the table's `edit` come in M2; the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi`, `chart` (`line`, `bar`, `area`), `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `pie`, `treemap`, `sankey` and the table's `edit` come in M2; the full set by M3.
 
 ## Principles
 
@@ -105,6 +105,8 @@ Response: `{ "value": number | null, "previous"?: number | null }`. With `previo
 | `sankey` | `{ "nodes": { "key": string, "label": string, "order"?: number }[], "links": { "source": string, "target": string, "value": number }[] }` | `role`, `format` |
 
 `label` in a spec is an i18n key; `label` in a response is user data shown as is. The x axis of a cartesian chart is categorical; months go in as `YYYY-MM` strings and are formatted by `x.format`.
+
+Cartesian charts in detail: `y` (and `y2`, for series with `axis: "right"`) is `{ format, decimals? }`; `x` is `{ format? }`. Each series needs `key`, `label` and `role` (any role but `identity`, which is for `pie`, `treemap` and `sankey`); `stack` is a short id. At most 12 series and 1,000 x values; every series in the response has one value (or `null`) per x. A series the response lacks draws empty and is logged. The trend line is dotted, in its series' colour, named "Trend of <series>". The legend shows from two series up and cannot hide series. Tooltips are drawn as text, never HTML. Axes, grid and tooltip take `--color-text-muted`, `--color-border-subtle` and `--color-surface-raised`, and text `--font-sans`; charts redraw when `data-mode` changes on the root.
 
 What the shell applies to every chart, whatever the spec says: no animation, no hover emphasis on cartesian series, the theme's axes, grid, legend and tooltip, formatters from the format table (rule 25).
 

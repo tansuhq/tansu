@@ -48,6 +48,39 @@
     {
       "block": {
         "spec": 1,
+        "type": "chart",
+        "title": "greeting-consumer:chart.title",
+        "data": {
+          "path": "chart/lengths"
+        },
+        "chart": {
+          "kind": "bar",
+          "y": {
+            "format": "number"
+          },
+          "series": [
+            {
+              "key": "name",
+              "label": "greeting-consumer:chart.name",
+              "role": "neutral"
+            },
+            {
+              "key": "greeting",
+              "label": "greeting-consumer:chart.greeting",
+              "role": "ink",
+              "kind": "line"
+            }
+          ],
+          "trend": "greeting"
+        }
+      },
+      "span": {
+        "sm": 12
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
         "type": "table",
         "title": "greeting-consumer:table.title",
         "data": {
