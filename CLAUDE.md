@@ -61,6 +61,7 @@ scripts/e2e-smoke.sh <image>            # the e2e job: Verdaccio, a fixture plug
 - The core knows nothing about finance. Plugins never import the core or each other, nor read each other's tables: they use the SDK and contracts (`docs/contracts/v1.md`, rule 32).
 - Portable packages (core, sdk, contracts, standard plugins) import no `node:*` module (rule 12).
 - Migrations are hand-written SQL, append-only; never run `drizzle-kit generate` (rules 3, 13).
+- Never call Drizzle's `db.transaction`: on `node:sqlite` it commits before an async callback ends. Use `transaction()` from the core (rule 33).
 - Money is a safe integer in minor units, never a float; monthly series are keyed `YYYY-MM` (rule 21, ADR 0019).
 - A breaking contract change is a new major id.
 - The installer never runs lifecycle scripts and refuses native code (rule 23, ADR 0022).

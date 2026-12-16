@@ -62,6 +62,7 @@ export {
   runMigrations,
   sha256Hex,
 } from "./migrations.ts";
+export { transaction } from "./transaction.ts";
 /** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
 export const CORE_MIGRATIONS_OWNER = "_tansu";
 export { createLogger, isSensitiveKey, logSink, REDACTED, redact, type StructuredLogger } from "./logger.ts";
