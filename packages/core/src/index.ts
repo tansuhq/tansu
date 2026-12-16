@@ -40,7 +40,17 @@ export {
 export { PASSKEY_OPTIONS_LIMIT } from "./auth/passkeys-http.ts";
 export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./auth/password.ts";
 export { FailureLimiter } from "./auth/rate-limit.ts";
-export { invites, passkeyChallenges, passkeys, ROLES, type Role, sessions, users } from "./auth/schema.ts";
+export {
+  invites,
+  loginTickets,
+  passkeyChallenges,
+  passkeys,
+  ROLES,
+  type Role,
+  recoveryCodes,
+  sessions,
+  users,
+} from "./auth/schema.ts";
 export {
   createSession,
   newSessionToken,
@@ -52,13 +62,41 @@ export {
   sessionCookieName,
 } from "./auth/sessions.ts";
 export {
+  base32Decode,
+  base32Encode,
+  clearSecondFactor,
+  confirmTotp,
+  createLoginTicket,
+  disableTotp,
+  dropLoginTicket,
+  hotp,
+  LOGIN_TICKET_TTL_MS,
+  matchingStep,
+  newRecoveryCodes,
+  otpauthUri,
+  RECOVERY_CODE_COUNT,
+  startTotp,
+  TOTP_DIGITS,
+  TOTP_DRIFT_STEPS,
+  TOTP_PERIOD_S,
+  TotpError,
+  type TotpStatus,
+  ticketUser,
+  totpEnabled,
+  totpStatus,
+  totpStep,
+  verifySecondFactor,
+} from "./auth/totp.ts";
+export {
   changePassword,
   countUsers,
   createUser,
   findUser,
+  findUserById,
   hasRole,
   PasswordSchema,
   RoleSchema,
+  resetPassword,
   type User,
   UserError,
   UsernameSchema,

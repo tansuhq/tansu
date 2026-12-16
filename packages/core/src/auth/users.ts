@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Database } from "../database.ts";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./password.ts";
 import { ROLES, type Role, sessions, users } from "./schema.ts";
+import { clearSecondFactor } from "./totp.ts";
 
 export type User = { id: number; username: string; role: Role };
 
@@ -93,6 +94,18 @@ export async function findUser(
   return { ...user, disabled: disabledAt !== null };
 }
 
+/** The user with this id, whether disabled, or null. */
+export async function findUserById(db: Database, id: number): Promise<(User & { disabled: boolean }) | null> {
+  const row = await db
+    .select({ id: users.id, username: users.username, role: users.role, disabledAt: users.disabledAt })
+    .from(users)
+    .where(eq(users.id, id))
+    .get();
+  if (!row) return null;
+  const { disabledAt, ...user } = row;
+  return { ...user, disabled: disabledAt !== null };
+}
+
 export async function countUsers(db: Database): Promise<number> {
   return (await db.$count(users)) as number;
 }
@@ -114,4 +127,28 @@ export async function changePassword(
     .all();
   if (!updated.length) throw new UserError("no_such_user", "no such user");
   await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
+/**
+ * The recovery for a lost password (docs/security-model.md): a new random
+ * password, returned to show once, and no second factor, so the password
+ * alone signs in. Every session of the user is revoked. Run from the host,
+ * whose possession is the recovery factor.
+ */
+export async function resetPassword(
+  db: Database,
+  hasher: PasswordHasher,
+  username: string,
+  now: () => Date = () => new Date(),
+): Promise<string> {
+  const user = await findUser(db, username);
+  if (!user) throw new UserError("no_such_user", "no such user");
+  // 24 characters of a 32-letter alphabet: 120 bits, without modulo bias.
+  const alphabet = "abcdefghijklmnopqrstuvwxyz234567";
+  const password = [...crypto.getRandomValues(new Uint8Array(24))]
+    .map((byte) => alphabet[byte % alphabet.length])
+    .join("");
+  await changePassword(db, hasher, user.id, password, now);
+  await clearSecondFactor(db, user.id);
+  return password;
 }

@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // Drizzle mirrors of migrations/0001_users_and_sessions.sql and
-// 0004_user_admin.sql and 0005_passkeys.sql; a test in
+// 0004_user_admin.sql, 0005_passkeys.sql and 0006_totp.sql; a test in
 // adapter-node applies the SQL and compares the two.
 
 export const ROLES = ["admin", "editor", "viewer"] as const;
@@ -16,6 +16,11 @@ export const users = sqliteTable("_tansu_users", {
   updatedAt: text("updated_at").notNull(),
   /** Set while the account is disabled: it cannot log in and has no session. */
   disabledAt: text("disabled_at"),
+  /** The TOTP secret, base32; a second factor only once `totpEnabledAt` is set (M2-04). */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: text("totp_enabled_at"),
+  /** The last 30-second step a code was accepted for, so none is accepted twice. */
+  totpLastStep: integer("totp_last_step"),
 });
 
 export const sessions = sqliteTable(
@@ -70,5 +75,26 @@ export const passkeyChallenges = sqliteTable("_tansu_passkey_challenges", {
   purpose: text("purpose", { enum: PASSKEY_PURPOSES }).notNull(),
   /** The user registering; null for a sign-in, where nobody is known yet. */
   userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: text("expires_at").notNull(),
+});
+
+export const recoveryCodes = sqliteTable(
+  "_tansu_recovery_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    usedAt: text("used_at"),
+  },
+  (table) => [index("_tansu_recovery_codes_user_id").on(table.userId)],
+);
+
+/** Between a correct password and the TOTP code: who is signing in, for a few minutes. */
+export const loginTickets = sqliteTable("_tansu_login_tickets", {
+  ticketHash: text("ticket_hash").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
   expiresAt: text("expires_at").notNull(),
 });
