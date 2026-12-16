@@ -1,5 +1,5 @@
 import type { Greeting, SingleClient } from "@tansuhq/contracts";
-import { definePlugin } from "@tansuhq/sdk";
+import { definePlugin, requireRole } from "@tansuhq/sdk";
 
 // Toy consumer of greeting@1: one route that asks whichever plugin provides
 // the contract, one setting, and the data behind its declarative page and
@@ -192,6 +192,16 @@ export default definePlugin({
         names[index] = name;
         versions[index] = (versions[index] ?? 1) + 1;
         return c.json({ id: index + 1, version: versions[index] });
+      });
+
+      // requireRole raises the default rule: editors read the renames, only admins reset the list.
+      app.get("/names/renames", requireRole("editor"), (c) =>
+        c.json({ renames: versions.reduce((sum, version) => sum + version - 1, 0) }),
+      );
+      app.delete("/names", requireRole("admin"), (c) => {
+        names.splice(0, names.length, ...NAMES);
+        versions.splice(0, versions.length, ...NAMES.map(() => 1));
+        return c.body(null, 204);
       });
 
       // kpi: an endpoint whose data needs a contract nobody provides.

@@ -6,10 +6,13 @@ import {
   type ApiEnv,
   CORE_MIGRATIONS_OWNER,
   type DiscoveredPlugin,
+  hasRole,
   loadPlugins,
   PluginLoadError,
+  type Role,
   runMigrations,
 } from "@tansuhq/core";
+import { ROLES, hasRole as sdkHasRole } from "@tansuhq/sdk";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 import { coreMigrationsDir, coreVersion, PROVISIONAL_INSTANCE } from "../src/boot.ts";
@@ -78,6 +81,33 @@ describe("the greeting toy plugins", () => {
     const response = await api.request("/p/greeting-consumer/message?name=Ada");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ text: "Hello, Ada!" });
+  });
+
+  it("honour the SDK's requireRole behind the core's default rules", async () => {
+    const host = await load([toy("greeting-provider", "standard"), toy("greeting-consumer", "standard")]);
+    const statuses: [Role, number, number][] = [];
+    for (const role of ["viewer", "editor", "admin"] as const) {
+      const api = new Hono<ApiEnv>();
+      api.use(async (c, next) => {
+        c.set("user", { id: 2, name: role, role } as unknown as ApiEnv["Variables"]["user"]);
+        await next();
+      });
+      host.mountRoutes(api);
+      statuses.push([
+        role,
+        (await api.request("/p/greeting-consumer/names/renames")).status,
+        (await api.request("/p/greeting-consumer/names", { method: "DELETE" })).status,
+      ]);
+    }
+    expect(statuses).toEqual([
+      ["viewer", 403, 403],
+      ["editor", 200, 403],
+      ["admin", 200, 204],
+    ]);
+  });
+
+  it("share one role order between the SDK and the core", () => {
+    for (const role of ROLES) for (const needed of ROLES) expect(sdkHasRole(role, needed)).toBe(hasRole(role, needed));
   });
 
   it("disable an installed consumer without a provider, naming the contract", async () => {

@@ -2,7 +2,8 @@ import { join } from "node:path";
 import { defineContract } from "@tansuhq/contracts";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { definePlugin } from "../../src/host-api.ts";
+import { definePlugin, type Role } from "../../src/host-api.ts";
+import { requireRole } from "../../src/roles.ts";
 import { createHarness, TEST_INSTANCE, TEST_NOW } from "../../src/testing/harness.ts";
 import tideLog from "./fixtures/tide-log/src/index.ts";
 
@@ -199,6 +200,33 @@ describe("createHarness", () => {
     const fetch = async () => new Response("ok");
     const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides, fetch });
     expect(await (await harness.api.http.fetch("https://example.invalid")).text()).toBe("ok");
+    harness.close();
+  });
+
+  it("honours requireRole on a route, on top of the default rules", async () => {
+    const plugin = definePlugin({
+      setup(api) {
+        api.provide("tide-log@1", { count: () => ({ count: 0 }) });
+        api.routes((app) => {
+          app.get("/report", requireRole("editor"), (c) => c.json({ by: c.get("user").id }));
+          app.delete("/entries", requireRole("admin"), (c) => c.body(null, 204));
+        });
+      },
+    });
+    const harness = await createHarness({ dir, plugin, contracts, providers: tides });
+    const as = (role: Role) => ({ user: { id: 4, role } });
+    const statuses = await Promise.all(
+      (["viewer", "editor", "admin"] as const).map(async (role) => [
+        role,
+        (await harness.request("/report", as(role))).status,
+        (await harness.request("/entries", { method: "DELETE", ...as(role) })).status,
+      ]),
+    );
+    expect(statuses).toEqual([
+      ["viewer", 403, 403],
+      ["editor", 200, 403],
+      ["admin", 200, 204],
+    ]);
     harness.close();
   });
 });
