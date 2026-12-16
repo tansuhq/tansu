@@ -1,0 +1,37 @@
+name: audit
+
+# Rule 22: the dependency audit over the lockfile, on every pull request and
+# weekly on main, where a new advisory against an unchanged lockfile shows
+# up. audit-ci fails at moderate and above; an allowlisted advisory needs an
+# accepted-risks.md entry with a trigger, which `npm run verify` checks.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      # audit-ci is pinned in the lockfile; installing it runs no lifecycle script.
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install audit-ci --config audit-ci.json

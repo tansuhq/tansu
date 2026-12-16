@@ -13,7 +13,7 @@
     "themes/*"
   ],
   "scripts": {
-    "verify": "npm run check:docs && npm run check:workflows && npm run check:licences && npm run check:migrations && npm run check:plugins && npm run check:portability && npm run check:i18n && npm run check:tokens && npm run check:themes && npm run test:process && npm run lint && npm run typecheck && npm run test:coverage",
+    "verify": "npm run check:docs && npm run check:workflows && npm run check:licences && npm run check:audit && npm run check:migrations && npm run check:plugins && npm run check:portability && npm run check:i18n && npm run check:tokens && npm run check:themes && npm run test:process && npm run lint && npm run typecheck && npm run test:coverage",
     "build": "npm run build --workspaces --if-present",
     "start": "npm run start --workspace server",
     "lint": "biome ci .",
@@ -24,6 +24,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
     "check:licences": "node scripts/check-licences.mjs",
+    "check:audit": "node scripts/check-audit-allowlist.mjs",
     "check:migrations": "node scripts/check-migrations.mjs",
     "check:plugins": "node --conditions=@tansuhq/source scripts/check-plugins.mjs",
     "check:portability": "node scripts/check-portability.mjs",
@@ -37,6 +38,7 @@
     "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
+    "audit-ci": "7.1.1",
     "rolldown": "1.5.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
