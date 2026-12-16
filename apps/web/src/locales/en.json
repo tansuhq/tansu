@@ -211,6 +211,11 @@
     },
     "chart": {
       "trend": "Trend of {{series}}"
+    },
+    "table": {
+      "actions": "Actions",
+      "edit": "Edit",
+      "source": "Source"
     }
   },
   "validation": {

@@ -28,6 +28,10 @@ export default definePlugin({
     let served = 0;
     // Names added through the page's form, also in memory.
     const names = [...NAMES];
+    // Each name's version, for the edit form's stale check: it goes up on every rename.
+    const versions: number[] = names.map(() => 1);
+    // The first name stands for a row a connector wrote: read-only, linked to its source.
+    const SOURCE = "https://example.org/names/1";
     const hello = (name: string) => (api.contracts.get("greeting@1") as SingleClient<Greeting>).hello({ name });
 
     api.routes((app) => {
@@ -64,7 +68,8 @@ export default definePlugin({
         const rows = await Promise.all(
           names.map(async (name, index) => {
             const { text } = await hello(name);
-            return { id: index + 1, name, text, length: text.length };
+            const row = { id: index + 1, version: versions[index] ?? 1, name, text, length: text.length };
+            return index === 0 ? { ...row, sourceUrl: SOURCE } : row;
           }),
         );
         rows.sort((a, b) => sign * (field === "length" ? a.length - b.length : a.name.localeCompare(b.name, "en")));
@@ -153,7 +158,40 @@ export default definePlugin({
             422,
           );
         names.push(name.trim());
+        versions.push(1);
         return c.json({ id: names.length }, 201);
+      });
+
+      // table edit: rename a name; a stale version is a 409, a taken name a 422.
+      app.patch("/names", async (c) => {
+        const body = (await c.req.json().catch(() => null)) as {
+          id?: unknown;
+          version?: unknown;
+          name?: unknown;
+        } | null;
+        const index = typeof body?.id === "number" ? body.id - 1 : -1;
+        const name = typeof body?.name === "string" ? body.name.trim() : "";
+        if (index <= 0 || index >= names.length || name === "" || name.length > 40)
+          return c.json(
+            { error: { code: "invalid_input", message: "an editable id and a name of 1 to 40 characters" } },
+            400,
+          );
+        if (body?.version !== versions[index])
+          return c.json({ error: { code: "conflict", message: "the name changed since it was read" } }, 409);
+        if (names.some((known, at) => at !== index && known.toLowerCase() === name.toLowerCase()))
+          return c.json(
+            {
+              error: {
+                code: "validation",
+                message: "some fields are not valid",
+                fields: { name: "greeting-consumer:form.taken" },
+              },
+            },
+            422,
+          );
+        names[index] = name;
+        versions[index] = (versions[index] ?? 1) + 1;
+        return c.json({ id: index + 1, version: versions[index] });
       });
 
       // kpi: an endpoint whose data needs a contract nobody provides.

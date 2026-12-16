@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas for `kpi`, `chart`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters and the table's `edit` come in M2; the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi`, `chart`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters come in M2; the full set by M3.
 
 ## Principles
 
@@ -136,7 +136,7 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 - Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string, number or boolean as text; anything the format cannot read, and any object, shows `—`.
 - Sorting: the user sorts by a `sortable` column; `sort` is the initial order and names one of the columns. Client-side for `paging: "none"` (missing values last, text by the UI language's collation), server-side for `cursor`: the shell passes `sort` (the field) and `direction` (`asc` or `desc`) and shows the rows in the order they come.
 
-`edit` opens a form in a dialog, prefilled with the row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action.
+`edit` opens a form in a dialog, prefilled with the row; `form` is a form file in the package or an inline `form` block, and the server reads a file in at boot like a page's blocks. The form is sent with the row's `id` and `version`; a `2xx` closes the dialog and refreshes the page, and the reload after a `409` closes it too, so the user reopens the fresh row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action, opened in a new tab, and only for an `http` or `https` URL without credentials; any other `sourceUrl` shows no action.
 
 ### `form`
 

@@ -166,7 +166,10 @@
           "field": "name",
           "direction": "asc"
         },
-        "paging": "cursor"
+        "paging": "cursor",
+        "edit": {
+          "form": "ui/rename.form.json"
+        }
       },
       "span": {
         "sm": 12

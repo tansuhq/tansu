@@ -32,6 +32,10 @@
     "add": "Aggiungi",
     "taken": "Quel nome è già nella tabella."
   },
+  "rename": {
+    "title": "Rinomina",
+    "save": "Salva"
+  },
   "settings": {
     "shout": "Urla",
     "shoutHelp": "Saluta in maiuscolo."
