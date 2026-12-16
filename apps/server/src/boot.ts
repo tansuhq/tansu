@@ -30,6 +30,8 @@ import { uiRoutes } from "./ui-catalog.ts";
 
 export type Booted = {
   app: Hono;
+  /** The `/api` app on its own, for tests that walk its route table. */
+  routes: readonly { method: string; path: string }[];
   database: DatabaseAdapter;
   plugins: LoadedPlugin[];
   /** Single contracts with several providers and no admin choice. */
@@ -213,6 +215,7 @@ export async function boot({
   markReady();
   return {
     app,
+    routes: api.routes.map(({ method, path }) => ({ method, path })),
     database,
     plugins: loaded.plugins,
     warnings: loaded.warnings,

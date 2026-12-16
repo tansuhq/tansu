@@ -1,4 +1,13 @@
 export {
+  acceptInvite,
+  createInvite,
+  INVITE_TTL_MS,
+  inviteRole,
+  type ListedUser,
+  listUsers,
+  updateUser,
+} from "./auth/admin.ts";
+export {
   type ApiEnv,
   type AuthOptions,
   createApi,
@@ -9,7 +18,7 @@ export {
 } from "./auth/http.ts";
 export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./auth/password.ts";
 export { FailureLimiter } from "./auth/rate-limit.ts";
-export { ROLES, type Role, sessions, users } from "./auth/schema.ts";
+export { invites, ROLES, type Role, sessions, users } from "./auth/schema.ts";
 export {
   createSession,
   newSessionToken,

@@ -4,11 +4,13 @@ import { z } from "zod";
 import type { Database } from "../database.ts";
 import { apiErrors, errorBody } from "../http-errors.ts";
 import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
+import { acceptInvite, inviteRole } from "./admin.ts";
+import { userAdminRoutes, userError } from "./admin-http.ts";
 import type { PasswordHasher } from "./password.ts";
 import { FailureLimiter } from "./rate-limit.ts";
 import type { Role } from "./schema.ts";
 import { createSession, resolveSession, revokeSession, SESSION_ABSOLUTE_MS, sessionCookieName } from "./sessions.ts";
-import { findUser, hasRole, type User } from "./users.ts";
+import { findUser, hasRole, type User, UserError } from "./users.ts";
 
 // The core's HTTP surface for accounts (docs/security-model.md,
 // "Authentication and sessions" and "Requests"). Errors answer
@@ -52,6 +54,11 @@ export function requireRole(needed: Role): MiddlewareHandler<ApiEnv> {
 }
 
 const LoginSchema = z.object({ username: z.string().min(1).max(256), password: z.string().min(1).max(4096) });
+const AcceptSchema = z.object({
+  token: z.string().min(1).max(256),
+  username: z.string().max(256),
+  password: z.string().max(4096),
+});
 
 export type AuthOptions = {
   db: Database;
@@ -163,11 +170,33 @@ export function createApi({
       ? await hasher.verify(body.data.password, user.passwordHash)
       : await hasher.verify(body.data.password, await decoy).then(() => false);
     if (!user || !ok) return fail(c, 401, "invalid_credentials", "wrong username or password");
+    // Said only to someone who knows the password; the count stays.
+    if (user.disabled) return fail(c, 403, "account_disabled", "an admin has disabled this account");
 
     accounts.reset(account);
     byAddress.forgive(address);
     return startSession(c, user);
   });
+
+  // Public: the invite page shows the role before the invitee picks a name.
+  api.get("/_tansu/invites/:token", async (c) => {
+    const role = await inviteRole(db, c.req.param("token"), now());
+    return role ? c.json({ role }) : c.json(errorBody("invalid_invite", "this invite is not valid any more"), 404);
+  });
+
+  // Public: the invitee becomes a user and is signed in.
+  api.post("/_tansu/invites/accept", async (c) => {
+    const body = AcceptSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return fail(c, 400, "invalid_request", "send a token, a username and a password");
+    try {
+      return startSession(c, await acceptInvite(db, hasher, body.data, now));
+    } catch (error) {
+      if (error instanceof UserError) return userError(c, error);
+      throw error;
+    }
+  });
+
+  userAdminRoutes(api, { db, now });
 
   api.post("/_tansu/logout", async (c) => {
     const token = getCookie(c, cookie);
