@@ -183,6 +183,12 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 - Filters: `month-range` (`from`, `to`) and `select` (`value`, with `options` as in forms). Filter values live in the URL query, so a page link keeps them.
 - A page holds at most 24 blocks.
 
+## Home
+
+Each user arranges their own Home: which widgets it shows, in what order, and at what size. The layout is a list in reading order, `{ "version": 1, "items": [{ "plugin", "widget", "w", "h" }] }`, with `w` from 1 to 12 columns (medium screens and up; small screens stack at full width) and `h` from 1 to 6 rows, each at least the grid's row height and growing with its content. A widget appears at most once, and at most 48 do. The shell flows the list in order, so the order on screen, in the DOM and for the keyboard is one order.
+
+The layout is stored per user (`GET` and `PUT /api/_tansu/me/preferences/home`, any signed-in role, each user only their own). With nothing saved, Home shows every widget in the catalog's order at its manifest `size`. A stored layout that no longer validates reads as nothing saved.
+
 ## Versioning
 
 `"spec": 1` is part of every file. Additive changes (a new optional property, a new chart kind, a new format) keep version 1. A change that alters the meaning of an existing file is version 2, and the shell renders both during a transition. The spec is public surface under semver ([plugin API](../plugin-api.md#versioning)).

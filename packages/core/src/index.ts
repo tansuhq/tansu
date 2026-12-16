@@ -177,6 +177,7 @@ export {
   validateConfig,
   writePluginConfig,
 } from "./settings/config.ts";
+export { PREFERENCE_KEY, readPreference, writePreference } from "./settings/preferences.ts";
 export { settings } from "./settings/schema.ts";
 export {
   adminExists,
