@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas for `kpi`, `table` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `chart`, `form` and the table's `edit` come in M2; the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `chart` and the table's `edit` come in M2; the full set by M3.
 
 ## Principles
 
@@ -151,9 +151,12 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 ```
 
 - Inputs: `text`, `textarea`, `number`, `money` (entered in major units, sent as minor units), `percent` (entered as `12,5`, sent as `0.125`), `date`, `month`, `select` (static `options` as `{ value, label }[]` with i18n labels, or `{ path }` returning `{ value, label }[]` of user data), `toggle`.
-- The shell sends JSON with `Content-Type: application/json`. In an edit form it includes the row's `id` and `version`.
-- Responses: `2xx` closes the form, confirms, and refetches the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields; anything else shows the error's `message`.
+- Field properties: `name` (the body's key; not `id` or `version`, which the shell sends itself), `label`, `input`, and optionally `required`, `help` (an i18n key), `maxLength` (`text`, `textarea`), `min` and `max` (`number`, `money`, `percent`, in the units sent: minor units, a rate). `options` belongs to a `select` and only to it. At most 24 fields, 100 static options, 1,000 loaded ones.
+- What the user types: a number with `.` or `,` before the decimals and no grouping; money with no more decimals than the currency has, converted exactly. The shell checks every field before sending and marks what is wrong with its own `validation.*` messages. An empty optional field is sent as `null`; a toggle is always `true` or `false`; a select sends its option's `value` with its own type.
+- The shell sends JSON with `Content-Type: application/json` to `submit.path` under the plugin's API, with `submit.method` (`POST`, `PUT`, `PATCH` or `DELETE`). In an edit form it includes the row's `id` and `version`.
+- Responses: `2xx` confirms, clears the form, and refetches every block on the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields (the plugin's keys, or the shell's `validation.*`); anything else shows the error's `message`, or a generic one.
 - `DELETE` submits ask for confirmation first.
+- A form is a page block, never a Home widget.
 
 ### `page`
 

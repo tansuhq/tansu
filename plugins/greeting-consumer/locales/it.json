@@ -17,6 +17,13 @@
     "text": "Saluto",
     "length": "Lunghezza"
   },
+  "form": {
+    "title": "Aggiungi un nome",
+    "name": "Nome",
+    "nameHelp": "Entra nella tabella dei saluti finché il server non riparte.",
+    "add": "Aggiungi",
+    "taken": "Quel nome è già nella tabella."
+  },
   "settings": {
     "shout": "Urla",
     "shoutHelp": "Saluta in maiuscolo."

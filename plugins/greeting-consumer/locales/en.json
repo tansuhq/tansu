@@ -17,6 +17,13 @@
     "text": "Greeting",
     "length": "Length"
   },
+  "form": {
+    "title": "Add a name",
+    "name": "Name",
+    "nameHelp": "It joins the table of greetings until the server restarts.",
+    "add": "Add",
+    "taken": "That name is already in the table."
+  },
   "settings": {
     "shout": "Shout",
     "shoutHelp": "Greet in capital letters."

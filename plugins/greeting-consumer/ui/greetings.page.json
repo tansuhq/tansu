@@ -80,6 +80,32 @@
       "span": {
         "sm": 12
       }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "form",
+        "title": "greeting-consumer:form.title",
+        "fields": [
+          {
+            "name": "name",
+            "label": "greeting-consumer:form.name",
+            "input": "text",
+            "required": true,
+            "maxLength": 40,
+            "help": "greeting-consumer:form.nameHelp"
+          }
+        ],
+        "submit": {
+          "method": "POST",
+          "path": "names",
+          "label": "greeting-consumer:form.add"
+        }
+      },
+      "span": {
+        "sm": 12,
+        "lg": 6
+      }
     }
   ]
 }

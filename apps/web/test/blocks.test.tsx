@@ -1,10 +1,12 @@
-import type { KpiData, KpiSpec, PageSpec, Sort, TableSpec } from "@tansuhq/ui/spec";
+import type { FormSpec, KpiData, KpiSpec, PageSpec, Sort, TableSpec } from "@tansuhq/ui/spec";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
 import { KpiView, type MoreRows, PageView, TableView } from "../src/blocks/Blocks.tsx";
 import { FormatContext, ScopeContext } from "../src/blocks/context.ts";
 import { type BlockView, createDataScope } from "../src/blocks/data.ts";
+import { type FormEvents, FormView } from "../src/blocks/Form.tsx";
+import type { FormState } from "../src/blocks/form.ts";
 import type { Row } from "../src/blocks/table.ts";
 import { createI18n } from "../src/i18n.ts";
 
@@ -163,6 +165,7 @@ describe("PageView", () => {
       blocks: [
         { block: spec, span: { lg: 4 } },
         { block: { ...table, paging: "cursor", sort: { field: "date", direction: "desc" } } },
+        { block: form },
       ],
     };
     const scope = createDataScope(() => new Promise(() => {}));
@@ -178,5 +181,115 @@ describe("PageView", () => {
     expect(html).toContain("Balance");
     expect(html).toContain("Entries");
     expect(html.match(/aria-busy="true"/g)).toHaveLength(2);
+    expect(html).toMatch(/<form novalidate="" class="[^"]*">/i);
+  });
+});
+
+const form: FormSpec = {
+  spec: 1,
+  type: "form",
+  title: "ledger:forms.add",
+  fields: [
+    { name: "date", label: "ledger:fields.date", input: "date", required: true },
+    { name: "amount", label: "ledger:fields.amount", input: "money", required: true },
+    { name: "rate", label: "ledger:fields.rate", input: "percent", help: "ledger:fields.rateHelp" },
+    { name: "note", label: "ledger:fields.note", input: "textarea", maxLength: 200 },
+    {
+      name: "kind",
+      label: "ledger:fields.kind",
+      input: "select",
+      options: [{ value: "in", label: "ledger:kinds.in" }],
+    },
+    { name: "shop", label: "ledger:fields.shop", input: "select", options: { path: "shops" } },
+    { name: "done", label: "ledger:fields.done", input: "toggle" },
+  ],
+  submit: { method: "POST", path: "entries", label: "ledger:actions.add" },
+};
+
+const noEvents: FormEvents = {
+  onChange: () => {},
+  onSubmit: () => {},
+  onConfirm: () => {},
+  onCancel: () => {},
+  onReload: () => {},
+};
+
+async function renderForm(state: Partial<FormState> = {}, spec: FormSpec = form) {
+  const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
+  i18n.addResourceBundle("en", "ledger", {
+    forms: { add: "Add an entry" },
+    fields: {
+      date: "Date",
+      amount: "Amount",
+      rate: "Rate",
+      rateHelp: "Of the total",
+      note: "Note",
+      kind: "Kind",
+      shop: "Shop",
+      done: "Done",
+    },
+    kinds: { in: "Income" },
+    actions: { add: "Add", remove: "Remove" },
+    errors: { big: "Too big for this ledger" },
+  });
+  const full: FormState = {
+    values: { note: "<i>hi</i>", done: true },
+    errors: {},
+    status: "idle",
+    message: null,
+    ...state,
+  };
+  const options = {
+    kind: [{ value: "in", label: "ledger:kinds.in", translate: true }],
+    shop: [{ value: 3, label: "<b>Corner</b>", translate: false }],
+  };
+  return renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <FormView spec={spec} state={full} options={options} events={noEvents} />
+    </I18nextProvider>,
+  );
+}
+
+describe("FormView", () => {
+  it("labels each input, marks required ones and shows help, choices and values as text", async () => {
+    const html = await renderForm();
+    expect(html).toContain("Add an entry");
+    expect(html).toMatch(/<label for="[^"]+-amount" class="text-sm">Amount \*<\/label>/);
+    expect(html).toContain("Rate (%)");
+    expect(html).toContain("Of the total");
+    expect(html).toMatch(/<input id="[^"]+-date" required="" type="date" class="[^"]*" name="date" value=""\/>/);
+    expect(html).toMatch(/<input id="[^"]+-amount" required="" type="text" inputMode="decimal"/);
+    expect(html).toMatch(/<textarea [^>]*maxLength="200"[^>]*>&lt;i&gt;hi&lt;\/i&gt;<\/textarea>/);
+    expect(html).toContain('<option value="in">Income</option>');
+    expect(html).toContain('<option value="3">&lt;b&gt;Corner&lt;/b&gt;</option>');
+    expect(html).toMatch(/<input id="[^"]+-done" type="checkbox" [^>]*checked=""/);
+    expect(html).toMatch(/<button type="submit" class="[^"]*">Add<\/button>/);
+  });
+
+  it("marks the fields the server or the shell refused", async () => {
+    const html = await renderForm({ errors: { amount: "ledger:errors.big", date: "validation.required" } });
+    expect(html).toMatch(
+      /<input id="[^"]+-amount" required="" aria-invalid="true" aria-describedby="[^"]+-amount-error"/,
+    );
+    expect(html).toMatch(/<p id="[^"]+-amount-error" class="text-sm text-bad">Too big for this ledger<\/p>/);
+    expect(html).toContain("Required.");
+  });
+
+  it("says saved, failed with the server's message, stale with a reload, and disables the button while sending", async () => {
+    expect(await renderForm({ status: "saved" })).toContain('<p role="status" class="text-sm text-good">Saved.</p>');
+    expect(await renderForm({ status: "failed", message: "the ledger is closed" })).toContain("the ledger is closed");
+    expect(await renderForm({ status: "failed" })).toContain("This could not be saved. Try again.");
+    const stale = await renderForm({ status: "stale" });
+    expect(stale).toContain("This changed elsewhere");
+    expect(stale).toMatch(/<button type="button" class="[^"]*">Reload<\/button>/);
+    expect(await renderForm({ status: "sending" })).toMatch(/<button type="submit" disabled=""/);
+  });
+
+  it("asks before a delete goes ahead", async () => {
+    const remove = { ...form, submit: { method: "DELETE" as const, path: "entries", label: "ledger:actions.remove" } };
+    const html = await renderForm({ status: "confirming" }, remove);
+    expect(html).toContain("This cannot be undone. Go ahead?");
+    expect(html).toMatch(/<button type="button" class="[^"]*">Remove<\/button>/);
+    expect(html).toContain(">Cancel</button>");
   });
 });

@@ -10,12 +10,14 @@ import {
   TableDataSchema,
   type TableSpec,
 } from "@tansuhq/ui/spec";
-import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormatContext, useScope } from "./context.ts";
-import { type BlockView, blockView, type Outcome, startLoad } from "./data.ts";
+import { type BlockView, blockView, startLoad } from "./data.ts";
+import { FormBlock } from "./Form.tsx";
 import { GRID, spanClass } from "./grid.ts";
 import { DELTA_CLASS, kpiDelta } from "./kpi.ts";
+import { safeUrl, useGeneration, useOutcome } from "./load.ts";
 import { ariaSort, cellText, type Later, nextSort, pageArrived, type Row, tableState, tableUrl } from "./table.ts";
 
 /** A block's card: its title, then the content or the state that stands in for it. */
@@ -82,27 +84,6 @@ export function KpiView({ spec, view }: { spec: KpiSpec; view: BlockView<KpiData
 }
 
 const kpiEmpty = (data: KpiData) => data.value === null;
-
-/** The URL `build` makes, or null when it throws: the server validated the spec, so that shows the error state. */
-function safeUrl(build: () => string): string | null {
-  try {
-    return build();
-  } catch {
-    return null;
-  }
-}
-
-/** Loads a block's data from `url` through the page's scope and tracks the outcome. */
-function useOutcome(url: string | null): Outcome {
-  const scope = useScope();
-  const [outcome, setOutcome] = useState<Outcome>({ status: "loading" });
-  useEffect(() => {
-    if (!url) return undefined;
-    setOutcome({ status: "loading" });
-    return startLoad(scope, url, setOutcome);
-  }, [scope, url]);
-  return url ? outcome : { status: "failed" };
-}
 
 function KpiBlock({ plugin, spec }: { plugin: string; spec: KpiSpec }) {
   const outcome = useOutcome(safeUrl(() => dataUrl(plugin, spec.data)));
@@ -200,15 +181,18 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
   const collator = useMemo(() => new Intl.Collator(language), [language]);
   const [sort, setSort] = useState<Sort | null>(spec.sort ?? null);
   const [later, setLater] = useState<Later | null>(null);
+  const generation = useGeneration(scope);
   const url = safeUrl(() => tableUrl(plugin, spec, spec.paging === "cursor" ? sort : null, null));
   const first = blockView(useOutcome(url), TableDataSchema, (data) => data.rows.length === 0);
-  const { view, more } = tableState(spec, url, first, later, sort, collator);
+  // Later pages belong to one first page, loaded once: a refresh starts again from the first.
+  const from = url && `${generation} ${url}`;
+  const { view, more } = tableState(spec, from, first, later, sort, collator);
   const onMore = () => {
     const next = more && safeUrl(() => tableUrl(plugin, spec, sort, more.cursor));
-    if (!more || !url || !next) return;
-    setLater({ from: url, rows: more.rows, cursor: more.cursor, loading: true, failed: false });
+    if (!more || !from || !next) return;
+    setLater({ from, rows: more.rows, cursor: more.cursor, loading: true, failed: false });
     startLoad(scope, next, (outcome) =>
-      setLater((previous) => (previous?.from === url ? pageArrived(previous, outcome) : previous)),
+      setLater((previous) => (previous?.from === from ? pageArrived(previous, outcome) : previous)),
     );
   };
   return (
@@ -222,13 +206,15 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
   );
 }
 
-/** Any block of spec v1; `chart` and `form` join in M2-15. */
+/** Any block of spec v1; `chart` joins in M2-15. */
 export function Block({ plugin, spec }: { plugin: string; spec: BlockSpec }) {
   switch (spec.type) {
     case "kpi":
       return <KpiBlock plugin={plugin} spec={spec} />;
     case "table":
       return <TableBlock plugin={plugin} spec={spec} />;
+    case "form":
+      return <FormBlock plugin={plugin} spec={spec} />;
   }
 }
 

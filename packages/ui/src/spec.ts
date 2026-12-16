@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FORMATS } from "./format.ts";
 
 // The declarative UI spec, version 1 (docs/ui/declarative-spec.md, ADR 0024):
-// `kpi`, `table` and `page` for now; `chart` and `form` join in M2-15. The
+// `kpi`, `table`, `form` and `page` for now; `chart` joins in M2-15. The
 // server validates every spec file at boot, the CLI before publishing, and
 // the shell trusts what the server sends. Exported from `@tansuhq/ui/spec`
 // without React, so the server and the CLI can load it.
@@ -99,8 +99,78 @@ export const TableSpecSchema = z
   });
 export type TableSpec = z.infer<typeof TableSpecSchema>;
 
-/** A block a page or Home can show; `chart` joins here. */
-export const BlockSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema, TableSpecSchema]);
+export const INPUTS = ["text", "textarea", "number", "money", "percent", "date", "month", "select", "toggle"] as const;
+export type Input = (typeof INPUTS)[number];
+
+export const MAX_FORM_FIELDS = 24;
+export const MAX_OPTIONS = 100;
+
+/** A choice in a static select: a value sent as is, and an i18n label. */
+export const OptionSchema = z.strictObject({
+  value: z.union([z.string().max(256), z.number()]),
+  label: SpecKeySchema,
+});
+
+export const FormFieldSchema = z
+  .strictObject({
+    name: FieldNameSchema,
+    label: SpecKeySchema,
+    input: z.enum(INPUTS),
+    required: z.boolean().optional(),
+    /** `text` and `textarea`: the most characters. */
+    maxLength: z.int().min(1).max(10_000).optional(),
+    /** `number`, `money` and `percent`: bounds in the value sent (minor units, a rate). */
+    min: z.number().optional(),
+    max: z.number().optional(),
+    /** `select`: static choices, or a path under the plugin's API answering `{ value, label }[]`. */
+    options: z
+      .union([z.array(OptionSchema).min(1).max(MAX_OPTIONS), z.strictObject({ path: DataPathSchema })])
+      .optional(),
+    help: SpecKeySchema.optional(),
+  })
+  .check((ctx) => {
+    const field = ctx.value;
+    const issue = (key: string, message: string) =>
+      ctx.issues.push({ code: "custom", input: field, path: [key], message });
+    if ((field.input === "select") !== (field.options !== undefined))
+      issue("options", "a select has options, and only a select");
+    if (field.maxLength !== undefined && field.input !== "text" && field.input !== "textarea")
+      issue("maxLength", "only for text and textarea");
+    const numeric = field.input === "number" || field.input === "money" || field.input === "percent";
+    if ((field.min !== undefined || field.max !== undefined) && !numeric)
+      issue("min", "only for number, money and percent");
+    if (field.min !== undefined && field.max !== undefined && field.min > field.max) issue("max", "below min");
+  });
+export type FormField = z.infer<typeof FormFieldSchema>;
+
+export const FormSpecSchema = z
+  .strictObject({
+    spec: z.literal(1),
+    type: z.literal("form"),
+    title: SpecKeySchema,
+    fields: z.array(FormFieldSchema).min(1).max(MAX_FORM_FIELDS),
+    submit: z.strictObject({
+      method: z.enum(["POST", "PUT", "PATCH", "DELETE"]),
+      path: DataPathSchema,
+      label: SpecKeySchema,
+    }),
+  })
+  .check((ctx) => {
+    const names = ctx.value.fields.map((field) => field.name);
+    names.forEach((name, index) => {
+      if (names.indexOf(name) !== index || name === "id" || name === "version")
+        ctx.issues.push({
+          code: "custom",
+          input: name,
+          path: ["fields", index, "name"],
+          message: "a repeated name, or id or version, which the shell sends itself",
+        });
+    });
+  });
+export type FormSpec = z.infer<typeof FormSpecSchema>;
+
+/** A block a page can show; `chart` joins here. */
+export const BlockSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema, TableSpecSchema, FormSpecSchema]);
 export type BlockSpec = z.infer<typeof BlockSpecSchema>;
 
 const COLUMNS = z.int().min(1).max(12);
@@ -142,9 +212,10 @@ export const PageSpecSchema = PageSpecFileSchema.extend({
 export type PageSpec = z.infer<typeof PageSpecSchema>;
 
 /** A Home widget: any block but `page` and `form`. */
-export const WidgetSpecSchema = BlockSpecSchema;
+export const WidgetSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema, TableSpecSchema]);
+export type WidgetSpec = z.infer<typeof WidgetSpecSchema>;
 
-export type ResolvedSpec = { ok: true; spec: PageSpec | BlockSpec } | { ok: false; reason: string };
+export type ResolvedSpec = { ok: true; spec: PageSpec | WidgetSpec } | { ok: false; reason: string };
 
 const describe = (error: z.ZodError, file: string) => {
   const issue = error.issues[0];
@@ -200,6 +271,20 @@ export const TableDataSchema = z.object({
   nextCursor: z.string().max(512).nullable().optional(),
 });
 export type TableData = z.infer<typeof TableDataSchema>;
+
+/** What a select's `options.path` answers: user data, shown as is. */
+export const OptionsDataSchema = z
+  .array(z.object({ value: z.union([z.string().max(256), z.number()]), label: z.string().max(200) }))
+  .max(1000);
+export type OptionsData = z.infer<typeof OptionsDataSchema>;
+
+/** A `422` from a form's submit: the fields it refused, each with an i18n key (the plugin's, or the shell's `validation.*`). */
+export const FieldErrorsSchema = z.object({
+  error: z.object({
+    code: z.literal("validation"),
+    fields: z.record(z.string(), z.string().regex(/^[A-Za-z0-9:._-]{1,200}$/, "an i18n key")),
+  }),
+});
 
 /** What an endpoint answers when an optional contract it needs is missing. */
 export const UnavailableSchema = z.object({ unavailable: SpecKeySchema });

@@ -6,7 +6,7 @@ import { definePlugin } from "@tansuhq/sdk";
 // Home widget. It never ships in a release image (M9-05).
 
 // Made-up names for the table of greetings: a toy has no data of its own.
-const NAMES = [
+const NAMES: readonly string[] = [
   "Ada",
   "Grace",
   "Alan",
@@ -26,6 +26,8 @@ export default definePlugin({
   setup(api) {
     // Counted in memory: a toy has no tables.
     let served = 0;
+    // Names added through the page's form, also in memory.
+    const names = [...NAMES];
     const hello = (name: string) => (api.contracts.get("greeting@1") as SingleClient<Greeting>).hello({ name });
 
     api.routes((app) => {
@@ -60,7 +62,7 @@ export default definePlugin({
         const field = c.req.query("sort") === "length" ? "length" : "name";
         const sign = c.req.query("direction") === "desc" ? -1 : 1;
         const rows = await Promise.all(
-          NAMES.map(async (name, index) => {
+          names.map(async (name, index) => {
             const { text } = await hello(name);
             return { id: index + 1, name, text, length: text.length };
           }),
@@ -68,6 +70,27 @@ export default definePlugin({
         rows.sort((a, b) => sign * (field === "length" ? a.length - b.length : a.name.localeCompare(b.name, "en")));
         const end = offset + limit;
         return c.json({ rows: rows.slice(offset, end), nextCursor: end < rows.length ? String(end) : null });
+      });
+
+      // form: add a name to the table; a name already there is refused field by field (422).
+      app.post("/names", async (c) => {
+        const body: unknown = await c.req.json().catch(() => null);
+        const name = typeof body === "object" && body !== null ? (body as { name?: unknown }).name : undefined;
+        if (typeof name !== "string" || name.trim() === "" || name.length > 40)
+          return c.json({ error: { code: "invalid_input", message: "name is 1 to 40 characters" } }, 400);
+        if (names.some((known) => known.toLowerCase() === name.trim().toLowerCase()))
+          return c.json(
+            {
+              error: {
+                code: "validation",
+                message: "some fields are not valid",
+                fields: { name: "greeting-consumer:form.taken" },
+              },
+            },
+            422,
+          );
+        names.push(name.trim());
+        return c.json({ id: names.length }, 201);
       });
 
       // kpi: an endpoint whose data needs a contract nobody provides.

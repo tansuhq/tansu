@@ -3,16 +3,21 @@ import {
   BlockSpecSchema,
   DataBindingSchema,
   dataUrl,
+  FieldErrorsSchema,
+  FormSpecSchema,
   KpiDataSchema,
   KpiSpecSchema,
+  MAX_FORM_FIELDS,
   MAX_PAGE_BLOCKS,
   MAX_TABLE_COLUMNS,
   MAX_TABLE_ROWS,
+  OptionsDataSchema,
   PageSpecFileSchema,
   resolveSpec,
   TableDataSchema,
   TableSpecSchema,
   UnavailableSchema,
+  WidgetSpecSchema,
 } from "../src/spec.ts";
 
 const kpi = {
@@ -154,6 +159,87 @@ describe("table spec", () => {
       { rows: Array.from({ length: MAX_TABLE_ROWS + 1 }, (_, id) => ({ id })) },
     ])
       expect(TableDataSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+const form = {
+  spec: 1,
+  type: "form",
+  title: "ledger:forms.add",
+  fields: [
+    { name: "date", label: "ledger:fields.date", input: "date", required: true },
+    { name: "amount", label: "ledger:fields.amount", input: "money", required: true, min: 1 },
+    { name: "categoryId", label: "ledger:fields.category", input: "select", options: { path: "categories/options" } },
+    {
+      name: "kind",
+      label: "ledger:fields.kind",
+      input: "select",
+      options: [
+        { value: "in", label: "ledger:kinds.in" },
+        { value: 2, label: "ledger:kinds.out" },
+      ],
+    },
+    { name: "note", label: "ledger:fields.note", input: "textarea", maxLength: 500, help: "ledger:fields.noteHelp" },
+    { name: "done", label: "ledger:fields.done", input: "toggle" },
+  ],
+  submit: { method: "POST", path: "entries", label: "ledger:actions.add" },
+};
+
+describe("form spec", () => {
+  it("accepts a form in a page, but not as a widget", () => {
+    expect(FormSpecSchema.parse(form)).toEqual(form);
+    expect(BlockSpecSchema.safeParse(form).success).toBe(true);
+    expect(WidgetSpecSchema.safeParse(form).success).toBe(false);
+    expect(WidgetSpecSchema.safeParse(kpi).success).toBe(true);
+    expect(WidgetSpecSchema.safeParse(table).success).toBe(true);
+  });
+
+  it("rejects fields that do not fit their input, repeats, and the names the shell sends itself", () => {
+    const field = (extra: object) => ({ ...form, fields: [{ name: "a", label: "ledger:a", ...extra }] });
+    for (const bad of [
+      field({ input: "colour" }),
+      field({ input: "select" }),
+      field({ input: "text", options: [{ value: 1, label: "ledger:x" }] }),
+      field({ input: "select", options: [] }),
+      field({ input: "select", options: [{ value: 1, label: "One" }] }),
+      field({ input: "select", options: { path: "../x" } }),
+      field({ input: "number", maxLength: 3 }),
+      field({ input: "text", min: 1 }),
+      field({ input: "number", min: 5, max: 1 }),
+      field({ input: "text", placeholder: "x" }),
+      { ...form, fields: [] },
+      {
+        ...form,
+        fields: Array.from({ length: MAX_FORM_FIELDS + 1 }, (_, i) => ({
+          name: `f${i}`,
+          label: "ledger:x",
+          input: "text",
+        })),
+      },
+      { ...form, fields: [form.fields[0], form.fields[0]] },
+      { ...form, fields: [{ name: "version", label: "ledger:x", input: "text" }] },
+      { ...form, submit: { ...form.submit, method: "GET" } },
+      { ...form, submit: { ...form.submit, path: "/api/_tansu/users" } },
+    ])
+      expect(FormSpecSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+
+  it("checks a select's loaded options and a 422's fields", () => {
+    expect(OptionsDataSchema.safeParse([{ value: 1, label: "Groceries" }]).success).toBe(true);
+    expect(OptionsDataSchema.safeParse([{ value: true, label: "x" }]).success).toBe(false);
+    expect(
+      FieldErrorsSchema.safeParse({
+        error: {
+          code: "validation",
+          message: "x",
+          fields: { amount: "ledger:errors.tooBig", date: "validation.required" },
+        },
+      }).success,
+    ).toBe(true);
+    expect(FieldErrorsSchema.safeParse({ error: { code: "validation", fields: { a: "<b>no</b>" } } }).success).toBe(
+      false,
+    );
+    expect(FieldErrorsSchema.safeParse({ error: { code: "conflict", fields: {} } }).success).toBe(false);
   });
 });
 

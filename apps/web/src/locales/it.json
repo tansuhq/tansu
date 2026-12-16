@@ -160,7 +160,15 @@
   "blocks": {
     "error": "Non è stato possibile caricarlo.",
     "empty": "Ancora niente da mostrare.",
-    "loadMore": "Carica altri"
+    "loadMore": "Carica altri",
+    "form": {
+      "saved": "Salvato.",
+      "stale": "È stato modificato altrove dopo che l'hai aperto. Ricarica per vedere la versione più recente, poi rifai la modifica.",
+      "reload": "Ricarica",
+      "failed": "Non è stato possibile salvare. Riprova.",
+      "confirmDelete": "Non si può annullare. Procedo?",
+      "cancel": "Annulla"
+    }
   },
   "validation": {
     "type": "Non è il tipo di valore giusto.",
