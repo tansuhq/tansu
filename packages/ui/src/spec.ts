@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FORMATS } from "./format.ts";
 
 // The declarative UI spec, version 1 (docs/ui/declarative-spec.md, ADR 0024):
-// `kpi` and `page` for now; `chart`, `table` and `form` join in M2-15. The
+// `kpi`, `table` and `page` for now; `chart` and `form` join in M2-15. The
 // server validates every spec file at boot, the CLI before publishing, and
 // the shell trusts what the server sends. Exported from `@tansuhq/ui/spec`
 // without React, so the server and the CLI can load it.
@@ -44,8 +44,63 @@ export const KpiSpecSchema = z.strictObject({
 });
 export type KpiSpec = z.infer<typeof KpiSpecSchema>;
 
-/** A block a page or Home can show; `chart` and `table` join here. */
-export const BlockSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema]);
+const FIELD = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** A property of a row in a block's response. */
+export const FieldNameSchema = z.string().regex(FIELD, "a field name, such as amount or created_at").max(64);
+
+export const MAX_TABLE_COLUMNS = 12;
+/** Rows a cursor-paged table asks for at a time (`limit`). */
+export const TABLE_PAGE_SIZE = 50;
+
+export const TableColumnSchema = z.strictObject({
+  field: FieldNameSchema,
+  label: SpecKeySchema,
+  format: z.enum(FORMATS).optional(),
+  decimals: z.int().min(0).max(6).optional(),
+  align: z.enum(["start", "end"]).optional(),
+  /** The user may sort by this column; with `paging: "cursor"` the server sorts. */
+  sortable: z.boolean().optional(),
+});
+export type TableColumn = z.infer<typeof TableColumnSchema>;
+
+export const SortSchema = z.strictObject({ field: FieldNameSchema, direction: z.enum(["asc", "desc"]) });
+export type Sort = z.infer<typeof SortSchema>;
+
+export const TableSpecSchema = z
+  .strictObject({
+    spec: z.literal(1),
+    type: z.literal("table"),
+    title: SpecKeySchema,
+    data: DataBindingSchema,
+    columns: z.array(TableColumnSchema).min(1).max(MAX_TABLE_COLUMNS),
+    sort: SortSchema.optional(),
+    paging: z.enum(["none", "cursor"]).optional(),
+    empty: SpecKeySchema.optional(),
+  })
+  .check((ctx) => {
+    const { columns, sort } = ctx.value;
+    const fields = columns.map((column) => column.field);
+    fields.forEach((field, index) => {
+      if (fields.indexOf(field) !== index)
+        ctx.issues.push({
+          code: "custom",
+          input: field,
+          path: ["columns", index, "field"],
+          message: "a repeated column",
+        });
+    });
+    if (sort && !fields.includes(sort.field))
+      ctx.issues.push({
+        code: "custom",
+        input: sort.field,
+        path: ["sort", "field"],
+        message: "not one of the columns",
+      });
+  });
+export type TableSpec = z.infer<typeof TableSpecSchema>;
+
+/** A block a page or Home can show; `chart` joins here. */
+export const BlockSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema, TableSpecSchema]);
 export type BlockSpec = z.infer<typeof BlockSpecSchema>;
 
 const COLUMNS = z.int().min(1).max(12);
@@ -136,6 +191,15 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
 /** The response a `kpi` block expects. */
 export const KpiDataSchema = z.object({ value: z.number().nullable(), previous: z.number().nullable().optional() });
 export type KpiData = z.infer<typeof KpiDataSchema>;
+
+export const MAX_TABLE_ROWS = 500;
+
+/** The response a `table` block expects: rows with an `id`, and the next page's cursor. */
+export const TableDataSchema = z.object({
+  rows: z.array(z.looseObject({ id: z.union([z.string(), z.number()]) })).max(MAX_TABLE_ROWS),
+  nextCursor: z.string().max(512).nullable().optional(),
+});
+export type TableData = z.infer<typeof TableDataSchema>;
 
 /** What an endpoint answers when an optional contract it needs is missing. */
 export const UnavailableSchema = z.object({ unavailable: SpecKeySchema });

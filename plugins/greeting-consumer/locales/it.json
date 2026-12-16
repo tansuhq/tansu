@@ -11,6 +11,12 @@
     "weather": "Probabilità di una risposta cordiale",
     "noWeather": "Serve un plugin meteo, che nessuno ha scritto"
   },
+  "table": {
+    "title": "Saluti per nome",
+    "name": "Nome",
+    "text": "Saluto",
+    "length": "Lunghezza"
+  },
   "settings": {
     "shout": "Urla",
     "shoutHelp": "Saluta in maiuscolo."

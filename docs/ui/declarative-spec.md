@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas for `kpi` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `chart`, `table` and `form` come in M2; the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi`, `table` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `chart`, `form` and the table's `edit` come in M2; the full set by M3.
 
 ## Principles
 
@@ -116,10 +116,10 @@ What the shell applies to every chart, whatever the spec says: no animation, no 
   "title": "expenses:tables.transactions",
   "data": { "path": "transactions", "params": { "from": { "filter": "period.from" }, "to": { "filter": "period.to" } } },
   "columns": [
-    { "field": "date", "label": "expenses:cols.date", "format": "date" },
+    { "field": "date", "label": "expenses:cols.date", "format": "date", "sortable": true },
     { "field": "merchant", "label": "expenses:cols.merchant" },
     { "field": "category", "label": "expenses:cols.category" },
-    { "field": "amount", "label": "expenses:cols.amount", "format": "money", "align": "end" }
+    { "field": "amount", "label": "expenses:cols.amount", "format": "money", "align": "end", "sortable": true }
   ],
   "sort": { "field": "date", "direction": "desc" },
   "paging": "cursor",
@@ -127,7 +127,10 @@ What the shell applies to every chart, whatever the spec says: no animation, no 
 }
 ```
 
-Response: `{ "rows": object[], "nextCursor"?: string | null }`. Every row has an `id`. With `paging: "cursor"` the shell passes `cursor` and `limit` and shows "load more". Sorting is client-side for `paging: "none"` and server-side (`sort`, `direction` params) for `cursor`.
+Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows. Every row has an `id`. With `paging: "cursor"` the shell passes `cursor` (absent on the first page) and `limit` (50), and shows "load more" while `nextCursor` is a string; these win over `params` of the same name. `paging` defaults to `none`.
+
+- Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string, number or boolean as text; anything the format cannot read, and any object, shows `—`.
+- Sorting: the user sorts by a `sortable` column; `sort` is the initial order and names one of the columns. Client-side for `paging: "none"` (missing values last, text by the UI language's collation), server-side for `cursor`: the shell passes `sort` (the field) and `direction` (`asc` or `desc`) and shows the rows in the order they come.
 
 `edit` opens a form in a dialog, prefilled with the row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action.
 

@@ -6,8 +6,12 @@ import {
   KpiDataSchema,
   KpiSpecSchema,
   MAX_PAGE_BLOCKS,
+  MAX_TABLE_COLUMNS,
+  MAX_TABLE_ROWS,
   PageSpecFileSchema,
   resolveSpec,
+  TableDataSchema,
+  TableSpecSchema,
   UnavailableSchema,
 } from "../src/spec.ts";
 
@@ -80,6 +84,76 @@ describe("spec schemas", () => {
     expect(KpiDataSchema.safeParse({ value: "1" }).success).toBe(false);
     expect(UnavailableSchema.safeParse({ unavailable: "ledger:missing.income" }).success).toBe(true);
     expect(UnavailableSchema.safeParse({ unavailable: "<b>no</b>" }).success).toBe(false);
+  });
+});
+
+const table = {
+  spec: 1,
+  type: "table",
+  title: "ledger:tables.entries",
+  data: { path: "entries", params: { from: { filter: "period.from" } } },
+  columns: [
+    { field: "date", label: "ledger:cols.date", format: "date", sortable: true },
+    { field: "merchant", label: "ledger:cols.merchant" },
+    { field: "amount", label: "ledger:cols.amount", format: "money", align: "end", sortable: true },
+  ],
+  sort: { field: "date", direction: "desc" },
+  paging: "cursor",
+};
+
+describe("table spec", () => {
+  it("accepts a table, as a block, in a page and as a widget", () => {
+    expect(TableSpecSchema.parse(table)).toEqual(table);
+    expect(BlockSpecSchema.safeParse(table).success).toBe(true);
+    expect(
+      PageSpecFileSchema.safeParse({ spec: 1, type: "page", title: "ledger:pages.p", blocks: [{ block: table }] })
+        .success,
+    ).toBe(true);
+    const { sort: _sort, paging: _paging, ...bare } = table;
+    expect(TableSpecSchema.safeParse(bare).success).toBe(true);
+  });
+
+  it("rejects bad columns, a sort on no column, unknown paging and unknown fields", () => {
+    const columns = (list: unknown[]) => ({ ...table, columns: list, sort: undefined });
+    for (const bad of [
+      columns([]),
+      columns(Array.from({ length: MAX_TABLE_COLUMNS + 1 }, (_, i) => ({ field: `f${i}`, label: "ledger:c" }))),
+      columns([{ field: "a b", label: "ledger:c" }]),
+      columns([{ field: "a", label: "A column" }]),
+      columns([{ field: "a", label: "ledger:c", format: "currency" }]),
+      columns([{ field: "a", label: "ledger:c", align: "center" }]),
+      columns([{ field: "a", label: "ledger:c", width: 40 }]),
+      columns([
+        { field: "a", label: "ledger:c" },
+        { field: "a", label: "ledger:d" },
+      ]),
+      { ...table, sort: { field: "category", direction: "desc" } },
+      { ...table, sort: { field: "date", direction: "down" } },
+      { ...table, paging: "pages" },
+      { ...table, edit: { form: "ui/edit.form.json" } },
+    ])
+      expect(BlockSpecSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    expect(TableSpecSchema.safeParse({ ...table, sort: { field: "category", direction: "asc" } })).toMatchObject({
+      success: false,
+      error: { issues: [{ path: ["sort", "field"], message: "not one of the columns" }] },
+    });
+  });
+
+  it("checks a table response: rows with an id, an optional cursor", () => {
+    expect(TableDataSchema.safeParse({ rows: [{ id: 1, amount: 5 }], nextCursor: "abc" }).success).toBe(true);
+    expect(TableDataSchema.safeParse({ rows: [{ id: "a" }], nextCursor: null }).success).toBe(true);
+    expect(TableDataSchema.parse({ rows: [{ id: "a", extra: { x: 1 } }] }).rows[0]).toEqual({
+      id: "a",
+      extra: { x: 1 },
+    });
+    for (const bad of [
+      {},
+      { rows: [{ amount: 5 }] },
+      { rows: [{ id: null }] },
+      { rows: [], nextCursor: 5 },
+      { rows: Array.from({ length: MAX_TABLE_ROWS + 1 }, (_, id) => ({ id })) },
+    ])
+      expect(TableDataSchema.safeParse(bad).success).toBe(false);
   });
 });
 

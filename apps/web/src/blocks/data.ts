@@ -9,7 +9,7 @@ import type { z } from "zod";
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export type DataScope = {
-  /** The parsed JSON body of a GET to `url`, shared by every block that asks for the same URL. */
+  /** The parsed JSON body of a GET to `url`, shared by every block that asks for the same URL; a failure is not kept. */
   load(url: string): Promise<unknown>;
   /** Aborts every request still in flight and forgets every answer; later loads fetch afresh. */
   abort(): void;
@@ -35,10 +35,16 @@ export function createDataScope(fetch: Fetch): DataScope {
           signal: controller.signal,
           credentials: "same-origin",
           headers: { accept: "application/json" },
-        }).then((response) => {
-          if (!response.ok) throw new DataError(url, response.status);
-          return response.json();
-        });
+        })
+          .then((response) => {
+            if (!response.ok) throw new DataError(url, response.status);
+            return response.json();
+          })
+          .catch((error: unknown) => {
+            // A failure is not kept: asking again, as "load more" does, fetches again.
+            if (requests.get(url) === request) requests.delete(url);
+            throw error;
+          });
         requests.set(url, request);
       }
       return request;
