@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "greeting-consumer:kpi.served",
+  "data": {
+    "path": "kpi/served"
+  },
+  "format": "number",
+  "good": "up",
+  "caption": "greeting-consumer:kpi.sinceLast"
+}

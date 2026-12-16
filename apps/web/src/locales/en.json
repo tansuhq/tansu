@@ -27,5 +27,9 @@
   "notFound": {
     "title": "Page not found",
     "home": "Back to Home"
+  },
+  "blocks": {
+    "error": "This could not be loaded.",
+    "empty": "Nothing to show yet."
   }
 }

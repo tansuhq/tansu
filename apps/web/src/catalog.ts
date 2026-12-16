@@ -1,13 +1,35 @@
+import type { BlockSpec, PageSpec } from "@tansuhq/ui/spec";
 import type { NavEntry } from "./nav.ts";
 
 // What GET /api/_tansu/ui returns (apps/server/src/ui-catalog.ts), as the
 // shell reads it.
 
-export type CatalogPage = { plugin: string; id: string; title: string; kind: "spec" | "module" };
-export type CatalogWidget = { plugin: string; id: string; title: string; size: { w: number; h: number } };
-export type Catalog = { pages: CatalogPage[]; widgets: CatalogWidget[]; nav: NavEntry[] };
+export type CatalogPage =
+  | { plugin: string; id: string; title: string; kind: "spec"; spec: PageSpec }
+  | { plugin: string; id: string; title: string; kind: "module" };
+export type CatalogWidget = {
+  plugin: string;
+  id: string;
+  title: string;
+  size: { w: number; h: number };
+  spec: BlockSpec;
+};
+export type CatalogInstance = { baseCurrency: string; currencyExponent: number; numberLocale: string };
+export type Catalog = {
+  instance: CatalogInstance;
+  pages: CatalogPage[];
+  widgets: CatalogWidget[];
+  nav: NavEntry[];
+  disabled?: { plugin: string; kind: "page" | "widget"; id: string; reason: string }[];
+};
 
-export const EMPTY_CATALOG: Catalog = Object.freeze({ pages: [], widgets: [], nav: [] }) as unknown as Catalog;
+/** Until the catalog arrives, or with nobody signed in: nothing to show, and the server's provisional number settings. */
+export const EMPTY_CATALOG: Catalog = Object.freeze({
+  instance: Object.freeze({ baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US" }),
+  pages: [],
+  widgets: [],
+  nav: [],
+}) as unknown as Catalog;
 
 export const CATALOG_URL = "/api/_tansu/ui";
 

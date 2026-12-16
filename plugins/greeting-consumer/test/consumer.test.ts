@@ -43,3 +43,26 @@ describe("greeting-consumer", () => {
     harness.close();
   });
 });
+
+describe("greeting-consumer's ui data", () => {
+  it("counts the greetings served, against the count before the latest one", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    expect(await (await harness.request("/kpi/served")).json()).toEqual({ value: 0, previous: 0 });
+    await harness.request("/message");
+    await harness.request("/message?name=Ada");
+    await harness.request(`/message?name=${"x".repeat(101)}`);
+    expect(await (await harness.request("/kpi/served")).json()).toEqual({ value: 2, previous: 1 });
+    expect(await (await harness.request("/kpi/served")).json()).toEqual({ value: 2, previous: 1 });
+    harness.close();
+  });
+
+  it("measures a greeting, and says the weather is unavailable", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    expect(await (await harness.request("/kpi/length?name=Ada")).json()).toEqual({ value: 6 });
+    expect(await (await harness.request("/kpi/length")).json()).toEqual({ value: 8 });
+    expect(await (await harness.request("/kpi/weather")).json()).toEqual({
+      unavailable: "greeting-consumer:kpi.noWeather",
+    });
+    harness.close();
+  });
+});

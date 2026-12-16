@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { FormatContext } from "./blocks/context.ts";
 import type { Catalog } from "./catalog.ts";
 import { buildNav } from "./nav.ts";
 import { HomePage, NotFoundPage, PluginPage, SettingsPage } from "./pages/index.tsx";
@@ -10,18 +11,26 @@ export function Shell({ pathname, catalog, failed }: { pathname: string; catalog
   const { t, i18n } = useTranslation();
   const route = parseRoute(pathname);
   const nodes = buildNav(catalog.nav, (key) => t(key), i18n.language);
+  const format = {
+    numberLocale: catalog.instance.numberLocale,
+    currency: catalog.instance.baseCurrency,
+    currencyExponent: catalog.instance.currencyExponent,
+    language: i18n.language,
+  };
   return (
-    <div lang={i18n.language} className="flex min-h-dvh flex-col bg-background font-sans text-text md:flex-row">
-      <aside className="bg-surface md:w-64 md:shrink-0 md:border-e-hairline">
-        <p className="px-5 pt-4 font-display text-lg">{t("app.title")}</p>
-        <Sidebar nodes={nodes} pathname={pathname} failed={failed} />
-      </aside>
-      <main className="min-w-0 flex-1 p-card">
-        {route.name === "home" ? <HomePage /> : null}
-        {route.name === "settings" ? <SettingsPage /> : null}
-        {route.name === "page" ? <PluginPage catalog={catalog} plugin={route.plugin} page={route.page} /> : null}
-        {route.name === "not-found" ? <NotFoundPage /> : null}
-      </main>
-    </div>
+    <FormatContext value={format}>
+      <div lang={i18n.language} className="flex min-h-dvh flex-col bg-background font-sans text-text md:flex-row">
+        <aside className="bg-surface md:w-64 md:shrink-0 md:border-e-hairline">
+          <p className="px-5 pt-4 font-display text-lg">{t("app.title")}</p>
+          <Sidebar nodes={nodes} pathname={pathname} failed={failed} />
+        </aside>
+        <main className="min-w-0 flex-1 p-card">
+          {route.name === "home" ? <HomePage widgets={catalog.widgets} /> : null}
+          {route.name === "settings" ? <SettingsPage /> : null}
+          {route.name === "page" ? <PluginPage catalog={catalog} plugin={route.plugin} page={route.page} /> : null}
+          {route.name === "not-found" ? <NotFoundPage /> : null}
+        </main>
+      </div>
+    </FormatContext>
   );
 }

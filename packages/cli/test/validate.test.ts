@@ -52,6 +52,30 @@ describe("validatePlugin", () => {
     ]);
   });
 
+  it("validates page and widget specs against the declarative spec, with a page's block files", () => {
+    const broken = copy("savings-goals", (d) => {
+      writeFileSync(join(d, "ui/progress.widget.json"), JSON.stringify({ spec: 1, type: "kpi", title: "Progress" }));
+    });
+    expect(fields(broken)).toEqual([
+      expect.stringMatching(/^tansu\.ui\.pages\[0\]\.spec: ui\/progress\.widget\.json at title: /),
+      expect.stringMatching(/^tansu\.ui\.widgets\[0\]\.spec: ui\/progress\.widget\.json at title: /),
+    ]);
+    const notJson = copy("savings-goals", (d) => writeFileSync(join(d, "ui/goals.page.json"), "{"));
+    expect(fields(notJson)).toEqual(["tansu.ui.pages[0].spec: ui/goals.page.json: not valid JSON"]);
+    const missingBlock = copy("savings-goals", (d) =>
+      writeFileSync(
+        join(d, "ui/goals.page.json"),
+        JSON.stringify({
+          spec: 1,
+          type: "page",
+          title: "savings-goals:pages.goals",
+          blocks: [{ block: "ui/gone.json" }],
+        }),
+      ),
+    );
+    expect(fields(missingBlock)).toEqual(["tansu.ui.pages[0].spec: ui/gone.json: not found"]);
+  });
+
   it("wants nav icons from @tansuhq/ui's set", () => {
     expect(fields(copy("savings-goals", (_, pkg) => (pkg.tansu.ui.nav[0].icon = "unicorn")))).toEqual([
       "tansu.ui.nav[0].icon: unicorn: not in @tansuhq/ui's icon set",
@@ -66,6 +90,8 @@ describe("validatePlugin", () => {
     expect(fields(dir)).toEqual([
       "tansu.ui.pages[1].module: pages/planner.js: not found",
       "tansu.ui.widgets[0].spec: ui/progress.widget.json: not found",
+      // The goals page reads the widget's file as one of its blocks.
+      "tansu.ui.pages[0].spec: ui/progress.widget.json: not found",
     ]);
   });
 

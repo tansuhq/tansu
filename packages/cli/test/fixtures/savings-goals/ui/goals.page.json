@@ -1,1 +1,6 @@
-{ "spec": 1 }
+{
+  "spec": 1,
+  "type": "page",
+  "title": "savings-goals:pages.goals",
+  "blocks": [{ "block": "ui/progress.widget.json", "span": { "md": 6 } }]
+}

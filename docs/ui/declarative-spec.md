@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas land in `@tansuhq/ui` with the Phase 1 skeleton (one widget, one page); the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `chart`, `table` and `form` come in M2; the full set by M3.
 
 ## Principles
 

@@ -1,0 +1,166 @@
+import { z } from "zod";
+import { FORMATS } from "./format.ts";
+
+// The declarative UI spec, version 1 (docs/ui/declarative-spec.md, ADR 0024):
+// `kpi` and `page` for now; `chart`, `table` and `form` join in M2-15. The
+// server validates every spec file at boot, the CLI before publishing, and
+// the shell trusts what the server sends. Exported from `@tansuhq/ui/spec`
+// without React, so the server and the CLI can load it.
+
+const I18N_KEY = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
+export const SpecKeySchema = z.string().regex(I18N_KEY, "an i18n key, <plugin id>:<path>");
+
+const SEGMENT = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
+
+/** A path under the plugin's own API: relative, no `.`/`..` segment, no query, no scheme. */
+export const DataPathSchema = z
+  .string()
+  .min(1)
+  .max(256)
+  .refine(
+    (path) => path.split("/").every((part) => SEGMENT.test(part) && part !== "." && part !== ".."),
+    "a path under the plugin's own API, such as kpi/this-month: no leading slash, no '..', no query, no scheme",
+  );
+
+const FilterRefSchema = z.strictObject({ filter: z.string().regex(/^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?$/) });
+export const ParamSchema = z.union([z.string().max(256), z.number(), z.boolean(), FilterRefSchema]);
+
+export const DataBindingSchema = z.strictObject({
+  path: DataPathSchema,
+  params: z.record(z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/, "a param name"), ParamSchema).optional(),
+});
+export type DataBinding = z.infer<typeof DataBindingSchema>;
+
+export const KpiSpecSchema = z.strictObject({
+  spec: z.literal(1),
+  type: z.literal("kpi"),
+  title: SpecKeySchema,
+  data: DataBindingSchema,
+  format: z.enum(FORMATS),
+  decimals: z.int().min(0).max(6).optional(),
+  good: z.enum(["up", "down"]).optional(),
+  caption: SpecKeySchema.optional(),
+  empty: SpecKeySchema.optional(),
+});
+export type KpiSpec = z.infer<typeof KpiSpecSchema>;
+
+/** A block a page or Home can show; `chart` and `table` join here. */
+export const BlockSpecSchema = z.discriminatedUnion("type", [KpiSpecSchema]);
+export type BlockSpec = z.infer<typeof BlockSpecSchema>;
+
+const COLUMNS = z.int().min(1).max(12);
+export const SpanSchema = z.strictObject({ sm: COLUMNS.optional(), md: COLUMNS.optional(), lg: COLUMNS.optional() });
+export type Span = z.infer<typeof SpanSchema>;
+
+const PackageFileSchema = z
+  .string()
+  .min(1)
+  .refine(
+    (path) =>
+      !path.startsWith("/") &&
+      !path.includes("\\") &&
+      !/^[A-Za-z]:/.test(path) &&
+      path.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
+    "a relative path inside the package",
+  );
+
+export const MAX_PAGE_BLOCKS = 24;
+
+/** A page as written: each block a file in the package or an inline object. */
+export const PageSpecFileSchema = z.strictObject({
+  spec: z.literal(1),
+  type: z.literal("page"),
+  title: SpecKeySchema,
+  blocks: z
+    .array(z.strictObject({ block: z.union([PackageFileSchema, BlockSpecSchema]), span: SpanSchema.optional() }))
+    .min(1)
+    .max(MAX_PAGE_BLOCKS),
+});
+
+/** A page with every block file read in: what the shell receives. */
+export const PageSpecSchema = PageSpecFileSchema.extend({
+  blocks: z
+    .array(z.strictObject({ block: BlockSpecSchema, span: SpanSchema.optional() }))
+    .min(1)
+    .max(MAX_PAGE_BLOCKS),
+});
+export type PageSpec = z.infer<typeof PageSpecSchema>;
+
+/** A Home widget: any block but `page` and `form`. */
+export const WidgetSpecSchema = BlockSpecSchema;
+
+export type ResolvedSpec = { ok: true; spec: PageSpec | BlockSpec } | { ok: false; reason: string };
+
+const describe = (error: z.ZodError, file: string) => {
+  const issue = error.issues[0];
+  const at = issue?.path.length ? ` at ${issue.path.join(".")}` : "";
+  return `${file}${at}: ${issue?.message ?? "invalid"}`;
+};
+
+/**
+ * Reads and validates a page or widget spec file, reading a page's block
+ * files through `read` (a path relative to the package, parsed JSON back;
+ * it throws for a missing or unreadable file). Never throws itself.
+ */
+export function resolveSpec(kind: "page" | "widget", file: string, read: (path: string) => unknown): ResolvedSpec {
+  const load = (path: string): unknown => {
+    try {
+      return read(path);
+    } catch (error) {
+      throw new Error(`${path}: ${error instanceof Error ? error.message : "unreadable"}`);
+    }
+  };
+  try {
+    if (kind === "widget") {
+      const widget = WidgetSpecSchema.safeParse(load(file));
+      return widget.success ? { ok: true, spec: widget.data } : { ok: false, reason: describe(widget.error, file) };
+    }
+    const page = PageSpecFileSchema.safeParse(load(file));
+    if (!page.success) return { ok: false, reason: describe(page.error, file) };
+    const blocks = [];
+    for (const { block, span } of page.data.blocks) {
+      if (typeof block !== "string") {
+        blocks.push({ block, ...(span ? { span } : {}) });
+        continue;
+      }
+      const parsed = BlockSpecSchema.safeParse(load(block));
+      if (!parsed.success) return { ok: false, reason: describe(parsed.error, block) };
+      blocks.push({ block: parsed.data, ...(span ? { span } : {}) });
+    }
+    return { ok: true, spec: { ...page.data, blocks } };
+  } catch (error) {
+    return { ok: false, reason: (error as Error).message };
+  }
+}
+
+/** The response a `kpi` block expects. */
+export const KpiDataSchema = z.object({ value: z.number().nullable(), previous: z.number().nullable().optional() });
+export type KpiData = z.infer<typeof KpiDataSchema>;
+
+/** What an endpoint answers when an optional contract it needs is missing. */
+export const UnavailableSchema = z.object({ unavailable: SpecKeySchema });
+
+/**
+ * The URL a block's data comes from: `/api/p/<plugin>/<path>?<params>`, with
+ * `filters` filling filter references (a missing one drops the param). Throws
+ * for a path that would leave the plugin's own API.
+ */
+export function dataUrl(plugin: string, binding: DataBinding, filters: Readonly<Record<string, string>> = {}): string {
+  const path = DataPathSchema.safeParse(binding.path);
+  if (!path.success) throw new TypeError(`data: ${binding.path} is not a path under the plugin's API`);
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(binding.params ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    if (typeof value === "object") {
+      const filled = filters[value.filter];
+      if (filled !== undefined) query.set(name, filled);
+    } else {
+      query.set(name, String(value));
+    }
+  }
+  const search = query.toString();
+  const encoded = path.data
+    .split("/")
+    .map((part) => encodeURIComponent(part))
+    .join("/");
+  return `/api/p/${encodeURIComponent(plugin)}/${encoded}${search ? `?${search}` : ""}`;
+}

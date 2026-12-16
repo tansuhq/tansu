@@ -28,5 +28,9 @@
   "notFound": {
     "title": "Pagina non trovata",
     "home": "Torna alla Home"
+  },
+  "blocks": {
+    "error": "Non è stato possibile caricarlo.",
+    "empty": "Ancora niente da mostrare."
   }
 }

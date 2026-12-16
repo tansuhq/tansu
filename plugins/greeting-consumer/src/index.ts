@@ -2,21 +2,39 @@ import type { Greeting, SingleClient } from "@tansuhq/contracts";
 import { definePlugin } from "@tansuhq/sdk";
 
 // Toy consumer of greeting@1: one route that asks whichever plugin provides
-// the contract. It never ships in a release image (M9-05).
+// the contract, and the data behind its declarative page and Home widget. It
+// never ships in a release image (M9-05).
 
 export default definePlugin({
   setup(api) {
+    // Counted in memory: a toy has no tables.
+    let served = 0;
+    const hello = (name: string) => (api.contracts.get("greeting@1") as SingleClient<Greeting>).hello({ name });
+
     api.routes((app) => {
       app.get("/message", async (c) => {
-        const greeting = api.contracts.get("greeting@1") as SingleClient<Greeting>;
         try {
-          return c.json(await greeting.hello({ name: c.req.query("name") ?? "world" }));
+          const greeting = await hello(c.req.query("name") ?? "world");
+          served += 1;
+          return c.json(greeting);
         } catch (error) {
           if ((error as { code?: unknown }).code === "invalid_input")
             return c.json({ error: { code: "invalid_input", message: "the name must be 1 to 100 characters" } }, 400);
           throw error;
         }
       });
+
+      // kpi: greetings served, against the count before the latest one.
+      app.get("/kpi/served", (c) => c.json({ value: served, previous: Math.max(0, served - 1) }));
+
+      // kpi: the length of the greeting for `name`.
+      app.get("/kpi/length", async (c) => {
+        const { text } = await hello(c.req.query("name") ?? "world");
+        return c.json({ value: text.length });
+      });
+
+      // kpi: an endpoint whose data needs a contract nobody provides.
+      app.get("/kpi/weather", (c) => c.json({ unavailable: "greeting-consumer:kpi.noWeather" }));
     });
   },
 });

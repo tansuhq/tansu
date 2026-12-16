@@ -9,9 +9,11 @@ import {
   watchCatalog,
 } from "../src/catalog.ts";
 
+const kpi = { spec: 1, type: "kpi", title: "budget:kpi.k", data: { path: "k" }, format: "number" } as const;
 const catalog: Catalog = {
-  pages: [{ plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "spec" }],
-  widgets: [{ plugin: "budget", id: "w", title: "budget:widgets.w", size: { w: 4, h: 2 } }],
+  instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US" },
+  pages: [{ plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "module" }],
+  widgets: [{ plugin: "budget", id: "w", title: "budget:widgets.w", size: { w: 4, h: 2 }, spec: kpi }],
   nav: [{ plugin: "goals", page: "goals", title: "goals:pages.goals", icon: "target", weight: 1, group: "plan:nav.g" }],
 };
 
