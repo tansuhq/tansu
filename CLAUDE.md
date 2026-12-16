@@ -26,7 +26,7 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 
 ## State
 
-Pre-alpha, M1 (`docs/roadmap.md`): npm workspaces with placeholder packages. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
+Pre-alpha, M1 done, gate 1 next (`docs/roadmap.md`): the walking skeleton runs; no finance plugins yet. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
 
 ```bash
 npm ci --ignore-scripts                 # install from the lockfile, as CI does

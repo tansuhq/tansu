@@ -8,7 +8,7 @@
 
 Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept at home rather than in a bank. Tansu is a self-hosted, plugin-based personal finance dashboard: a small core hosts plugins, the way Homebridge hosts accessory plugins.
 
-> **Status: pre-alpha.** Tansu is being designed in the open. Nothing runs yet; the architecture, the decisions and the plan are in [`docs/`](docs/).
+> **Status: pre-alpha.** The walking skeleton runs: the core boots in Docker, sets up an administrator, loads plugins, shows their pages, widgets and settings, and installs plugins from an npm registry. There are no finance features yet: the only plugins are two toy ones that exercise the plugin system. The architecture, the decisions and the plan are in [`docs/`](docs/).
 
 ## What it will be
 
@@ -18,9 +18,21 @@ Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept
 - **One `docker run`.** Everything lives in one volume; upgrades keep your data and your plugins.
 - **International.** English and Italian UI, any base currency, and country packs for tax and pension rules (Italy first).
 
-## Quick start
+## Try the walking skeleton
 
-Not yet. The first runnable build is the walking skeleton of [Phase 1](docs/roadmap.md).
+There is no published image yet, so build it from this repository (Docker with Compose):
+
+```sh
+git clone https://github.com/tansuhq/tansu.git
+cd tansu
+docker compose up --build
+```
+
+Open http://localhost:7070. On first boot Tansu asks for the administrator's username and password, the base currency, the language, the number format and the time zone. Anyone who can reach the port before that form is sent can become the administrator, so finish setup before exposing the instance.
+
+Everything Tansu writes lives in the `tansu-data` volume: the database, its backups and the installed plugins. Configuration is a handful of `TANSU_*` environment variables, listed in [operations](docs/operations.md).
+
+Installing a plugin has no screen yet: an administrator calls `POST /api/_tansu/plugins/install` ([plugin API](docs/plugin-api.md#install-upgrade-and-removal)). Tansu checks the manifest, installs the package with npm and no install scripts, rejects native code, backs up the database and restarts; if the new plugin keeps the server from starting, the previous plugins come back.
 
 ## Documentation
 
