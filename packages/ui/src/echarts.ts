@@ -1,4 +1,4 @@
-import { BarChart, LineChart } from "echarts/charts";
+import { BarChart, LineChart, PieChart, SankeyChart, TreemapChart } from "echarts/charts";
 import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import { type EChartsCoreOption, type EChartsType, init, use } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
@@ -6,7 +6,17 @@ import { SVGRenderer } from "echarts/renderers";
 // The one ECharts wrapper (ADR 0009, rule 25): only the chart kinds and
 // components the spec uses are registered, and every chart draws as SVG.
 
-use([LineChart, BarChart, GridComponent, LegendComponent, TooltipComponent, SVGRenderer]);
+use([
+  LineChart,
+  BarChart,
+  PieChart,
+  TreemapChart,
+  SankeyChart,
+  GridComponent,
+  LegendComponent,
+  TooltipComponent,
+  SVGRenderer,
+]);
 
 export type Mounted = { chart: EChartsType; stop: () => void };
 

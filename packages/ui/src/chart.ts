@@ -1,5 +1,18 @@
 import { type FormatOptions, formatValue } from "./format.ts";
-import type { CartesianChart, ChartData, Role } from "./spec.ts";
+import type {
+  CartesianChart,
+  CartesianData,
+  Chart,
+  ChartData,
+  ItemRole,
+  PieChart,
+  PieData,
+  Role,
+  SankeyChart,
+  SankeyData,
+  TreemapChart,
+  TreemapData,
+} from "./spec.ts";
 
 // Option builders for the one ECharts wrapper (ADR 0024, rule 25): a chart
 // spec and its data become a plain ECharts option. Colours are the active
@@ -68,7 +81,7 @@ type Labels = {
 /** A plain ECharts option for a line, bar or area chart. */
 export function cartesianOption(
   chart: CartesianChart,
-  data: ChartData,
+  data: CartesianData,
   colours: ChartColours,
   format: FormatOptions,
   labels: Labels,
@@ -168,4 +181,158 @@ export function cartesianOption(
     yAxis,
     series,
   };
+}
+
+/** How many identity hues a theme has: past them, items share `neutral` (docs/theming.md). */
+export const IDENTITY_COUNT = 9;
+
+/**
+ * The role an item takes. With `identity`, its creation `order` picks the
+ * hue (order 1 is `id-1`), so colours never depend on the data's order or
+ * on which items are shown; no order, or one past nine, is `neutral`.
+ */
+export function itemRole(role: ItemRole, order: number | undefined): Role {
+  if (role !== "identity") return role;
+  return order !== undefined && Number.isInteger(order) && order >= 1 && order <= IDENTITY_COUNT
+    ? (`id-${order}` as Role)
+    : "neutral";
+}
+
+const valueFormatter = (
+  chart: { format: PieChart["format"]; decimals?: number | undefined },
+  format: FormatOptions,
+) => {
+  const options = { ...format, ...(chart.decimals === undefined ? {} : { decimals: chart.decimals }) };
+  return (value: unknown) => (typeof value === "number" ? formatValue(chart.format, value, options) : "");
+};
+
+const itemBase = (colours: ChartColours) => ({
+  animation: false,
+  textStyle: { color: colours.text, ...(colours.font ? { fontFamily: colours.font } : {}) },
+  tooltip: {
+    trigger: "item",
+    renderMode: "richText",
+    backgroundColor: colours.tooltip,
+    borderColor: colours.axis,
+    textStyle: { color: colours.text },
+  },
+});
+
+/** A plain ECharts option for a pie or donut: largest slice first, labels as text. */
+export function pieOption(chart: PieChart, data: PieData, colours: ChartColours, format: FormatOptions) {
+  const formatter = valueFormatter(chart, format);
+  return {
+    ...itemBase(colours),
+    series: [
+      {
+        type: "pie",
+        radius: chart.donut ? ["50%", "75%"] : [0, "75%"],
+        avoidLabelOverlap: true,
+        label: { color: colours.text, formatter: "{b}" },
+        labelLine: { lineStyle: { color: colours.axis } },
+        itemStyle: { borderColor: colours.tooltip, borderWidth: 1 },
+        tooltip: { valueFormatter: formatter },
+        data: data.items.map((item) => ({
+          name: item.label,
+          value: item.value,
+          itemStyle: { color: colours.roles[itemRole(chart.role, item.order)] },
+        })),
+      },
+    ],
+  };
+}
+
+/** A plain ECharts option for a treemap: children take their parent's colour; no zoom, no drill-down. */
+export function treemapOption(chart: TreemapChart, data: TreemapData, colours: ChartColours, format: FormatOptions) {
+  const formatter = valueFormatter(chart, format);
+  return {
+    ...itemBase(colours),
+    series: [
+      {
+        type: "treemap",
+        roam: false,
+        nodeClick: false,
+        breadcrumb: { show: false },
+        emphasis: { disabled: true },
+        label: { color: colours.tooltip, formatter: "{b}" },
+        itemStyle: { borderColor: colours.tooltip, borderWidth: 1, gapWidth: 1 },
+        // Parents a little apart, so their children read as groups.
+        levels: [{ itemStyle: { gapWidth: 3, borderWidth: 0 } }, { itemStyle: { gapWidth: 1 } }],
+        tooltip: { valueFormatter: formatter },
+        data: data.items.map((item) => {
+          const colour = colours.roles[itemRole(chart.role, item.order)];
+          return {
+            name: item.label,
+            value: item.value,
+            itemStyle: { color: colour },
+            ...(item.children?.length
+              ? {
+                  children: item.children.map((child) => ({
+                    name: child.label,
+                    value: child.value,
+                    itemStyle: { color: colour },
+                  })),
+                }
+              : {}),
+          };
+        }),
+      },
+    ],
+  };
+}
+
+/** A plain ECharts option for a sankey: nodes coloured by role, links in their source's colour, faded. */
+export function sankeyOption(chart: SankeyChart, data: SankeyData, colours: ChartColours, format: FormatOptions) {
+  const formatter = valueFormatter(chart, format);
+  // ECharts names sankey nodes by `name`: keys stay the identity, labels are shown.
+  const labelOf = new Map(data.nodes.map((node) => [node.key, node.label]));
+  return {
+    ...itemBase(colours),
+    series: [
+      {
+        type: "sankey",
+        draggable: false,
+        nodeAlign: "justify",
+        label: { color: colours.text, formatter: (params: { name: string }) => labelOf.get(params.name) ?? "" },
+        lineStyle: { color: "source", opacity: colours.areaOpacity },
+        tooltip: {
+          valueFormatter: formatter,
+          formatter: (params: {
+            dataType?: string;
+            name: string;
+            value: unknown;
+            data: { source?: string; target?: string };
+          }) =>
+            params.dataType === "edge"
+              ? `${labelOf.get(params.data.source ?? "") ?? ""} → ${labelOf.get(params.data.target ?? "") ?? ""}: ${formatter(params.value)}`
+              : `${labelOf.get(params.name) ?? ""}: ${formatter(params.value)}`,
+        },
+        data: data.nodes.map((node) => ({
+          name: node.key,
+          itemStyle: { color: colours.roles[itemRole(chart.role, node.order)], borderColor: colours.tooltip },
+        })),
+        links: data.links.map((link) => ({ source: link.source, target: link.target, value: link.value })),
+      },
+    ],
+  };
+}
+
+/** The option for any chart kind; `data` has passed the kind's response schema (`chartDataSchema`). */
+export function chartOption(
+  chart: Chart,
+  data: ChartData,
+  colours: ChartColours,
+  format: FormatOptions,
+  labels: Labels,
+): Record<string, unknown> {
+  switch (chart.kind) {
+    case "pie":
+      return pieOption(chart, data as PieData, colours, format);
+    case "treemap":
+      return treemapOption(chart, data as TreemapData, colours, format);
+    case "sankey":
+      return sankeyOption(chart, data as SankeyData, colours, format);
+    default:
+      return cartesianOption(chart, data as CartesianData, colours, format, labels);
+  }
 }

@@ -1,9 +1,9 @@
-import { type ChartColours, cartesianOption, formatValue } from "@tansuhq/ui";
+import { type ChartColours, chartOption, formatValue } from "@tansuhq/ui";
 import {
   type BlockSpec,
   type ChartData,
-  ChartDataSchema,
   type ChartSpec,
+  chartDataSchema,
   dataUrl,
   type KpiData,
   KpiDataSchema,
@@ -230,7 +230,7 @@ export function ChartView({
   const option = useMemo(
     () =>
       data &&
-      cartesianOption(spec.chart, data, colours, format, {
+      chartOption(spec.chart, data, colours, format, {
         series: (key) => t(key),
         trend: (series) => t("blocks.chart.trend", { series }),
       }),
@@ -252,7 +252,11 @@ export function ChartView({
 const documentRoot = () => (typeof document === "undefined" ? null : document.documentElement);
 
 function ChartBlock({ plugin, spec }: { plugin: string; spec: ChartSpec }) {
-  const view = blockView(useOutcome(safeUrl(() => dataUrl(plugin, spec.data))), ChartDataSchema, chartEmpty);
+  const view = blockView(
+    useOutcome(safeUrl(() => dataUrl(plugin, spec.data))),
+    chartDataSchema(spec.chart.kind),
+    (data) => chartEmpty(spec.chart.kind, data),
+  );
   const mode = useSyncExternalStore(
     (listener) => watchMode(documentRoot(), listener),
     () => modeOf(documentRoot()),

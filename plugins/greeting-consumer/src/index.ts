@@ -84,6 +84,57 @@ export default definePlugin({
         });
       });
 
+      // pie, treemap, sankey: names grouped by first letter. A letter's order is
+      // when its first name was added, so its colour never moves.
+      const letters = () => {
+        const groups = new Map<string, string[]>();
+        for (const name of names) {
+          const letter = name.charAt(0).toUpperCase();
+          groups.set(letter, [...(groups.get(letter) ?? []), name]);
+        }
+        return [...groups].map(([letter, members], index) => ({ letter, members, order: index + 1 }));
+      };
+      app.get("/chart/letters", (c) =>
+        c.json({
+          items: letters().map(({ letter, members, order }) => ({
+            key: letter,
+            label: letter,
+            value: members.length,
+            order,
+          })),
+        }),
+      );
+      app.get("/chart/letter-tree", (c) =>
+        c.json({
+          items: letters().map(({ letter, members, order }) => ({
+            key: letter,
+            label: letter,
+            value: members.length,
+            order,
+            children: members.map((name) => ({ key: name, label: name, value: 1 })),
+          })),
+        }),
+      );
+      app.get("/chart/name-flow", (c) => {
+        const groups = letters();
+        return c.json({
+          nodes: [
+            ...groups.map(({ letter, order }) => ({ key: `letter-${letter}`, label: letter, order })),
+            { key: "short", label: "1-4" },
+            { key: "long", label: "5+" },
+          ],
+          links: groups.flatMap(({ letter, members }) => {
+            const few = members.filter((name) => name.length <= 4).length;
+            return [
+              ...(few > 0 ? [{ source: `letter-${letter}`, target: "short", value: few }] : []),
+              ...(members.length > few
+                ? [{ source: `letter-${letter}`, target: "long", value: members.length - few }]
+                : []),
+            ];
+          }),
+        });
+      });
+
       // form: add a name to the table; a name already there is refused field by field (422).
       app.post("/names", async (c) => {
         const body: unknown = await c.req.json().catch(() => null);
