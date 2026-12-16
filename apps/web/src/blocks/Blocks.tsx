@@ -1,5 +1,4 @@
 import { type ChartColours, cartesianOption, formatValue } from "@tansuhq/ui";
-import { Chart } from "@tansuhq/ui/chart";
 import {
   type BlockSpec,
   type ChartData,
@@ -14,7 +13,7 @@ import {
   TableDataSchema,
   type TableSpec,
 } from "@tansuhq/ui/spec";
-import { type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { chartEmpty, missingSeries, modeOf, themeColours, watchMode } from "./chart.ts";
 import { FormatContext, useScope } from "./context.ts";
@@ -211,6 +210,10 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
   );
 }
 
+// ECharts is most of the shell's weight: it loads with the first chart, not with the shell.
+const Chart = lazy(() => import("@tansuhq/ui/chart").then((module) => ({ default: module.Chart })));
+const SKELETON = <div aria-busy="true" className="h-64 w-full animate-pulse bg-surface-sunken" />;
+
 export function ChartView({
   spec,
   view,
@@ -235,7 +238,13 @@ export function ChartView({
   );
   return (
     <BlockFrame title={spec.title} view={view} empty={spec.empty}>
-      {() => (option ? <Chart option={option} label={t(spec.title)} /> : null)}
+      {() =>
+        option ? (
+          <Suspense fallback={SKELETON}>
+            <Chart option={option} label={t(spec.title)} />
+          </Suspense>
+        ) : null
+      }
     </BlockFrame>
   );
 }

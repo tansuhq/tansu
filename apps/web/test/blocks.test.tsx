@@ -330,9 +330,10 @@ describe("ChartView", () => {
   }
 
   it("draws a labelled chart once the data is there, and the block states before", async () => {
-    expect(
-      await renderChart({ state: "ready", data: { x: ["2026-01"], series: [{ key: "a", values: [1] }] } }),
-    ).toContain('<div role="img" aria-label="Monthly spending" class="h-64 w-full"></div>');
+    // The chart's code loads on first use: until then, the block holds its place.
+    const ready = await renderChart({ state: "ready", data: { x: ["2026-01"], series: [{ key: "a", values: [1] }] } });
+    expect(ready).toContain("Monthly spending");
+    expect(ready).toContain('<div aria-busy="true" class="h-64 w-full animate-pulse bg-surface-sunken"></div>');
     expect(await renderChart({ state: "loading" })).toContain('aria-busy="true"');
     expect(await renderChart({ state: "empty" })).toContain("Nothing to show yet.");
   });
