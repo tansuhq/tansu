@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Database } from "../database.ts";
 import { sha256Hex } from "../migrations.ts";
 import { sessions, users } from "./schema.ts";
@@ -63,7 +63,7 @@ export async function resolveSession(db: Database, token: string, now: Date = ne
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(eq(sessions.idHash, idHash))
+    .where(and(eq(sessions.idHash, idHash), isNull(users.disabledAt)))
     .get();
   if (!row) return null;
   const at = now.getTime();

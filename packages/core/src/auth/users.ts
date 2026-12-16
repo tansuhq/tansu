@@ -19,7 +19,14 @@ export const RoleSchema = z.enum(ROLES);
 
 export class UserError extends Error {
   constructor(
-    readonly code: "username_taken" | "invalid_username" | "invalid_password" | "invalid_role" | "no_such_user",
+    readonly code:
+      | "username_taken"
+      | "invalid_username"
+      | "invalid_password"
+      | "invalid_role"
+      | "no_such_user"
+      | "last_admin"
+      | "invalid_invite",
     message: string,
   ) {
     super(message);
@@ -66,13 +73,24 @@ export async function createUser(
 }
 
 /** The user with this username, compared ignoring ASCII case, with the stored hash. */
-export async function findUser(db: Database, username: string): Promise<(User & { passwordHash: string }) | null> {
+export async function findUser(
+  db: Database,
+  username: string,
+): Promise<(User & { passwordHash: string; disabled: boolean }) | null> {
   const row = await db
-    .select({ id: users.id, username: users.username, role: users.role, passwordHash: users.passwordHash })
+    .select({
+      id: users.id,
+      username: users.username,
+      role: users.role,
+      passwordHash: users.passwordHash,
+      disabledAt: users.disabledAt,
+    })
     .from(users)
     .where(eq(users.username, username.trim()))
     .get();
-  return row ?? null;
+  if (!row) return null;
+  const { disabledAt, ...user } = row;
+  return { ...user, disabled: disabledAt !== null };
 }
 
 export async function countUsers(db: Database): Promise<number> {

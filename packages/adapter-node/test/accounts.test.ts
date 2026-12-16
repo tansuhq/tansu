@@ -99,7 +99,7 @@ describe("users", () => {
     const { db } = await setup();
     const user = await createUser(db, hasher, { username: "  Alice ", password: PASSWORD, role: "admin" });
     expect(user).toEqual({ id: 1, username: "Alice", role: "admin" });
-    expect(await findUser(db, "alice")).toEqual({ ...user, passwordHash: `plain:${PASSWORD}` });
+    expect(await findUser(db, "alice")).toEqual({ ...user, passwordHash: `plain:${PASSWORD}`, disabled: false });
     expect(await findUser(db, "bob")).toBeNull();
     expect(await countUsers(db)).toBe(1);
   });
