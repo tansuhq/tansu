@@ -16,7 +16,33 @@
   },
   "home": {
     "title": "Home",
-    "empty": "No widgets yet."
+    "empty": "No widgets yet.",
+    "emptyArranging": "Home is empty: add a widget.",
+    "arrange": "Arrange",
+    "help": "Use the buttons or focus a widget: arrows move it, Shift+arrows resize it, Delete removes it. You can also drag widgets.",
+    "add": "Add a widget",
+    "choose": "Choose…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "reset": "Reset to default",
+    "failed": "Could not save: {{message}}",
+    "missing": "{{widget}} is not available any more.",
+    "remove": "Remove from Home",
+    "item": "{{widget}}, {{position}} of {{count}}, {{w}} columns by {{h}} rows",
+    "size": "{{w}} columns × {{h}} rows",
+    "earlier": "Move {{widget}} earlier",
+    "later": "Move {{widget}} later",
+    "narrower": "Make {{widget}} narrower",
+    "wider": "Make {{widget}} wider",
+    "shorter": "Make {{widget}} shorter",
+    "taller": "Make {{widget}} taller",
+    "removeNamed": "Remove {{widget}}",
+    "said": {
+      "added": "{{widget}} added at the end.",
+      "moved": "{{widget}} moved to position {{position}} of {{count}}.",
+      "resized": "{{widget}} is now {{w}} columns by {{h}} rows.",
+      "removed": "{{widget}} removed."
+    }
   },
   "settings": {
     "title": "Settings",

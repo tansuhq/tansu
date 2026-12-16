@@ -12,18 +12,7 @@
       }
     },
     {
-      "block": {
-        "spec": 1,
-        "type": "kpi",
-        "title": "greeting-consumer:kpi.length",
-        "data": {
-          "path": "kpi/length",
-          "params": {
-            "name": "world"
-          }
-        },
-        "format": "number"
-      },
+      "block": "ui/length.kpi.json",
       "span": {
         "sm": 12,
         "md": 6,
@@ -79,20 +68,7 @@
       }
     },
     {
-      "block": {
-        "spec": 1,
-        "type": "chart",
-        "title": "greeting-consumer:chart.letters",
-        "data": {
-          "path": "chart/letters"
-        },
-        "chart": {
-          "kind": "pie",
-          "role": "identity",
-          "format": "number",
-          "donut": true
-        }
-      },
+      "block": "ui/letters.chart.json",
       "span": {
         "sm": 12,
         "lg": 4

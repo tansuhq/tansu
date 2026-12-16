@@ -60,6 +60,24 @@
             "w": 4,
             "h": 2
           }
+        },
+        {
+          "id": "length",
+          "title": "greeting-consumer:kpi.length",
+          "spec": "ui/length.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "letters",
+          "title": "greeting-consumer:chart.letters",
+          "spec": "ui/letters.chart.json",
+          "size": {
+            "w": 4,
+            "h": 3
+          }
         }
       ],
       "nav": [

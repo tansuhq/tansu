@@ -1,0 +1,14 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "greeting-consumer:chart.letters",
+  "data": {
+    "path": "chart/letters"
+  },
+  "chart": {
+    "kind": "pie",
+    "role": "identity",
+    "format": "number",
+    "donut": true
+  }
+}
