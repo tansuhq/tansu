@@ -8,7 +8,7 @@ set -eu
 
 image="${1:?usage: e2e-smoke.sh <image>}"
 # Verdaccio 6.11.4, pinned by the digest of its multi-arch index.
-registry_image="verdaccio/verdaccio:6.11.4@sha256:12aa308710fae79576f9901bdcf5caf06dcb2abee52f6d6a25c2ee98fff32614"
+registry_image="mirror.gcr.io/verdaccio/verdaccio:6.11.4@sha256:12aa308710fae79576f9901bdcf5caf06dcb2abee52f6d6a25c2ee98fff32614"
 id="tansu-e2e-$$"
 port="${E2E_PORT:-7070}"
 registry_port="${E2E_REGISTRY_PORT:-4873}"
