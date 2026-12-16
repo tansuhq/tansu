@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Rule 16 (docs/architecture/rules-registry.md): every standard plugin in
 // plugins/ has a valid manifest and every file it references. Rule 19: it
-// names no table but its own. Runs the CLI's validator and the SDK's
+// names no table but its own. Rule 20: for every contract it provides, a
+// test imports @tansuhq/contracts/conformance and names the contract id. Runs the CLI's validator and the SDK's
 // ownership check from source so `verify` needs no build; start it with
 // `node --conditions=@tansuhq/source`.
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { main } from "../packages/cli/src/main.ts";
 import { checkTableOwnership } from "../packages/sdk/src/testing/ownership.ts";
@@ -28,4 +29,25 @@ else {
         console.error(`${dir}/${file}:${line}: ${clause} names ${table}, not a table of this plugin (rule 19)`);
         process.exitCode = 1;
       }
+  if (process.exitCode === 0)
+    for (const dir of dirs)
+      for (const contractId of missingConformance(dir)) {
+        console.error(`${dir}: provides ${contractId} but no test runs its conformance suite (rule 20)`);
+        process.exitCode = 1;
+      }
+}
+
+/** The provided contracts that no file under test/ checks with its conformance suite. */
+function missingConformance(dir) {
+  const { tansu } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  const tests = join(dir, "test");
+  const sources = existsSync(tests)
+    ? readdirSync(tests, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && /\.[cm]?[jt]sx?$/.test(entry.name))
+        .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"))
+        .filter((source) => source.includes("@tansuhq/contracts/conformance"))
+    : [];
+  return (tansu.provides ?? []).filter(
+    (contractId) => !sources.some((source) => source.includes(`"${contractId}"`) || source.includes(`'${contractId}'`)),
+  );
 }

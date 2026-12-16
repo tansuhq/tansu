@@ -1,0 +1,6 @@
+{
+  "name": "Fornitore di saluti",
+  "config": {
+    "salutation": { "label": "Saluto", "help": "La parola che precede il nome, per esempio Ciao." }
+  }
+}

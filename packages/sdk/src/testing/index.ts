@@ -2,7 +2,6 @@
 export {
   createHarness,
   type Harness,
-  HarnessContractError,
   type HarnessOptions,
   type HarnessRequestInit,
   TEST_INSTANCE,

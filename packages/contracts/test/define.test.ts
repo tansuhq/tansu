@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { CONTRACTS, defineContract } from "../src/define.ts";
+import { defineContract } from "../src/define.ts";
 
 const method = { input: z.object({}), output: z.number() };
 
@@ -37,9 +37,5 @@ describe("defineContract", () => {
     ],
   ])("rejects %o", (definition, error) => {
     expect(() => defineContract(definition as never)).toThrow(error);
-  });
-
-  it("starts with an empty registry", () => {
-    expect(CONTRACTS.size).toBe(0);
   });
 });

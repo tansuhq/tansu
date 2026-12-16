@@ -12,8 +12,8 @@ COPY . .
 RUN npm ci --ignore-scripts --no-audit --no-fund \
  && npm run build \
  && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
- && find packages -mindepth 2 -maxdepth 2 \( -name src -o -name test -o -name 'tsconfig*.json' \) -exec rm -rf {} + \
- && find packages -name '*.tsbuildinfo' -delete
+ && find packages plugins -mindepth 2 -maxdepth 2 \( -name src -o -name test -o -name 'tsconfig*.json' \) -exec rm -rf {} + \
+ && find packages plugins -name '*.tsbuildinfo' -delete
 
 # ---- runtime ---------------------------------------------------------------
 FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
@@ -29,6 +29,8 @@ COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/apps/web/package.json ./apps/web/
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=build /app/packages ./packages
+# The standard plugins; the toy greeting plugins stay until M9-05 drops them.
+COPY --from=build /app/plugins ./plugins
 RUN mkdir -p /data \
  && chown node:node /data
 USER node

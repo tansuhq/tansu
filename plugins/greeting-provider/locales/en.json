@@ -1,0 +1,6 @@
+{
+  "name": "Greeting provider",
+  "config": {
+    "salutation": { "label": "Salutation", "help": "The word that comes before the name, such as Hello." }
+  }
+}

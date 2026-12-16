@@ -1,6 +1,6 @@
+export { ContractCallError, validatingClient } from "./client.ts";
 export {
   type Cardinality,
-  CONTRACTS,
   type ContractDefinition,
   type ContractImplementation,
   type ContractKind,
@@ -9,7 +9,9 @@ export {
   type MultiClient,
   type SingleClient,
 } from "./define.ts";
+export { type Greeting, greeting } from "./greeting.ts";
 export { type Money, MoneySchema, roundMinor } from "./money.ts";
+export { CONTRACTS } from "./registry.ts";
 export {
   addMonths,
   type IsoDate,

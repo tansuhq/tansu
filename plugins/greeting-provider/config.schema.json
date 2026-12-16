@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "salutation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "default": "Hello",
+      "title": "Salutation",
+      "x-tansu-label": "greeting-provider:config.salutation.label",
+      "x-tansu-help": "greeting-provider:config.salutation.help",
+      "x-tansu-order": 1,
+      "x-tansu-role": "editor"
+    }
+  },
+  "additionalProperties": false
+}

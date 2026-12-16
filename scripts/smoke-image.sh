@@ -54,3 +54,12 @@ echo "smoke: every process runs as uid 1000"
 docker exec "$name" sh -c 'touch /data/.smoke && rm /data/.smoke' || fail "/data is not writable"
 docker exec "$name" test -f /data/tansu.sqlite || fail "/data/tansu.sqlite was not created"
 echo "smoke: /data is writable and holds the database"
+
+# The standard plugins loaded from /app/plugins: the server records each boot's outcome.
+ready="$(docker exec "$name" node -e '
+  const db = new (require("node:sqlite").DatabaseSync)("/data/tansu.sqlite", { readOnly: true });
+  const rows = db.prepare("SELECT plugin_id, state FROM _tansu_plugins WHERE source = ? ORDER BY plugin_id").all("standard");
+  console.log(rows.map((r) => r.plugin_id + ":" + r.state).join(" "));
+')"
+[ "$ready" = "greeting-consumer:ready greeting-provider:ready" ] || fail "standard plugins: got '$ready'"
+echo "smoke: the standard plugins are ready"

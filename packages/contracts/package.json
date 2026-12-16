@@ -8,6 +8,11 @@
       "@tansuhq/source": "./src/index.ts",
       "types": "./dist/src/index.d.ts",
       "default": "./dist/src/index.js"
+    },
+    "./conformance": {
+      "@tansuhq/source": "./src/conformance/index.ts",
+      "types": "./dist/src/conformance/index.d.ts",
+      "default": "./dist/src/conformance/index.js"
     }
   },
   "scripts": {
