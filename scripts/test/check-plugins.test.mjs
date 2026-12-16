@@ -38,3 +38,16 @@ test("fails a directory in plugins/ that is not a plugin", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /package\.json: missing/);
 });
+
+test("fails a plugin that names another plugin's table (rule 19)", () => {
+  const root = mkdtempSync(join(tmpdir(), "tansu-plugins-"));
+  const dir = join(root, "plugins", "savings-goals");
+  cpSync(fixture, dir, { recursive: true });
+  writeFileSync(
+    join(dir, "migrations", "0002_copy_balances.sql"),
+    "INSERT INTO savings_goals_goals (id) SELECT id FROM expenses_items;\n",
+  );
+  const result = run(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /0002_copy_balances\.sql:1: FROM names expenses_items/);
+});

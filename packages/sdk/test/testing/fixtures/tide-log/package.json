@@ -1,0 +1,26 @@
+{
+  "name": "tansu-plugin-tide-log",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "tansu": {
+    "manifest": 1,
+    "id": "tide-log",
+    "kind": "domain",
+    "provides": [
+      "tide-log@1"
+    ],
+    "requires": [
+      "tide-tables@1"
+    ],
+    "optional": [
+      "moon-phase@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "migrations": "migrations"
+  }
+}

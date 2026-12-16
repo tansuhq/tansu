@@ -26,7 +26,7 @@ Status: **active** (enforced now), **planned** (the gate arrives with the milest
 | 16 | Every plugin manifest is valid. | `tansu plugin validate` ([`packages/cli`](../../packages/cli/src/validate.ts)) on every directory in `plugins/`, through [`scripts/check-plugins.mjs`](../../scripts/check-plugins.mjs) in `verify` | active |
 | 17 | Every UI string has an `en` and an `it` entry; plurals use `_one`/`_other`, plus `_many` in Italian. | i18n completeness test in `verify` | planned, Phase 1 |
 | 18 | Components use theme tokens only: no hex colours, hand-written radius classes or inline shadows. | Token test over component sources | planned, Phase 1 |
-| 19 | A plugin reads and writes only its own tables (`<id>_*`); the core only `_tansu_*`. | Static check in the SDK test harness, run for the standard plugins | planned, Phase 1 |
+| 19 | A plugin reads and writes only its own tables (`<id>_*`); the core only `_tansu_*`. | [`checkTableOwnership`](../../packages/sdk/src/testing/ownership.ts) over migrations, `tables()`, `sqliteTable()` and `` sql`…` `` in `src/`, run for `plugins/*` by [`scripts/check-plugins.mjs`](../../scripts/check-plugins.mjs) in `verify`; the core's half is review | active (plugins) |
 | 20 | Every contract provider passes the contract's conformance suite. | The provider's own tests import the suite | planned, Phase 1 |
 | 21 | Money is a safe integer in minor units; monthly series are keyed `YYYY-MM`. | The contracts' zod schemas, validated at every boundary | planned, Phase 1 |
 | 22 | The dependency audit passes; every allowlisted advisory has an [accepted-risks.md](accepted-risks.md) entry with a trigger. | audit-ci in CI and weekly on `main`; a test cross-checks the allowlist with this file | planned, Phase 1 |
