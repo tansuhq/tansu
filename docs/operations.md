@@ -38,3 +38,13 @@ Later releases add variables to this table as their features arrive.
 ### Secrets in files
 
 Every variable above also accepts a `_FILE` form for Docker secrets: `TANSU_PUBLIC_URL_FILE=/run/secrets/public_url` reads the file and uses its content as `TANSU_PUBLIC_URL`. One trailing newline (`\n` or `\r\n`) is removed; anything else in the file is kept as it is. Setting both `TANSU_X` and `TANSU_X_FILE` is an error, as is a file that cannot be read; neither message names the path.
+
+## A lost password
+
+An operator with a shell on the host resets any account's password from inside the container:
+
+```bash
+docker compose exec tansu node apps/server/dist/src/admin-main.js reset-password <username>
+```
+
+It prints a new random password once, signs that user out everywhere and turns their second factor (TOTP) off, so the new password alone signs in. Possession of the host is the recovery factor ([security model](security-model.md)). The user should change the password and turn TOTP on again after logging in.

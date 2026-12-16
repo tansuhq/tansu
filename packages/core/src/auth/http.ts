@@ -12,6 +12,8 @@ import type { PasswordHasher } from "./password.ts";
 import { FailureLimiter } from "./rate-limit.ts";
 import type { Role } from "./schema.ts";
 import { createSession, resolveSession, revokeSession, SESSION_ABSOLUTE_MS, sessionCookieName } from "./sessions.ts";
+import { createLoginTicket, totpEnabled } from "./totp.ts";
+import { totpRoutes } from "./totp-http.ts";
 import { findUser, hasRole, type User, UserError } from "./users.ts";
 
 // The core's HTTP surface for accounts (docs/security-model.md,
@@ -177,6 +179,10 @@ export function createApi({
     if (!user || !ok) return fail(c, 401, "invalid_credentials", "wrong username or password");
     // Said only to someone who knows the password; the count stays.
     if (user.disabled) return fail(c, 403, "account_disabled", "an admin has disabled this account");
+    // With TOTP on, the password step makes no session: it hands out a
+    // ticket for the code step, and the counts stay until that succeeds.
+    if (await totpEnabled(db, user.id))
+      return c.json({ secondFactor: "totp", ticket: await createLoginTicket(db, user.id, now()) });
 
     accounts.reset(account);
     byAddress.forgive(address);
@@ -204,6 +210,7 @@ export function createApi({
   userAdminRoutes(api, { db, now });
   const availability: PasskeyAvailability = passkeyAvailability(publicUrl);
   passkeyRoutes(api, { db, availability, now, limits: { byAccount, byAddress }, clientAddress, startSession });
+  totpRoutes(api, { db, now, limits: { byAccount, byAddress }, clientAddress, startSession });
 
   api.post("/_tansu/logout", async (c) => {
     const token = getCookie(c, cookie);

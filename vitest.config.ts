@@ -19,6 +19,7 @@ export default defineConfig({
         "apps/web/src/main.tsx",
         "apps/server/src/main.ts",
         "apps/server/src/supervise.ts",
+        "apps/server/src/admin-main.ts",
         "packages/cli/src/bin.ts",
         "**/*.d.ts",
       ],
