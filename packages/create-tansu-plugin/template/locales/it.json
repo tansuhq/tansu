@@ -1,0 +1,25 @@
+{
+  "name": "Note",
+  "pages": {
+    "notes": "Note",
+    "about": "Informazioni"
+  },
+  "kpi": {
+    "count": "Note"
+  },
+  "table": {
+    "title": "Ultime note",
+    "text": "Nota",
+    "createdOn": "Scritta il"
+  },
+  "form": {
+    "title": "Scrivi una nota",
+    "text": "Nota",
+    "add": "Aggiungi",
+    "textInvalid": "Una nota va da 1 a 280 caratteri."
+  },
+  "settings": {
+    "limit": "Note mostrate",
+    "limitHelp": "Quante delle ultime note mostra la tabella."
+  }
+}

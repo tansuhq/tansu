@@ -5,3 +5,4 @@ coverage/
 *.tsbuildinfo
 test-results/
 playwright-report/
+packages/create-tansu-plugin/.scaffold/

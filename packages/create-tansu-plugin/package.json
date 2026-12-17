@@ -1,0 +1,32 @@
+{
+  "name": "create-tansu-plugin",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-tansu-plugin": "./dist/src/bin.js"
+  },
+  "files": [
+    "dist/src",
+    "template",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/sdk": "0.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5",
+    "@tansuhq/cli": "0.0.0"
+  }
+}

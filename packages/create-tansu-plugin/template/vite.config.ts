@@ -1,0 +1,29 @@
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// The custom pages, one ES module each, and their stylesheet. The modules the
+// shell shares stay bare imports for its import map: bundling React here
+// would give the page a second copy, and its hooks would fail.
+
+const SHARED = ["react", "react/jsx-runtime", "@tansuhq/ui", "@tansuhq/ui/spec"];
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  build: {
+    outDir: "dist/pages",
+    // Only dist/pages: tsc writes the plugin's own code beside it in dist/.
+    emptyOutDir: true,
+    // Library mode joins all CSS into one file unless split: the stylesheet is its own entry.
+    cssCodeSplit: true,
+    lib: {
+      entry: {
+        about: fileURLToPath(new URL("src/pages/about.tsx", import.meta.url)),
+        pages: fileURLToPath(new URL("src/pages/pages.css", import.meta.url)),
+      },
+      formats: ["es"],
+    },
+    rolldownOptions: { external: SHARED },
+  },
+});
