@@ -105,7 +105,9 @@ tansu-theme-example/
 
 **What `theme.css` may contain:** custom-property declarations in `:root` (light) and `:root[data-mode="dark"]`, and `@font-face` rules whose `src` points at the theme's own `fonts/`. Nothing else: no other selectors, no `@import`, no `url()` outside the package. CSS can read the page through selectors and leak it through `url()`, so a theme that is "data only" must be restricted to declarations. The install pipeline and `tansu theme check` parse the file and reject anything else.
 
-**Switching** is per user, from the user menu: the shell swaps the theme stylesheet, sets `data-mode`, rebuilds charts and updates the `theme-color` meta. No restart, no reload. The admin sets the instance default.
+**Switching** is per user, in Settings → Appearance, open to every role. The catalog (`GET /api/_tansu/ui`) lists each ready theme plugin with its `theme.css` URL and modes; the choice is stored per user (`GET` and `PUT /api/_tansu/me/preferences/theme`, `{"version": 1, "theme": "<id>"}`). The shell links the theme's stylesheet after its own, so the theme's custom properties win, removes the previous theme's link once the new one has loaded, then sets `data-theme` and `data-mode` on the root. Charts watch both attributes and rebuild. No restart, no reload. A choice whose plugin is gone, disabled or uninstalled, reads as the default theme. The mode follows the system among the modes the theme declares: a light-only theme stays light on a dark system.
+
+Not built yet: an instance default set by the admin (every user starts on the shell's theme), and a `theme-color` meta that follows the theme.
 
 ## `tansu theme check`
 

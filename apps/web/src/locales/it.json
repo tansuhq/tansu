@@ -306,6 +306,12 @@
         "failed": "L'ultimo controllo non ha raggiunto l'elenco delle release. Riprova ogni giorno.",
         "pending": "Non ancora controllato."
       }
+    },
+    "appearance": {
+      "theme": "Theme",
+      "default": "Tansu (integrata)",
+      "only": "Non ci sono altre theme installate. Un admin può installare plugin di theme da Impostazioni → Plugin.",
+      "failed": "Non è stato possibile salvare la theme: {{message}}"
     }
   },
   "page": {

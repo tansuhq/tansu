@@ -5,6 +5,7 @@ import { App } from "./App.tsx";
 import { DARK_QUERY, followColourScheme } from "./color-scheme.ts";
 import { createI18n, detectLanguage } from "./i18n.ts";
 import { registerShellWorker } from "./pwa/register.ts";
+import { activeModes } from "./theme.ts";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -12,7 +13,7 @@ if (!root) throw new Error("#root is missing from index.html");
 
 const i18n = await createI18n({ language: detectLanguage(navigator.languages) });
 document.documentElement.lang = i18n.language;
-followColourScheme(document.documentElement, window.matchMedia(DARK_QUERY));
+followColourScheme(document.documentElement, window.matchMedia(DARK_QUERY), activeModes);
 
 createRoot(root).render(
   <StrictMode>

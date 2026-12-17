@@ -4,7 +4,7 @@ import { ROLES } from "@tansuhq/ui/spec";
 
 // The `chart` block's glue between the page and @tansuhq/ui's option
 // builders: what counts as empty, and the active theme's colours, read
-// again whenever the root's `data-mode` changes.
+// again whenever the root's `data-mode` or `data-theme` changes.
 
 /** Nothing to draw: no x values or every value missing; no items, or no links. */
 export function chartEmpty(kind: ChartSpec["chart"]["kind"], data: ChartData): boolean {
@@ -35,12 +35,12 @@ export function themeColours(root: Root, read?: (property: string) => string): C
   return chartColours(root && read ? read : () => "", ROLES);
 }
 
-/** A comparable snapshot of what the chart colours depend on. */
-export const modeOf = (root: Root) => root?.dataset.mode ?? "";
+/** A comparable snapshot of what the chart colours depend on: the mode and the theme. */
+export const modeOf = (root: Root) => `${root?.dataset.mode ?? ""}/${root?.dataset.theme ?? ""}`;
 
 /**
- * Calls `listener` whenever `data-mode` changes on `root`, as a theme or
- * colour-scheme switch does. Returns the function that stops it.
+ * Calls `listener` whenever `data-mode` or `data-theme` changes on `root`, as
+ * a colour-scheme or theme switch does. Returns the function that stops it.
  */
 export function watchMode(
   root: Node | null,
@@ -49,6 +49,6 @@ export function watchMode(
 ): () => void {
   if (!root || !Observer) return () => {};
   const observer = new Observer(listener);
-  observer.observe(root, { attributes: true, attributeFilter: ["data-mode"] });
+  observer.observe(root, { attributes: true, attributeFilter: ["data-mode", "data-theme"] });
   return () => observer.disconnect();
 }

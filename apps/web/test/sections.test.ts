@@ -11,10 +11,10 @@ describe("the settings sections", () => {
     expect(sectionsFor("admin", true)).toEqual(SECTIONS);
   });
 
-  it("give an editor or a viewer Account and Sidebar, and Plugins only when a plugin has settings they may see", () => {
+  it("give an editor or a viewer Appearance, Account and Sidebar, and Plugins only when a plugin has settings they may see", () => {
     for (const role of ["editor", "viewer"] as const) {
-      expect(sectionsFor(role, true)).toEqual(["plugins", "account", "sidebar"]);
-      expect(sectionsFor(role, false)).toEqual(["account", "sidebar"]);
+      expect(sectionsFor(role, true)).toEqual(["plugins", "appearance", "account", "sidebar"]);
+      expect(sectionsFor(role, false)).toEqual(["appearance", "account", "sidebar"]);
     }
   });
 
@@ -29,7 +29,7 @@ describe("the settings sections", () => {
     const editor = sectionsFor("editor", true);
     expect(pickSection(editor, undefined)).toEqual({ show: "section", section: "plugins" });
     expect(pickSection(editor, "backups")).toEqual({ show: "forbidden" });
-    expect(pickSection(sectionsFor("viewer", false), undefined)).toEqual({ show: "section", section: "account" });
+    expect(pickSection(sectionsFor("viewer", false), undefined)).toEqual({ show: "section", section: "appearance" });
     expect(pickSection([], undefined)).toEqual({ show: "empty" });
     expect(pickSection([], "instance")).toEqual({ show: "forbidden" });
   });

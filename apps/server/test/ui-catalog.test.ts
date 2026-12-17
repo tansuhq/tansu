@@ -53,6 +53,7 @@ describe("uiCatalog", () => {
   it("lists a viewer's pages and widgets with their specs, and the nav entries that lead to them", () => {
     expect(uiCatalog([goals], "viewer", specs, instance)).toEqual({
       instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "it-IT", timeZone: "UTC" },
+      themes: [],
       settings: [],
       pages: [
         {
@@ -133,6 +134,22 @@ describe("uiCatalog", () => {
     const bare = plugin("bare", undefined);
     const catalog = uiCatalog([off, bare], "admin", specs, instance);
     expect([catalog.pages, catalog.widgets, catalog.nav, catalog.disabled]).toEqual([[], [], [], []]);
+  });
+
+  it("lists every ready theme plugin for every role, with its stylesheet's URL and its modes", () => {
+    const theme = (id: string, state: LoadedPlugin["state"] = "ready"): LoadedPlugin => ({
+      ...plugin(id, undefined, state),
+      manifest: {
+        manifest: 1,
+        id,
+        kind: "theme",
+        theme: { css: "theme.css", palette: "palette.json", modes: ["light"] },
+      } as PluginManifest,
+    });
+    const catalog = uiCatalog([theme("harbour"), theme("broken", "disabled"), goals], "viewer", specs, instance);
+    expect(catalog.themes).toEqual([
+      { id: "harbour", title: "harbour:name", css: "/plugins/harbour/1.0.0/theme.css", modes: ["light"] },
+    ]);
   });
 });
 

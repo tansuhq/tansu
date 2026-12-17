@@ -56,3 +56,13 @@ export const NavPrefsSchema = z
     }
   });
 export type NavPrefs = z.infer<typeof NavPrefsSchema>;
+
+/**
+ * A user's theme (M2-19): the id of an installed theme plugin, or "default"
+ * for the one the shell ships. An id no longer installed reads as the default.
+ */
+export const ThemePrefSchema = z.strictObject({
+  version: z.literal(1),
+  theme: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
+});
+export type ThemePref = z.infer<typeof ThemePrefSchema>;

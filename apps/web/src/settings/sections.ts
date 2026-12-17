@@ -12,13 +12,13 @@ export type Section = (typeof SECTIONS)[number];
 export const isSection = (value: string): value is Section => (SECTIONS as readonly string[]).includes(value);
 
 /**
- * The sections `role` may open. The instance, its users, appearance and
- * backups are the admin's; anyone may open Plugins when a plugin has
- * settings fields their role sees, and everyone has Sidebar and Account.
+ * The sections `role` may open. The instance, its users and backups are the
+ * admin's; anyone may open Plugins when a plugin has settings fields their
+ * role sees, and everyone has Appearance, Sidebar and Account.
  */
 export function sectionsFor(role: SessionUser["role"], hasPluginSettings: boolean): readonly Section[] {
   if (role === "admin") return SECTIONS;
-  return hasPluginSettings ? ["plugins", "account", "sidebar"] : ["account", "sidebar"];
+  return hasPluginSettings ? ["plugins", "appearance", "account", "sidebar"] : ["appearance", "account", "sidebar"];
 }
 
 export const sectionHref = (section: Section): string => `/settings/${section}`;
