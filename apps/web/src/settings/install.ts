@@ -32,6 +32,8 @@ export type LoadedPlugin = {
   source: "standard" | "installed";
   state: "ready" | "disabled";
   reason: string | null;
+  /** Whether an admin's switch keeps it off. */
+  disabledByAdmin: boolean;
 };
 
 export type InstallState =

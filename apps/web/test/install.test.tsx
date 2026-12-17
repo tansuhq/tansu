@@ -55,6 +55,7 @@ const row = (extra: Partial<LoadedPlugin> = {}): LoadedPlugin => ({
   source: "installed",
   state: "ready",
   reason: null,
+  disabledByAdmin: false,
   ...extra,
 });
 

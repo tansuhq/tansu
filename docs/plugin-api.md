@@ -125,7 +125,7 @@ discovered → validated → migrated → set up → resolved → ready ⇄ runn
 
 A third-party plugin that fails in steps 2–5 is disabled with the error recorded, and the server still becomes ready. A plugin that crashes the process is handled by the supervisor ([Safe mode](#safe-mode)). A standard plugin that fails is a bug and fails the boot.
 
-An admin can **disable** a plugin without uninstalling it: it is skipped at the next boot, its data stays, and consumers see its contracts as missing.
+An admin can **disable** a plugin without uninstalling it, standard plugins included: the next boot skips it at step 3, so none of its code runs, its data stays, and consumers see its contracts as missing. See [Disable and enable](#install-upgrade-and-removal).
 
 ## Host API
 
@@ -242,10 +242,18 @@ On disk, under `<data>/plugins`: `.previous/` holds the snapshot, `.pending.json
 
 **Uninstall** removes the package and keeps the plugin's tables and settings, so a reinstall finds its data. Settings lists leftover tables with their size.
 
-Settings → Plugins lists the installed third-party plugins, each with Uninstall. `POST /api/_tansu/plugins/uninstall` (admin only), with `{"name": "<package>"}`, takes the same path as an install: snapshot, `npm uninstall`, backup, the `.pending.json` marker (with `"action": "uninstall"`), then a 202 and the restart. If the server then fails to boot twice, the supervisor restores the snapshot. It answers:
+Settings → Plugins lists every loaded plugin, standard ones marked, each with Disable or Enable; third-party ones also have Uninstall. `POST /api/_tansu/plugins/uninstall` (admin only), with `{"name": "<package>"}`, takes the same path as an install: snapshot, `npm uninstall`, backup, the `.pending.json` marker (with `"action": "uninstall"`), then a 202 and the restart. If the server then fails to boot twice, the supervisor restores the snapshot. It answers:
 - `422 standard_plugin` for a standard plugin, which ships with the image;
 - `404 not_installed` for a package npm did not install under `<data>/plugins`;
 - otherwise the install's codes, with `uninstall_failed` in place of `install_failed`.
+
+**Disable and enable.** `POST /api/_tansu/plugins/disable` and `POST /api/_tansu/plugins/enable` (admin only), with `{"pluginId": "<id>"}`, store the admin's switch as the plugin's own setting (owner = plugin id, key `disabled`), answer 202 and restart; no npm, no backup, no marker. The next boot records the plugin as disabled with the reason `disabled by an admin`, and `GET /api/_tansu/plugins` marks it `disabledByAdmin`. The switch shares the installer's one-change slot. They answer:
+- `200` with `restarting: false` when the plugin is already as asked;
+- `409 required`, with the plugin ids in `dependents`, when a ready plugin `requires` a contract that only this plugin provides: disable those first;
+- `409 change_pending` while another plugin change runs or waits for a restart;
+- `404 not_found` for a plugin this process did not load; `422 validation` for an invalid id.
+
+A switch never fails the boot, even for a standard plugin: a plugin whose `requires` lost its provider to a switch is disabled with the reason `requires <contract>, whose provider an admin disabled`, standard or not, where a broken provider would fail the boot. Uninstalling keeps the switch with the rest of the plugin's settings; purge removes it.
 
 **Purge** is separate and explicit: after a backup, it drops the plugin's tables, its migration records and its settings. It needs the plugin to be uninstalled first.
 

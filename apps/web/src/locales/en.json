@@ -215,8 +215,8 @@
       }
     },
     "manage": {
-      "installed": "Installed plugins",
-      "noneInstalled": "No plugin is installed from the registry.",
+      "installed": "Plugins",
+      "noneInstalled": "No plugin is loaded.",
       "disabled": "Disabled: {{reason}}",
       "uninstall": "Uninstall",
       "leftovers": "Left behind by uninstalled plugins",
@@ -244,8 +244,21 @@
         "change_pending": "Another plugin change is running or waits for a restart.",
         "rolled_back": "The server did not start without the plugin, so it was put back. Check the server log for the reason.",
         "timeout": "The server has not come back after three minutes. Check the server log.",
-        "network": "Tansu cannot be reached. Check the connection and try again."
-      }
+        "network": "Tansu cannot be reached. Check the connection and try again.",
+        "required": "Other plugins need this one. Disable them first.",
+        "not_applied": "The server restarted, but the plugin did not change. Check the server log."
+      },
+      "standard": "Standard",
+      "switchedOff": "Disabled by an admin",
+      "disable": "Disable",
+      "enable": "Enable",
+      "disableTitle": "Disable {{name}}",
+      "disableText": "The plugin stays installed with its data, and the server restarts without it. Its pages, widgets and contracts are gone until you enable it again.",
+      "enableTitle": "Enable {{name}}",
+      "enableText": "The server restarts and loads the plugin again, with the data it left.",
+      "switching": "Saving…",
+      "disabledDone": "{{name}} is disabled.",
+      "enabledDone": "{{name}} is enabled."
     },
     "sidebar": {
       "help": "Tick what the sidebar shows and set the order. Home and Settings always stay. Changes are saved at once.",

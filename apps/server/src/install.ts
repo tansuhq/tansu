@@ -89,6 +89,8 @@ export type LoadedPluginRow = {
   state: "ready" | "disabled";
   /** Why it is disabled, or null. */
   reason: string | null;
+  /** Whether an admin's switch keeps it off. */
+  disabledByAdmin: boolean;
 };
 
 export type UninstallOutcome = { ok: true; package: string; version: string } | Refusal;
@@ -98,6 +100,13 @@ export type Installer = {
   /** Removes an installed package through the same snapshot, marker and restart; its data stays. */
   uninstall(name: unknown): Promise<UninstallOutcome>;
   check(name: unknown, version: unknown): Promise<CheckOutcome>;
+  /**
+   * Takes the one-change slot for a change that ends in a restart without
+   * npm, such as an admin's switch: null while another change runs or waits
+   * for a restart, otherwise a function that gives the slot back if the
+   * change fails.
+   */
+  claim(): (() => void) | null;
 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -225,6 +234,14 @@ export function createInstaller(options: InstallerOptions): Installer {
         installable: checked.ok,
         reason: checked.ok ? null : checked.reason,
         plugin: manifest ? candidateDetails(manifest, { coreVersion, installed: options.installed() }) : null,
+      };
+    },
+
+    claim() {
+      if (state !== "idle" || readPendingChange(dir)) return null;
+      state = "done";
+      return () => {
+        state = "idle";
       };
     },
 
