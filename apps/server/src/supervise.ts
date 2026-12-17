@@ -1,19 +1,27 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfigOrExit } from "./config.ts";
 import { npmRunner, pendingChangeIn, safeModeIn } from "./plugin-tree.ts";
+import { serveNpm, serverPermissions } from "./sandbox.ts";
 import { superviseServer } from "./supervisor.ts";
 
-// The container's entry point: the supervisor, with the server as its child.
-// Wiring only, exercised by the tests of what it calls.
+// The container's entry point: the supervisor, with the server as its child
+// under Node's permission model, and npm run here for it. Wiring only,
+// exercised by the tests of what it calls and by the e2e smoke.
 const config = loadConfigOrExit();
+// From apps/server/dist/src/supervise.js, the repository root (/app in the image).
+const appDir = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
+const pluginsDir = join(config.dataDir, "plugins");
+const npm = npmRunner();
+const log = (line: string) => console.error(line);
 const supervisor = superviseServer({
   command: process.execPath,
-  args: [fileURLToPath(new URL("./main.js", import.meta.url))],
+  args: [...serverPermissions(appDir, config.dataDir), fileURLToPath(new URL("./main.js", import.meta.url))],
   readyUrl: `http://127.0.0.1:${config.port}/ready`,
-  pluginChange: pendingChangeIn(join(config.dataDir, "plugins"), npmRunner()),
-  safeMode: safeModeIn(join(config.dataDir, "plugins")),
-  log: (line) => console.error(line),
+  pluginChange: pendingChangeIn(pluginsDir, npm),
+  safeMode: safeModeIn(pluginsDir),
+  onChild: (child) => serveNpm(child, { dir: pluginsDir, registry: config.npmRegistry, npm, log }),
+  log,
 });
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

@@ -19,6 +19,7 @@ import {
   loadPlugins,
   logSink,
   type PasswordHasher,
+  readBackupSchedule,
   readDisabledPlugins,
   readInstanceSettings,
   readPluginConfigs,
@@ -29,14 +30,16 @@ import {
 } from "@tansuhq/core";
 import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
+import { BACKUP_JOB, backupRoutes, createBackupService } from "./backups.ts";
 import { createServer } from "./http.ts";
 import { createInstaller, installRoutes } from "./install.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
 import { pluginAssets } from "./plugin-assets.ts";
 import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { switchRoutes } from "./plugin-switches.ts";
-import { type Npm, npmRunner, readSafeModeRecord } from "./plugin-tree.ts";
+import { type Npm, npmRunner, readPendingChange, readSafeModeRecord } from "./plugin-tree.ts";
 import { preferenceRoutes } from "./preferences.ts";
+import { applyPendingRestore, clearStaging, DATABASE_FILE, RESTORE_UPLOAD, restoreRoutes } from "./restore.ts";
 import { safeModeRoutes, safeModeStatus } from "./safe-mode.ts";
 import { readSpecs } from "./specs.ts";
 import { uiRoutes } from "./ui-catalog.ts";
@@ -148,7 +151,11 @@ export async function boot({
   const sink = logSink({ level: logLevel, write: log });
   listen(app);
   mkdirSync(dataDir, { recursive: true });
-  const database = openDatabase(join(dataDir, "tansu.sqlite"));
+  clearStaging(dataDir);
+  // A restore the admin uploaded replaces the database before anything opens it.
+  if (applyPendingRestore(dataDir))
+    sink(JSON.stringify({ level: "info", message: "database restored from an upload" }));
+  const database = openDatabase(join(dataDir, DATABASE_FILE));
   const backupDir = join(dataDir, "backups");
   let host: Awaited<ReturnType<typeof loadPlugins>> | undefined;
   let api: ReturnType<typeof createApi>;
@@ -182,6 +189,7 @@ export async function boot({
       db: database.db,
       hasher,
       log: sink,
+      uploads: [RESTORE_UPLOAD],
       // No restart: plugins, the catalog and the shell see the new settings at once.
       onSetup: (settings) => {
         current = instanceOf(settings);
@@ -214,6 +222,13 @@ export async function boot({
       await writeUpdateCheck(database.db, check);
     };
     updateRoutes(api, { db: database.db, enabled: updateCheck, current: version });
+    const backups = createBackupService({
+      database,
+      dir: backupDir,
+      changePending: () => readPendingChange(join(dataDir, "plugins")) !== null,
+      log: sink,
+    });
+    const backupSchedule = await readBackupSchedule(database.db);
     scheduler = createScheduler({
       db: database.db,
       jobs: host.plugins
@@ -231,12 +246,22 @@ export async function boot({
           updateCheck
             ? [{ pluginId: "tansu", name: "update-check", cadence: { every: "day", at: "04:00" }, job: checkUpdates }]
             : [],
-        ),
+        )
+        .concat([
+          {
+            ...BACKUP_JOB,
+            cadence: { every: "day", at: backupSchedule.time },
+            job: async () => {
+              await backups.take("scheduled");
+            },
+          },
+        ]),
       now: () => new Date(),
       timeZone: () => current.timeZone,
       log: sink,
     });
     jobRoutes(api, scheduler);
+    backupRoutes(api, { db: database.db, dir: backupDir, service: backups, scheduler });
     const location = new Map(discovered.map((plugin) => [plugin.packageJson.name, plugin.location]));
     const sources = host.plugins.flatMap((plugin) => {
       const dir = location.get(plugin.packageName);
@@ -308,6 +333,26 @@ export async function boot({
     );
     safeModeRoutes(api, safeModeStatus(safeMode, safeMode ? readSafeModeRecord(join(dataDir, "plugins")) : null));
     switchRoutes(api, { db: database.db, plugins: () => plugins.plugins, installer, restart, log: sink });
+    const coreMigrations = readMigrations(coreMigrationsDir());
+    restoreRoutes(api, {
+      database,
+      dataDir,
+      sets: () => [
+        { owner: CORE_MIGRATIONS_OWNER, migrations: coreMigrations },
+        ...plugins.plugins.flatMap((plugin) => {
+          const dir = location.get(plugin.packageName);
+          const migrations = plugin.manifest?.migrations;
+          const found = discovered.find((candidate) => candidate.location === dir);
+          return plugin.state === "ready" && plugin.pluginId && migrations && found
+            ? [{ owner: plugin.pluginId, migrations: found.readMigrations(migrations) }]
+            : [];
+        }),
+      ],
+      backup: () => database.backup(backupDir),
+      installer,
+      restart,
+      log: sink,
+    });
     leftoverRoutes(api, {
       db: database.db,
       loaded: () => new Set(plugins.plugins.flatMap((plugin) => (plugin.pluginId ? [plugin.pluginId] : []))),

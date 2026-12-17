@@ -313,6 +313,55 @@
       "default": "Tansu (integrata)",
       "only": "Non ci sono altre theme installate. Un admin può installare plugin di theme da Impostazioni → Plugin.",
       "failed": "Non è stato possibile salvare la theme: {{message}}"
+    },
+    "backups": {
+      "intro": "Tansu copia il suo database ogni giorno e tiene le copie più recenti. Fa una copia anche prima di ogni modifica ai plugin e di ogni aggiornamento del database. I backup restano nella cartella dei dati: copiali anche altrove.",
+      "time": "Backup giornaliero alle",
+      "keep": "Backup giornalieri da tenere",
+      "save": "Salva pianificazione",
+      "take": "Fai un backup ora",
+      "schedule_one": "Ogni giorno alle {{time}} ({{zone}}), tenendo l'ultimo backup giornaliero.",
+      "schedule_many": "Ogni giorno alle {{time}} ({{zone}}), tenendo gli ultimi {{count}} backup giornalieri.",
+      "schedule_other": "Ogni giorno alle {{time}} ({{zone}}), tenendo gli ultimi {{count}} backup giornalieri.",
+      "saved": "Pianificazione salvata.",
+      "taken": "Backup fatto.",
+      "list": "Backup",
+      "none": "Ancora nessun backup.",
+      "at": "Fatto il",
+      "kindLabel": "Tipo",
+      "size": "Dimensione",
+      "download": "Scarica",
+      "kind": {
+        "scheduled": "Giornaliero",
+        "manual": "Manuale",
+        "change": "Prima di una modifica"
+      },
+      "errors": {
+        "validation": "Inserisci un orario HH:MM e un numero da 1 a 365.",
+        "offline": "Il server non risponde."
+      }
+    },
+    "restore": {
+      "title": "Scarica o ripristina il database",
+      "download": "Il download è una copia di tutto il database, fatta adesso: ogni utente, impostazione e dato dei plugin.",
+      "downloadLink": "Scarica il database",
+      "intro": "Il ripristino sostituisce tutti i dati di questa istanza con quelli del file: utenti, impostazioni e dati di ogni plugin. Tansu controlla il file, fa un backup del database attuale e poi si riavvia. Dopo accedi con un account presente nel file.",
+      "file": "File del database (.sqlite)",
+      "confirm": "Ho capito che questo sostituisce tutti i dati di questa istanza.",
+      "submit": "Ripristina da questo file",
+      "sending": "Caricamento…",
+      "done": "Il file ha superato i controlli. Tansu si sta riavviando con questi dati; il database precedente è nel backup {{backup}}. Ricarica la pagina tra poco e accedi di nuovo.",
+      "errors": {
+        "not_sqlite": "Questo file non è un database SQLite.",
+        "corrupt": "Questo file è danneggiato: il controllo di integrità è fallito.",
+        "not_tansu": "Questo database non è stato scritto da Tansu.",
+        "newer_schema": "Questo database viene da una versione più recente di Tansu. Aggiorna prima questa istanza.",
+        "incompatible": "Lo schema di questo database è diverso da quello di questa versione.",
+        "change_pending": "Una modifica ai plugin o un altro ripristino aspetta un riavvio. Riprova dopo.",
+        "payload_too_large": "Il file supera i 256 MiB.",
+        "backup_failed": "Il backup del database attuale è fallito, quindi non è cambiato nulla.",
+        "offline": "Il server non risponde."
+      }
     }
   },
   "page": {

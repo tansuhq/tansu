@@ -7,6 +7,7 @@ import type { NavNode } from "../nav.ts";
 import { followLink } from "../routes.ts";
 import { AccountSection } from "./AccountSection.tsx";
 import { AppearanceSection } from "./AppearanceSection.tsx";
+import { BackupsSection } from "./BackupsSection.tsx";
 import {
   formEvents,
   type SettingsAction,
@@ -202,7 +203,7 @@ export function SettingsPage({
         {choice.section === "sidebar" ? <SidebarSection nodes={nav} /> : null}
         {choice.section === "account" ? <AccountSection username={username ?? ""} /> : null}
         {choice.section === "appearance" ? <AppearanceSection themes={themes} /> : null}
-        {choice.section === "backups" ? <p className="text-text-muted">{t("settings.later")}</p> : null}
+        {choice.section === "backups" ? <BackupsSection instance={instance} /> : null}
       </>
     );
   return (

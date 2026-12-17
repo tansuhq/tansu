@@ -31,6 +31,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 - reaching data or actions beyond your role, or without logging in;
 - installing, upgrading or enabling a plugin without being an admin;
 - making the installer run a lifecycle script or accept native code;
+- getting the supervisor to run an npm call the installer does not make, or code in the server process to start a process, load a native addon, or read or write outside what [ADR 0029](adr/0029-server-permission-profile.md) grants;
 - getting script to run in the shell from data (a category name, a sheet cell, a CSV field, a price feed) or from a declarative spec;
 - forging a write from another origin;
 - setting the trusted header from outside the configured CIDRs;
@@ -57,7 +58,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 
 ### Requests
 
-- **Writes** (any method but `GET`/`HEAD`) require `Content-Type: application/json`, and `Sec-Fetch-Site: same-origin` when the browser sends the header. Together with `SameSite=Lax` cookies, this stops cross-site form posts and simple requests.
+- **Writes** (any method but `GET`/`HEAD`) require `Content-Type: application/json`, and `Sec-Fetch-Site: same-origin` when the browser sends the header. Together with `SameSite=Lax` cookies, this stops cross-site form posts and simple requests. One route takes a file as its raw body instead: `POST /api/_tansu/restore` (admin only) accepts `Content-Type: application/vnd.sqlite3`, up to 256 MiB. That type is not one a form or a simple request can send, so a cross-site page still needs a CORS preflight, which Tansu never grants.
 - **Authorisation** is checked by the core before a plugin's route runs; plugin routes default to `viewer` for reads and `editor` for writes ([plugin API](plugin-api.md#routes)).
 - **Request bodies** above 1 MiB are refused with `413` before any handler reads them.
 - **Optimistic concurrency** on editable rows (`409` on a stale `version`) stops lost updates.
@@ -75,6 +76,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 ### Plugins and the supply chain
 
 - Install is admin-only; the dialog states that a plugin gets full access to the data; unverified plugins carry a warning; `verified.json` changes need a human merge.
+- The server runs under Node's permission model ([ADR 0029](adr/0029-server-permission-profile.md)): it can read the app and `TANSU_DATA_DIR`, write `TANSU_DATA_DIR` and use the network, and cannot start a process, load a native addon or start a worker thread. Plugin code runs in it and gets the same profile. npm runs in the supervisor, which accepts only the installer's three exact calls.
 - `npm install --ignore-scripts` of an exact version, a scan that rejects native code, `tansu theme check` on a theme, `checkPageCss` on a custom page's stylesheet, a lockfile with integrity hashes, a backup, and an offline rollback ([ADR 0022](adr/0022-runtime-plugin-install.md)).
 - The project's own supply chain: every GitHub Action pinned by SHA (rule 8), minimal workflow permissions, a secret scan on every PR (rule 7), Dependabot with a 7-day cooldown, a dependency audit with an allowlist that needs an accepted-risk entry (rule 22), npm publishing through trusted publishing (OIDC) with no long-lived token, and release images built in CI.
 

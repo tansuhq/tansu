@@ -137,7 +137,8 @@ describe("SettingsPage", () => {
     expect(await page({ userRole: "admin", section: "users" })).toContain('aria-busy="true"');
     const backups = await page({ userRole: "admin", section: "backups" });
     expect(backups).toMatch(/<a href="\/settings\/backups" aria-current="page"/);
-    expect(backups).toContain("Coming in a later version.");
+    expect(backups).toContain('aria-busy="true"');
+    expect(backups).not.toContain("Coming in a later version.");
     const plugins = await page({ userRole: "admin", section: "plugins" });
     expect(plugins).toContain("No plugin has settings you can change.");
   });

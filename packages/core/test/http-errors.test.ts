@@ -56,6 +56,20 @@ describe("the API's error answers", () => {
     expect(scopeOf("/api")).toBe("/api");
   });
 
+  it("give an upload route its own limit, and only that route", async () => {
+    const api = new Hono();
+    apiErrors(api, undefined, [{ path: "/upload", type: "application/vnd.sqlite3", maxBytes: 2 * API_BODY_LIMIT }]);
+    api.post("/upload", async (c) => c.json({ bytes: (await c.req.arrayBuffer()).byteLength }));
+    api.post("/echo", async (c) => c.json({ bytes: (await c.req.arrayBuffer()).byteLength }));
+    const body = "a".repeat(API_BODY_LIMIT + 1);
+    const fits = await api.request("/upload", { method: "POST", body });
+    expect(await fits.json()).toEqual({ bytes: API_BODY_LIMIT + 1 });
+    expect((await api.request("/echo", { method: "POST", body })).status).toBe(413);
+    const over = await api.request("/upload", { method: "POST", body: "a".repeat(2 * API_BODY_LIMIT + 1) });
+    expect(over.status).toBe(413);
+    expect(await over.json()).toEqual(errorBody("payload_too_large", "this upload is limited to 2 MiB"));
+  });
+
   it("refuse a body over the limit with a shaped 413, before the handler reads it", async () => {
     const big = JSON.stringify({ x: "a".repeat(API_BODY_LIMIT) });
     const response = await app().request("/echo", {

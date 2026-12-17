@@ -34,6 +34,7 @@ A record is never edited to say something new. To change a decision, write a new
 | [0026](0026-plugin-licence-exception.md) | Plugins may carry any licence: an additional permission under AGPL section 7 | ADR 0014's open question |
 | [0027](0027-plugins-in-the-monorepo.md) | First-party plugins stay in the monorepo, behind the same boundary as third-party ones | the maintainer, gate 1 |
 | [0028](0028-custom-page-styles.md) | Custom pages ship their own scoped stylesheet | issue #59, the maintainer |
+| [0029](0029-server-permission-profile.md) | The server runs under Node's permission model, and npm runs in the supervisor | issues #129 and #130, the maintainer |
 
 ## Template
 

@@ -28,7 +28,7 @@ An empty value counts as unset: `TANSU_PORT=` in a compose file means the defaul
 | Variable | Default | Accepted values |
 |---|---|---|
 | `TANSU_PORT` | `7070` | A whole number from 1 to 65535: the port the server listens on. |
-| `TANSU_DATA_DIR` | `/data` | An absolute path: the directory that holds the database, installed plugins and backups. |
+| `TANSU_DATA_DIR` | `/data` | An absolute path: the directory that holds the database, installed plugins and backups. The server may write only here ([ADR 0029](adr/0029-server-permission-profile.md)), so it must be a directory of its own: never `/`, the app directory or a parent of it. |
 | `TANSU_PUBLIC_URL` | unset | The address users reach Tansu at, `http` or `https`, with an optional path and no credentials, query or fragment (`https://tansu.example.org`). A trailing slash is dropped. When it is `https`, session cookies are `Secure` ([security model](security-model.md)). Passkeys need it, with `https` and a domain name (or `http://localhost`): its host is the passkeys' relying party, so changing the host later makes the registered passkeys unusable. |
 | `TANSU_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `TANSU_NPM_REGISTRY` | `https://registry.npmjs.org/` | The npm registry plugins install from, `http` or `https`, with an optional path and no credentials, query or fragment (`http://verdaccio:4873/`). A trailing slash is added. The install pipeline and the catalog read package metadata from it, and installs pass it to npm ([plugin API](plugin-api.md#install-upgrade-and-removal)). Behind a proxy, set the usual `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`: the server and npm both follow them. |
@@ -62,3 +62,30 @@ With `TANSU_UPDATE_CHECK` on (the default), the server runs a daily job at 04:00
 ```
 
 The request is a plain `GET` with no query string, no cookie, no instance id and `User-Agent: tansu`, without a version; the comparison with this version happens on the server. The host of that file still sees the instance's IP address, as for any request. A failed fetch is logged as a warning and shown in Settings → Instance; it is tried again the next day. The job also appears in Settings → Plugins → Scheduled jobs, under `tansu`.
+
+## Backups
+
+Every backup is a `VACUUM INTO` copy of the database in `<TANSU_DATA_DIR>/backups`, named `tansu-<kind>-<UTC time>-<random>.sqlite`. There are three kinds:
+
+- `scheduled`: a daily job, at 03:00 in the instance's time zone by default. It appears in Settings → Plugins → Scheduled jobs as `tansu/backup`.
+- `manual`: Settings → Backups → Back up now, or `POST /api/_tansu/backups`.
+- `change`: taken before every plugin install, uninstall or purge, and before pending migrations run. A file named without a kind, from an older version, counts as `change`.
+
+Retention runs after every scheduled or manual backup and after a schedule change. It keeps the newest `keep` scheduled backups (7 by default, 1 to 365) and the newest 10 of each other kind. While a plugin change waits for its restart, every `change` backup stays, since the supervisor may still need it. The newest backup of all is never deleted.
+
+Settings → Backups (admin only) sets the time and `keep`, which are stored as the core's setting `backups`. It also lists the backups and downloads any of them. The routes are `GET /api/_tansu/backups` (`{ backups, schedule }`), `PUT /api/_tansu/backups/schedule` with `{ "time": "HH:MM", "keep": n }` (422 `validation` with `fields`), and `GET /api/_tansu/backups/<name>`, which streams the file as an attachment.
+
+Backups stay on the same volume as the database (AR-9). Copy `/data/backups` to another disk too, for example with the host's own backup tool. A backup holds everything the database holds, including plugin secrets (AR-10).
+
+## Download and restore the database
+
+Settings → Backups → Download the database (`GET /api/_tansu/database`, admin only) streams a fresh `VACUUM INTO` copy of the whole database, staged in `<TANSU_DATA_DIR>/tmp` and deleted once sent.
+
+Restore replaces every piece of data, users included, with an uploaded file. In Settings → Backups the admin picks the file and ticks a confirmation; the page then sends it as the raw body of `POST /api/_tansu/restore` with `Content-Type: application/vnd.sqlite3`, up to 256 MiB. The server:
+
+1. takes the installer's one-change slot (409 `change_pending` while a plugin change waits for its restart);
+2. stages the upload in `<TANSU_DATA_DIR>/tmp` and checks it: SQLite's header (422 `not_sqlite`), `PRAGMA integrity_check` (422 `corrupt`), a `_tansu_migrations` table with the core's rows (422 `not_tansu`), and no migration that this version lacks (422 `newer_schema`) or ships with other contents (422 `incompatible`), for the core and every loaded plugin. An older file is accepted: its missing migrations apply at the next boot. Rows of plugins this instance does not run are accepted and listed as `unknownPlugins`; their tables stay unused;
+3. takes a `change` backup of the current database (500 `backup_failed` stops here);
+4. moves the upload to `<TANSU_DATA_DIR>/.restore.sqlite`, answers 202 `{ restarting, backup, unknownPlugins, pending }` and restarts.
+
+The next boot renames `.restore.sqlite` over `tansu.sqlite`, removing the old WAL, before it opens the database. Sessions come from the restored file, so the admin signs in again with an account it holds. To undo a restore, restore the backup the 202 named.
