@@ -12,6 +12,7 @@
   "dependencies": {
     "@hono/node-server": "2.1.13",
     "@tansuhq/adapter-node": "0.0.0",
+    "@tansuhq/cli": "0.0.0",
     "@tansuhq/contracts": "0.0.0",
     "@tansuhq/core": "0.0.0",
     "@tansuhq/sdk": "0.0.0",

@@ -69,13 +69,13 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 - Plugin bundles, fonts and assets are served same-origin at `/plugins/<id>/<version>/…` from a ready plugin's package, without a session, like the shell's own bundle: only the running version answers, and a path that leaves the package directory, through `..` or a link, is a 404.
 - The shell's service worker never answers `/api`, the probes or a write, so no response that carries user data is cached in the browser; it caches only the shell's build and plugins' assets ([declarative spec](ui/declarative-spec.md#installing-the-shell)).
 - Declarative specs carry no HTML or script; data strings render as text ([declarative spec](ui/declarative-spec.md#principles)).
-- Theme CSS is limited to custom properties and `@font-face` with local fonts, so a theme cannot read the page through selectors or send it out through `url()` ([theming](theming.md#theme-plugins)).
+- Theme CSS is limited to custom properties and `@font-face` with local fonts, so a theme cannot read the page through selectors or send it out through `url()` ([theming](theming.md#theme-plugins)); the installer refuses a theme that breaks this, with the same check as `tansu theme check`.
 - `Cross-Origin-Opener-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, and a `Permissions-Policy` that turns off what Tansu does not use.
 
 ### Plugins and the supply chain
 
 - Install is admin-only; the dialog states that a plugin gets full access to the data; unverified plugins carry a warning; `verified.json` changes need a human merge.
-- `npm install --ignore-scripts` of an exact version, a scan that rejects native code, a lockfile with integrity hashes, a backup, and an offline rollback ([ADR 0022](adr/0022-runtime-plugin-install.md)).
+- `npm install --ignore-scripts` of an exact version, a scan that rejects native code, `tansu theme check` on a theme, a lockfile with integrity hashes, a backup, and an offline rollback ([ADR 0022](adr/0022-runtime-plugin-install.md)).
 - The project's own supply chain: every GitHub Action pinned by SHA (rule 8), minimal workflow permissions, a secret scan on every PR (rule 7), Dependabot with a 7-day cooldown, a dependency audit with an allowlist that needs an accepted-risk entry (rule 22), npm publishing through trusted publishing (OIDC) with no long-lived token, and release images built in CI.
 
 ### Data leaving the instance

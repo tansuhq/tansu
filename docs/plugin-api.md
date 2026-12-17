@@ -231,7 +231,7 @@ Admin only, from Settings → Plugins. The mechanics are in [ADR 0022](adr/0022-
 
 1. The admin picks a package and a version. The core resolves it to an exact version and reads its manifest from the registry metadata, without installing.
 2. It checks `engines.tansu`, the manifest schema, `runtimes`, and whether every `requires` can be satisfied. It shows the plugin's kind, the contracts it provides and requires, and the trust statement: the plugin will run with full access to the instance's data.
-3. On confirmation: snapshot of the plugin lockfile, `npm install --ignore-scripts` of the exact version, a scan that rejects native code (`.node` files, `binding.gyp`, `gypfile`), a database backup.
+3. On confirmation: snapshot of the plugin lockfile, `npm install --ignore-scripts` of the exact version, a scan that rejects native code (`.node` files, `binding.gyp`, `gypfile`), for a theme the same check as `tansu theme check` ([theming](theming.md#tansu-theme-check)), a database backup.
 4. Restart. The new code loads; its pending migrations run.
 
 The dialog lives in Settings → Plugins: an Install button on each catalog row, Upgrade on a row whose installed version is older than the registry's latest, and a field for a package the catalog does not list. It first runs the dry run, `POST /api/_tansu/plugins/install/check` (admin only), with the same body as the install. The dry run installs nothing, works while a change waits for its restart, and answers `{ package, version, installed, installable, reason, plugin }`:
@@ -253,6 +253,7 @@ The install itself is `POST /api/_tansu/plugins/install` (admin only) with `{"na
 | 409 | `change_pending` | Another change is running or waits for its restart. |
 | 422 | `plugin_rejected` | A check in step 2 failed, before install, or the installed package does not match the registry metadata (rolled back). |
 | 422 | `native_code` | The scan found native code; rolled back. |
+| 422 | `theme_rejected` | A theme failed `tansu theme check`; the message lists the first five problems; rolled back. |
 | 500 | `backup_failed`, `rollback_failed` | The backup failed (rolled back), or the rollback itself failed. |
 | 502 | `registry_unreachable`, `registry_error`, `install_failed` | The registry could not be read, or npm failed (rolled back). |
 
