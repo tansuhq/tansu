@@ -55,7 +55,8 @@ export type UiCatalog = {
   /** The installed themes every user may choose from, in load order. */
   themes: CatalogTheme[];
   /** Plugins with settings this user may see, for Settings → Plugins; `title` is the plugin's name key. */
-  settings: { plugin: string; title: string }[];
+  /** `review`, for admins only: the stored settings no longer fit the plugin's schema (M2-26). */
+  settings: { plugin: string; title: string; review?: true }[];
   /** Admins only: pages and widgets whose spec failed validation at boot. */
   disabled?: DisabledItem[];
 };
@@ -73,6 +74,7 @@ export function uiCatalog(
   specs: Specs,
   instance: CatalogInstance,
   configSchemas: ConfigSchemas = new Map(),
+  review: ReadonlyMap<string, unknown> = new Map(),
 ): UiCatalog {
   const { baseCurrency, currencyExponent, numberLocale, timeZone } = instance;
   const catalog: UiCatalog = {
@@ -91,7 +93,11 @@ export function uiCatalog(
       schema &&
       (schema.ok ? Object.keys(visibleConfigSchema(schema.schema, role).properties).length > 0 : role === "admin")
     )
-      catalog.settings.push({ plugin: plugin as string, title: `${plugin}:name` });
+      catalog.settings.push({
+        plugin: plugin as string,
+        title: `${plugin}:name`,
+        ...(role === "admin" && review.has(plugin as string) ? { review: true as const } : {}),
+      });
     const theme = manifest?.kind === "theme" ? manifest.theme : undefined;
     if (state === "ready" && plugin && theme)
       catalog.themes.push({
@@ -158,12 +164,14 @@ export function uiRoutes(
   /** Read on each request: setup changes it while the server runs. */
   instance: CatalogInstance | (() => CatalogInstance),
   configSchemas: ConfigSchemas = new Map(),
+  /** Read on each request: a save clears a plugin's entry. */
+  review: ReadonlyMap<string, unknown> = new Map(),
 ): void {
   api.get("/_tansu/ui", requireRole("viewer"), (c) => {
     const user = c.get("user");
     // requireRole has already turned an anonymous request away.
     const current = typeof instance === "function" ? instance() : instance;
-    const catalog = uiCatalog(plugins, user?.role ?? "viewer", specs, current, configSchemas);
+    const catalog = uiCatalog(plugins, user?.role ?? "viewer", specs, current, configSchemas, review);
     c.header("Cache-Control", "no-store");
     return c.json(catalog);
   });

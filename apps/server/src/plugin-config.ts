@@ -1,6 +1,7 @@
 import {
   type ApiEnv,
   type Database,
+  type FieldErrors,
   type PluginConfig,
   type PluginHost,
   readPluginConfig,
@@ -27,6 +28,9 @@ import { packageReader } from "./specs.ts";
 // their stored values. An x-tansu-secret field is write-only (M2-14): GET
 // says whether it is set, a save without it keeps it, null clears it. A save
 // reaches the plugin as api.config and config.changed, with no restart.
+// Stored settings are checked again at boot against the current schema
+// (M2-26): a field an upgrade made invalid reaches the plugin as its
+// default, or not at all, and is listed for the admin until the next save.
 
 export type SchemaSource = { id: string; dir: string; manifest: PluginManifest };
 export type ConfigSchemas = ReadonlyMap<string, { ok: true; schema: ConfigSchema } | { ok: false; reason: string }>;
@@ -53,6 +57,75 @@ export function readConfigSchemas(sources: readonly SchemaSource[], log: (line: 
   return schemas;
 }
 
+/**
+ * Stored settings as the plugin reads them, after an upgrade may have changed
+ * its schema: a field that fails the schema becomes its `default`, or is left
+ * out, and a field the schema no longer has is left out. `invalid` lists each,
+ * by path, with the reason (an i18n key). The stored row is never touched:
+ * the next save replaces it.
+ */
+export function effectiveConfig(
+  schema: ConfigSchema,
+  stored: PluginConfig,
+): { config: PluginConfig; invalid: FieldErrors } {
+  const invalid: FieldErrors = {};
+  for (const name of Object.keys(stored)) if (!(name in schema.properties)) invalid[name] = "validation.unknown";
+  for (const [path, reason] of Object.entries(validateConfig(schema, stored)))
+    if (topField(path) in schema.properties) invalid[path] ??= reason;
+  const dropped = new Set(Object.keys(invalid).map(topField));
+  const config: Record<string, unknown> = Object.fromEntries(
+    Object.entries(stored).filter(([name]) => !dropped.has(name)),
+  );
+  for (const name of dropped) {
+    const fallback = schema.properties[name]?.default;
+    if (fallback !== undefined) config[name] = fallback;
+  }
+  return { config, invalid };
+}
+
+const topField = (path: string) => path.split(".")[0] ?? "";
+
+/**
+ * Boot's pass over every plugin's stored settings: what each plugin reads, and
+ * the plugins whose stored settings no longer fit, logged by field name only.
+ * A plugin whose schema did not load reads what is stored, as before.
+ */
+export function revalidateStored(
+  schemas: ConfigSchemas,
+  stored: ReadonlyMap<string, PluginConfig>,
+  log: (line: string) => void,
+): { configs: Map<string, PluginConfig>; review: Map<string, FieldErrors> } {
+  const configs = new Map(stored);
+  const review = new Map<string, FieldErrors>();
+  for (const [id, config] of stored) {
+    const entry = schemas.get(id);
+    if (!entry?.ok) continue;
+    const { config: effective, invalid } = effectiveConfig(entry.schema, config);
+    configs.set(id, effective);
+    if (Object.keys(invalid).length === 0) continue;
+    review.set(id, invalid);
+    log(
+      JSON.stringify({
+        level: "warn",
+        message: "stored settings no longer fit the schema: defaults apply until an admin saves them",
+        plugin: id,
+        fields: Object.keys(invalid),
+      }),
+    );
+  }
+  return { configs, review };
+}
+
+/** The invalid fields a role may read about: those it sees, and for an admin the removed ones too. */
+export function visibleInvalid(invalid: FieldErrors, schema: ConfigSchema, visible: ConfigSchema, admin: boolean) {
+  return Object.fromEntries(
+    Object.entries(invalid).filter(([path]) => {
+      const top = topField(path);
+      return top in visible.properties || (admin && !(top in schema.properties));
+    }),
+  );
+}
+
 /** What a role may read: its visible fields, secrets left out and reported as set or not. */
 export function readableConfig(
   config: PluginConfig,
@@ -68,15 +141,23 @@ export function readableConfig(
 }
 
 /**
- * The settings after a save by a role that sees `visible`: hidden fields keep
- * their stored values, visible ones take the body's (absent means unset),
- * except a secret, which an absent field keeps and `null` clears.
+ * The settings after a save by a role that sees `visible` of `schema`: hidden
+ * fields keep their stored values, visible ones take the body's (absent means
+ * unset), except a secret, which an absent field keeps and `null` clears. A
+ * stored field the schema no longer has is dropped.
  */
-export function mergeConfig(stored: PluginConfig, body: PluginConfig, visible: ConfigSchema): PluginConfig {
+export function mergeConfig(
+  stored: PluginConfig,
+  body: PluginConfig,
+  schema: ConfigSchema,
+  visible: ConfigSchema,
+): PluginConfig {
   const secrets = new Set(secretFields(visible));
   const merged: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(stored))
+  for (const [name, value] of Object.entries(stored)) {
+    if (!(name in schema.properties)) continue;
     if (!(name in visible.properties) || (secrets.has(name) && !(name in body))) merged[name] = value;
+  }
   for (const [name, value] of Object.entries(body)) if (!(secrets.has(name) && value === null)) merged[name] = value;
   return merged;
 }
@@ -92,11 +173,14 @@ export function pluginConfigRoutes(
     schemas,
     host,
     redactor,
+    review,
     now = () => new Date(),
   }: {
     db: Database;
     schemas: ConfigSchemas;
     host: Pick<PluginHost, "setConfig">;
+    /** Each plugin's invalid stored fields, as boot found them; a save replaces its entry. */
+    review?: Map<string, FieldErrors>;
     /** Learns a saved secret before the plugin sees it, so the plugin cannot log it either. */
     redactor?: Pick<Redactor, "update">;
     now?: () => Date;
@@ -114,7 +198,12 @@ export function pluginConfigRoutes(
     if (Object.keys(schema.properties).length === 0)
       return c.json(fail("forbidden", "none of these settings is visible to your role"), 403);
     c.header("Cache-Control", "no-store");
-    return c.json({ schema, ...readableConfig(await readPluginConfig(db, id), schema) });
+    const { config, invalid } = effectiveConfig(entry.schema, await readPluginConfig(db, id));
+    return c.json({
+      schema,
+      ...readableConfig(config, schema),
+      invalid: visibleInvalid(invalid, entry.schema, schema, role === "admin"),
+    });
   });
 
   api.put("/_tansu/plugins/:id/config", requireRole("editor"), async (c) => {
@@ -132,7 +221,7 @@ export function pluginConfigRoutes(
     const hidden = Object.keys(body).filter((name) => name in entry.schema.properties && !(name in visible.properties));
     if (hidden.length > 0)
       return c.json(fail("forbidden", "some of these settings are not visible to your role", { fields: hidden }), 403);
-    const config = mergeConfig(await readPluginConfig(db, id), body as PluginConfig, visible);
+    const config = mergeConfig(await readPluginConfig(db, id), body as PluginConfig, entry.schema, visible);
     // Only what this role sees and sends is checked: a hidden field stays as it was stored.
     const fields = Object.fromEntries(
       Object.entries(validateConfig(entry.schema, config)).filter(
@@ -144,7 +233,14 @@ export function pluginConfigRoutes(
       return c.json(fail("validation", "some settings are not valid", { fields }), 422);
     redactor?.update(id, entry.schema, config);
     await writePluginConfig(db, id, config, now());
-    await host.setConfig(id, config);
-    return c.json(readableConfig(config, visible));
+    // A hidden field this role could not fix stays invalid: the plugin still reads its default.
+    const effective = effectiveConfig(entry.schema, config);
+    if (Object.keys(effective.invalid).length > 0) review?.set(id, effective.invalid);
+    else review?.delete(id);
+    await host.setConfig(id, effective.config);
+    return c.json({
+      ...readableConfig(effective.config, visible),
+      invalid: visibleInvalid(effective.invalid, entry.schema, visible, role === "admin"),
+    });
   });
 }

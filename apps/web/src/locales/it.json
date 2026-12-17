@@ -385,6 +385,11 @@
       "set": "Salvato. Lascia vuoto per tenerlo.",
       "notSet": "Non impostato",
       "clear": "Rimuovi il valore salvato"
+    },
+    "review": {
+      "badge": "Da controllare dopo l'aggiornamento",
+      "notice": "L'aggiornamento del plugin non accetta più alcune impostazioni salvate. Il plugin usa il loro valore predefinito, o nessuno, finché non salvi questo modulo. Non è stato cancellato nulla.",
+      "removed": "Non più usate, rimosse al prossimo salvataggio: {{fields}}"
     }
   },
   "page": {

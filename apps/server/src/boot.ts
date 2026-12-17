@@ -36,7 +36,7 @@ import { createServer } from "./http.ts";
 import { createInstaller, installRoutes } from "./install.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
 import { pluginAssets } from "./plugin-assets.ts";
-import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
+import { pluginConfigRoutes, readConfigSchemas, revalidateStored } from "./plugin-config.ts";
 import { switchRoutes } from "./plugin-switches.ts";
 import { type Npm, npmRunner, readPendingChange, readSafeModeRecord } from "./plugin-tree.ts";
 import { preferenceRoutes } from "./preferences.ts";
@@ -175,18 +175,17 @@ export async function boot({
     const disabled = await readDisabledPlugins(database.db);
     const discovered = discoverPlugins({ standardDir: standardPluginsDir, installedDir: join(dataDir, "plugins") });
     const storedConfigs = await readPluginConfigs(database.db);
-    // Before any plugin runs: its setup may already log what it was given.
-    redactStoredSecrets(
-      redactor,
-      readConfigSchemas(
-        discovered.flatMap(({ location, packageJson }) => {
-          const manifest = packageJson.tansu as PluginManifest | undefined;
-          return manifest?.id && manifest.configSchema ? [{ id: manifest.id, dir: location, manifest }] : [];
-        }),
-        () => {},
-      ),
-      storedConfigs,
+    const discoveredSchemas = readConfigSchemas(
+      discovered.flatMap(({ location, packageJson }) => {
+        const manifest = packageJson.tansu as PluginManifest | undefined;
+        return manifest?.id && manifest.configSchema ? [{ id: manifest.id, dir: location, manifest }] : [];
+      }),
+      () => {},
     );
+    // Before any plugin runs: its setup may already log what it was given.
+    redactStoredSecrets(redactor, discoveredSchemas, storedConfigs);
+    // After an upgrade, a stored field the new schema refuses reads as its default (M2-26).
+    const { configs, review } = revalidateStored(discoveredSchemas, storedConfigs, sink);
     host = await loadPlugins({
       adapter: database,
       discovered,
@@ -195,7 +194,7 @@ export async function boot({
       instance: current,
       backupDir,
       log: sink,
-      configs: storedConfigs,
+      configs,
       disabled,
       safeMode,
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
@@ -304,8 +303,8 @@ export async function boot({
       ),
     );
     const configSchemas = readConfigSchemas(specSources, sink);
-    uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas);
-    pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host, redactor });
+    uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas, review);
+    pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host, redactor, review });
     preferenceRoutes(api, { db: database.db });
     const readyVersions = () =>
       new Map(

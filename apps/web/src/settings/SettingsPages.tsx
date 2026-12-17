@@ -1,3 +1,4 @@
+import type { ConfigSchema } from "@tansuhq/sdk";
 import { type MouseEvent, type ReactNode, useContext, useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionUser } from "../auth/client.ts";
@@ -10,6 +11,7 @@ import { AppearanceSection } from "./AppearanceSection.tsx";
 import { BackupsSection } from "./BackupsSection.tsx";
 import {
   formEvents,
+  removedFields,
   type SettingsAction,
   type SettingsState,
   settingsReducer,
@@ -50,7 +52,7 @@ function PluginsSection({
   catalog,
   instance,
 }: {
-  settings: readonly { plugin: string; title: string }[];
+  settings: readonly { plugin: string; title: string; review?: true }[];
   catalog: boolean;
   instance: CatalogInstance;
 }) {
@@ -61,9 +63,10 @@ function PluginsSection({
         <p className="text-text-muted">{t("settings.noPlugins")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
-          {settings.map(({ plugin, title }) => (
-            <li key={plugin}>
+          {settings.map(({ plugin, title, review }) => (
+            <li key={plugin} className="flex items-baseline gap-2">
               <Link href={`/settings/plugins/${encodeURIComponent(plugin)}`}>{t(title)}</Link>
+              {review ? <span className="text-sm text-bad">{t("settings.review.badge")}</span> : null}
             </li>
           ))}
         </ul>
@@ -177,7 +180,7 @@ export function SettingsPage({
   /** The signed-in user's name, for Account. */
   username?: string;
   userRole: SessionUser["role"];
-  settings: readonly { plugin: string; title: string }[];
+  settings: readonly { plugin: string; title: string; review?: true }[];
   instance: CatalogInstance;
 }) {
   const { t } = useTranslation();
@@ -251,6 +254,7 @@ export function PluginSettingsView({
   else
     body = (
       <form noValidate className="flex max-w-xl flex-col gap-grid" onSubmit={events.onSubmit}>
+        <ReviewNotice schema={state.schema} review={state.review} />
         <SettingsFields
           fields={fieldsOf(state.schema, (key) => t(key), "", state.secrets)}
           values={state.values}
@@ -282,6 +286,21 @@ export function PluginSettingsView({
     <section className="flex flex-col gap-grid">
       <h1 className="font-display text-2xl">{t(title)}</h1>
       {body}
+    </section>
+  );
+}
+
+/** Stored settings the plugin's update made invalid: they read as defaults until this form is saved. */
+function ReviewNotice({ schema, review }: { schema: ConfigSchema; review: Readonly<Record<string, string>> }) {
+  const { t } = useTranslation();
+  if (Object.keys(review).length === 0) return null;
+  const removed = removedFields(schema, review);
+  return (
+    <section role="status" className="flex flex-col gap-1 border-hairline p-3 text-sm">
+      <p className="text-bad">{t("settings.review.notice")}</p>
+      {removed.length > 0 ? (
+        <p className="text-text-muted">{t("settings.review.removed", { fields: removed.join(", ") })}</p>
+      ) : null}
     </section>
   );
 }

@@ -42,8 +42,20 @@ const editing = (overrides: Partial<SettingsState & { phase: "editing" }> = {}):
   schema,
   values: toForm(schema, { target: 1250, mode: "slow", on: true, tags: ["a", "b"] }, 2),
   secrets: {},
+  review: {},
   errors: {},
   ...overrides,
+});
+
+describe("PluginSettingsView after an upgrade", () => {
+  it("says which stored settings no longer fit, names removed ones, and shows each reason in place", async () => {
+    const review = { count: "validation.type", old: "validation.unknown" };
+    const html = await render(editing({ review, errors: { count: "validation.type" } }));
+    expect(html).toContain("no longer accepts some stored settings");
+    expect(html).toContain("removed at the next save: old");
+    expect(html).toContain("Not the right kind of value.");
+    expect(await render(editing())).not.toContain("no longer accepts");
+  });
 });
 
 describe("PluginSettingsView with a secret", () => {
@@ -57,6 +69,7 @@ describe("PluginSettingsView with a secret", () => {
     schema: secretSchema,
     values: { apiKey: "" },
     secrets: { apiKey: set },
+    review: {},
     errors: {},
   });
 
@@ -140,6 +153,18 @@ const sectionLinks = (html: string) =>
   [...html.matchAll(/<a [^>]*href="(\/settings\/[a-z]+)"/g)].map((match) => match[1]);
 
 describe("SettingsPage", () => {
+  it("flags in Settings → Plugins a plugin whose stored settings need a look", async () => {
+    const html = await page({
+      userRole: "editor",
+      section: "plugins",
+      settings: [
+        { plugin: "goals", title: "goals:name", review: true },
+        { plugin: "notes", title: "notes:name" },
+      ],
+    });
+    expect(html.match(/Check after the update/g)).toHaveLength(1);
+  });
+
   it("opens Appearance first for a viewer, and Account with who is signed in and the passkeys loading", async () => {
     const first = await page({ username: "vic" });
     expect(sectionLinks(first)).toEqual(["/settings/appearance", "/settings/account", "/settings/sidebar"]);
