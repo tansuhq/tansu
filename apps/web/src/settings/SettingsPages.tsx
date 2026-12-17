@@ -252,7 +252,7 @@ export function PluginSettingsView({
     body = (
       <form noValidate className="flex max-w-xl flex-col gap-grid" onSubmit={events.onSubmit}>
         <SettingsFields
-          fields={fieldsOf(state.schema, (key) => t(key))}
+          fields={fieldsOf(state.schema, (key) => t(key), "", state.secrets)}
           values={state.values}
           errors={state.errors}
           onChange={events.onChange}

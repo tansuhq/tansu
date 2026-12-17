@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ConfigSchema, checkConfigSchema, visibleConfigSchema } from "../src/config-schema.ts";
+import { type ConfigSchema, checkConfigSchema, secretFields, visibleConfigSchema } from "../src/config-schema.ts";
 
 const schema: ConfigSchema = {
   type: "object",
@@ -43,10 +43,27 @@ describe("checkConfigSchema", () => {
     ]);
   });
 
-  it("refuses x-tansu-secret until write-only secrets exist", () => {
-    expect(problems({ type: "object", properties: { key: { type: "string", "x-tansu-secret": true } } })).toEqual([
-      "key: x-tansu-secret is not supported yet: write-only secrets come in M2-14",
+  it("takes x-tansu-secret on a top-level string without a default, and nowhere else", () => {
+    const schema = {
+      type: "object",
+      properties: { key: { type: "string", "x-tansu-secret": true }, n: { type: "integer" } },
+    };
+    expect(problems(schema)).toEqual([]);
+    expect(secretFields(schema as ConfigSchema)).toEqual(["key"]);
+    const field = (f: object) => problems({ type: "object", properties: { f } });
+    expect(field({ type: "string", "x-tansu-secret": false })).toEqual(["f: x-tansu-secret is true or absent"]);
+    expect(field({ type: "integer", "x-tansu-secret": true })).toEqual([
+      "f: x-tansu-secret marks a top-level string field",
     ]);
+    expect(field({ type: "string", "x-tansu-secret": true, default: "hunter22" })).toEqual([
+      "f: a secret has no default: the schema is public",
+    ]);
+    expect(
+      problems({
+        type: "object",
+        properties: { g: { type: "object", properties: { key: { type: "string", "x-tansu-secret": true } } } },
+      }),
+    ).toEqual(["g.key: x-tansu-secret marks a top-level string field"]);
   });
 
   it("checks hints, formats, bounds and enums", () => {

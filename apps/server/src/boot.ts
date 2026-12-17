@@ -28,7 +28,7 @@ import {
   updateRoutes,
   writeUpdateCheck,
 } from "@tansuhq/core";
-import type { Instance } from "@tansuhq/sdk";
+import type { Instance, PluginManifest } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { BACKUP_JOB, backupRoutes, createBackupService } from "./backups.ts";
 import { dataExportRoutes, IMPORT_UPLOAD } from "./data-export.ts";
@@ -40,6 +40,7 @@ import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { switchRoutes } from "./plugin-switches.ts";
 import { type Npm, npmRunner, readPendingChange, readSafeModeRecord } from "./plugin-tree.ts";
 import { preferenceRoutes } from "./preferences.ts";
+import { createRedactor, redactStoredSecrets } from "./redact.ts";
 import { applyPendingRestore, clearStaging, DATABASE_FILE, RESTORE_UPLOAD, restoreRoutes } from "./restore.ts";
 import { safeModeRoutes, safeModeStatus } from "./safe-mode.ts";
 import { readSpecs } from "./specs.ts";
@@ -149,7 +150,9 @@ export async function boot({
   restart?: () => void;
 }): Promise<Booted> {
   const { app, markReady, mountApi, mountPluginAssets } = createServer({ webRoot });
-  const sink = logSink({ level: logLevel, write: log });
+  // Every line passes the redactor, so no plugin secret reaches the log (M2-14).
+  const redactor = createRedactor();
+  const sink = logSink({ level: logLevel, write: (line) => log(redactor.redact(line)) });
   listen(app);
   mkdirSync(dataDir, { recursive: true });
   clearStaging(dataDir);
@@ -171,6 +174,19 @@ export async function boot({
     // The admin's switches as this boot found them; a change restarts.
     const disabled = await readDisabledPlugins(database.db);
     const discovered = discoverPlugins({ standardDir: standardPluginsDir, installedDir: join(dataDir, "plugins") });
+    const storedConfigs = await readPluginConfigs(database.db);
+    // Before any plugin runs: its setup may already log what it was given.
+    redactStoredSecrets(
+      redactor,
+      readConfigSchemas(
+        discovered.flatMap(({ location, packageJson }) => {
+          const manifest = packageJson.tansu as PluginManifest | undefined;
+          return manifest?.id && manifest.configSchema ? [{ id: manifest.id, dir: location, manifest }] : [];
+        }),
+        () => {},
+      ),
+      storedConfigs,
+    );
     host = await loadPlugins({
       adapter: database,
       discovered,
@@ -179,7 +195,7 @@ export async function boot({
       instance: current,
       backupDir,
       log: sink,
-      configs: await readPluginConfigs(database.db),
+      configs: storedConfigs,
       disabled,
       safeMode,
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
@@ -289,7 +305,7 @@ export async function boot({
     );
     const configSchemas = readConfigSchemas(specSources, sink);
     uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas);
-    pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host });
+    pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host, redactor });
     preferenceRoutes(api, { db: database.db });
     const readyVersions = () =>
       new Map(

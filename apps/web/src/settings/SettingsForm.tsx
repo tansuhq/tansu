@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { Field, FormValues } from "./form.ts";
+import { checkedChange, clearKey, type Field, type FormValues } from "./form.ts";
 
 // The generated form. Pure: values, errors and events come from the page.
 // Text inputs are 16px (text-base) so iOS does not zoom (docs/theming.md).
@@ -70,6 +70,13 @@ function Control({ field, values, onChange }: { field: Field & { kind: "input" }
       return (
         <input
           {...common}
+          {...(field.secret
+            ? {
+                autoComplete: "new-password",
+                placeholder: t(field.secret.set ? "settings.secret.set" : "settings.secret.notSet"),
+                required: field.required && !field.secret.set,
+              }
+            : {})}
           type={HTML_TYPE[field.input] ?? "text"}
           inputMode={
             field.input === "number" || field.input === "money" || field.input === "percent" ? "decimal" : undefined
@@ -103,6 +110,18 @@ export function SettingsFields({ fields, values, errors, onChange }: Props) {
               {SUFFIX[field.input] ? ` (${SUFFIX[field.input]})` : ""}
             </label>
             <Control field={field} values={values} onChange={onChange} />
+            {field.secret?.set ? (
+              <label className="flex items-center gap-2 text-sm text-text-muted">
+                <input
+                  type="checkbox"
+                  name={clearKey(field.path)}
+                  checked={values[clearKey(field.path)] === true}
+                  onChange={checkedChange(onChange, clearKey(field.path))}
+                  className="size-4 accent-primary"
+                />
+                {t("settings.secret.clear")}
+              </label>
+            ) : null}
             {field.input === "list" ? <p className="text-sm text-text-muted">{t("settings.onePerLine")}</p> : null}
             {field.help ? <p className="text-sm text-text-muted">{field.help}</p> : null}
             {errors[field.path] ? (

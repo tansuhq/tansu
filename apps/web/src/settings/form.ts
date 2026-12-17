@@ -31,15 +31,26 @@ export type Field =
       options?: (string | number)[];
       min?: number;
       max?: number;
+      /** A write-only field: whether a value is stored. The form never holds it. */
+      secret?: { set: boolean };
     }
   | { kind: "group"; path: string; label: string; help?: string; fields: Field[] };
 
 export type FormValues = Record<string, string | boolean>;
 
+/** The form value that asks to remove a stored secret. */
+export const clearKey = (path: string) => `${path}:clear`;
+
+/** A checkbox's change as the form's `onChange(path, checked)`; pure, so it is tested without a DOM. */
+export const checkedChange =
+  (onChange: (path: string, value: boolean) => void, path: string) => (event: { target: { checked: boolean } }) =>
+    onChange(path, event.target.checked);
+
 /** `t` translates a key; fields fall back to the schema's title and description, then the name. */
 type Translate = (key: string) => string;
 
 function inputOf(schema: ConfigFieldSchema): Input {
+  if (schema["x-tansu-secret"] === true) return "password";
   const widget = schema["x-tansu-widget"];
   if (
     widget === "money" ||
@@ -67,7 +78,12 @@ const ordered = (properties: Record<string, ConfigFieldSchema>) =>
     );
 
 /** The form's fields: those with `x-tansu-order` first, by it, then the rest in schema order; an object field becomes a group. */
-export function fieldsOf(schema: ConfigSchema, t: Translate, prefix = ""): Field[] {
+export function fieldsOf(
+  schema: ConfigSchema,
+  t: Translate,
+  prefix = "",
+  secrets: Readonly<Record<string, boolean>> = {},
+): Field[] {
   const required = new Set(schema.required ?? []);
   return ordered(schema.properties).map(({ name, field }) => {
     const path = prefix ? `${prefix}.${name}` : name;
@@ -86,6 +102,7 @@ export function fieldsOf(schema: ConfigSchema, t: Translate, prefix = ""): Field
       ...(field.enum ? { options: field.enum } : {}),
       ...(field.minimum === undefined ? {} : { min: field.minimum }),
       ...(field.maximum === undefined ? {} : { max: field.maximum }),
+      ...(field["x-tansu-secret"] === true ? { secret: { set: secrets[name] === true } } : {}),
     };
   });
 }
@@ -114,6 +131,7 @@ export function toForm(
       Object.assign(values, toForm(field as ConfigSchema, nested, exponent, path));
     } else if (field.type === "boolean") values[path] = value === true;
     else if (field.type === "array") values[path] = Array.isArray(value) ? value.map(String).join("\n") : "";
+    else if (field["x-tansu-secret"] === true) values[path] = "";
     else values[path] = fromStored(field, value, exponent);
   }
   return values;
@@ -134,7 +152,8 @@ function parseScalar(field: ConfigFieldSchema, text: string, exponent: number): 
 /**
  * The form values as a configuration to save, or the fields that do not
  * parse (a number field with text in it). An empty field is left out; the
- * server's validation then reports a required one.
+ * server's validation then reports a required one. An empty secret is left
+ * out too, which keeps the stored one.
  */
 export function fromForm(
   schema: ConfigSchema,
@@ -159,6 +178,12 @@ export function fromForm(
       continue;
     }
     const text = typeof value === "string" ? value : "";
+    if (field["x-tansu-secret"] === true) {
+      // Empty keeps the stored secret; the clear box sends null, which removes it.
+      if (values[clearKey(path)] === true) config[name] = null;
+      else if (text !== "") config[name] = text;
+      continue;
+    }
     if (field.type === "array") {
       const lines = text
         .split("\n")

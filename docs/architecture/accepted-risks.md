@@ -71,5 +71,5 @@ Entry numbers are stable. An allowlisted dependency-audit advisory gets an entry
 
 - **Risk.** Settings marked `x-tansu-secret` (an API key, a service-account key) sit in plain text in `/data/tansu.sqlite` and in every backup. Anyone who copies the volume or a backup gets them.
 - **Why accepted.** The key to encrypt them would live on the same volume or in an environment variable the same person controls, so encryption would protect against little; and the database already holds the financial data those secrets give access to. Encryption is cryptography, which needs a human design review ([plugin API](../plugin-api.md#configuration)).
-- **Limits.** Secrets are write-only through the API, never logged, and redacted from the diagnostics bundle.
+- **Limits.** Secrets are write-only through the API and replaced with `[secret]` in every log line the server writes ([plugin API](../plugin-api.md#configuration)); they are redacted from the diagnostics bundle. The database download and every backup still hold them.
 - **Trigger.** Backups leave the volume (an off-box target, AR-9), or a user asks to share a backup for support.

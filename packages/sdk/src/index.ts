@@ -8,6 +8,7 @@ export {
   checkConfigSchema,
   type SchemaProblem,
   STRING_FORMATS,
+  secretFields,
   visibleConfigSchema,
 } from "./config-schema.ts";
 export { type FieldErrors, validateConfig } from "./config-values.ts";

@@ -152,9 +152,9 @@ describe("validatePlugin", () => {
     expect(
       fields(copy("savings-goals", (d) => writeFileSync(join(d, "config.schema.json"), '{"type":"array"}'))),
     ).toEqual(['tansu.configSchema: config.schema.json: (root): the root is "type": "object"']);
-    const secret = '{"type":"object","properties":{"key":{"type":"string","x-tansu-secret":true}}}';
+    const secret = '{"type":"object","properties":{"key":{"type":"string","x-tansu-secret":true,"default":"x"}}}';
     expect(fields(copy("savings-goals", (d) => writeFileSync(join(d, "config.schema.json"), secret)))).toEqual([
-      "tansu.configSchema: config.schema.json: key: x-tansu-secret is not supported yet: write-only secrets come in M2-14",
+      "tansu.configSchema: config.schema.json: key: a secret has no default: the schema is public",
     ]);
     expect(fields(copy("savings-goals", (d) => rmSync(join(d, "locales/en.json"))))).toEqual([
       "tansu.locales: locales/en.json: not found; every plugin ships English",

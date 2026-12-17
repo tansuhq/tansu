@@ -147,6 +147,82 @@ const put = (server: Booted, cookie: Record<string, string>, body: unknown) =>
     body: JSON.stringify(body),
   });
 
+// A plugin that is careless with its secret: it logs it and throws it.
+const LEAKY = `export default {
+  setup(api) {
+    globalThis.seen = [api.config];
+    api.logger.info("starting", { key: api.config.apiKey ?? null });
+    api.on("config.changed", ({ config }) => {
+      globalThis.seen.push(config);
+      api.logger.warn("new key", { key: config.apiKey ?? null });
+      if (config.apiKey) throw new Error("rejected key " + config.apiKey);
+    });
+  },
+};
+`;
+const SECRET_SCHEMA = JSON.stringify({
+  type: "object",
+  properties: {
+    target: { type: "integer", minimum: 0 },
+    apiKey: { type: "string", minLength: 8, "x-tansu-secret": true, "x-tansu-widget": "password" },
+  },
+});
+
+describe("plugin secrets", () => {
+  const KEY = 'sk-"live"-0123456789';
+  const OTHER = "sk-other-9876543210";
+
+  it("are written, kept, cleared and never read back or logged", async () => {
+    const lines: string[] = [];
+    const l = layout();
+    l.standard("watcher", {
+      manifest: { configSchema: "config.schema.json" },
+      entry: LEAKY,
+      files: { "config.schema.json": SECRET_SCHEMA },
+    });
+    const server = await l.boot({ log: (line) => lines.push(line) });
+    const admin = await session(server, "admin");
+
+    const saved = await put(server, admin, { target: 5, apiKey: KEY });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({ config: { target: 5 }, secrets: { apiKey: true } });
+    expect(seen()?.at(-1)).toEqual({ target: 5, apiKey: KEY });
+    const read = await (await server.app.request("/api/_tansu/plugins/watcher/config", { headers: admin })).json();
+    expect(read).toMatchObject({ config: { target: 5 }, secrets: { apiKey: true } });
+    expect(JSON.stringify(read)).not.toContain("0123456789");
+
+    // A save without the field keeps it; a refused save logs nothing of either key.
+    expect(await (await put(server, admin, { target: 6 })).json()).toEqual({
+      config: { target: 6 },
+      secrets: { apiKey: true },
+    });
+    expect(seen()?.at(-1)).toEqual({ target: 6, apiKey: KEY });
+    const refused = await put(server, admin, { target: -1, apiKey: OTHER });
+    expect(await refused.json()).toMatchObject({
+      error: { code: "validation", fields: { target: "validation.tooSmall" } },
+    });
+    const short = await put(server, admin, { target: 1, apiKey: "short" });
+    expect(await short.json()).toMatchObject({ error: { fields: { apiKey: "validation.tooShort" } } });
+
+    // null clears it.
+    expect(await (await put(server, admin, { target: 6, apiKey: null })).json()).toEqual({
+      config: { target: 6 },
+      secrets: { apiKey: false },
+    });
+    expect(seen()?.at(-1)).toEqual({ target: 6 });
+    await put(server, admin, { target: 7, apiKey: OTHER });
+    await server.close();
+    booted.splice(booted.indexOf(server), 1);
+
+    // The next boot hides the stored key before the plugin's setup logs it.
+    await l.boot({ log: (line) => lines.push(line) });
+    const all = lines.join("\n");
+    for (const value of [KEY, JSON.stringify(KEY).slice(1, -1), "0123456789", OTHER]) expect(all).not.toContain(value);
+    expect(lines.filter((line) => line.includes("[secret]")).length).toBeGreaterThanOrEqual(4);
+    expect(all).toContain("config.changed listener failed");
+  });
+});
+
 describe("plugin settings", () => {
   it("start empty, save for an admin, reach api.config and fire config.changed once, with no restart", async () => {
     const server = await withWatcher();
@@ -183,7 +259,7 @@ describe("plugin settings", () => {
     expect((await put(server, admin, "not json")).status).toBe(422);
   });
 
-  it("show each role only its fields, and let only an admin write", async () => {
+  it("show each role only its fields, and let an editor save those it sees", async () => {
     const server = await withWatcher();
     const admin = await session(server, "admin");
     await put(server, admin, { target: 5, mode: "fast" });
@@ -197,8 +273,22 @@ describe("plugin settings", () => {
         properties: { mode: { type: "string", enum: ["fast", "slow"], "x-tansu-role": "viewer" } },
       },
       config: { mode: "fast" },
+      secrets: {},
     });
-    expect((await put(server, viewer, { target: 1 })).status).toBe(403);
+    expect((await put(server, viewer, { mode: "slow" })).status).toBe(403);
+    const editor = await session(server, "editor");
+    // The editor sees mode only: target is the admin's, and stays as stored.
+    const refused = await put(server, editor, { target: 1, mode: "slow" });
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error: { code: "forbidden", fields: ["target"] } });
+    const saved = await put(server, editor, { mode: "slow" });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({ config: { mode: "slow" }, secrets: {} });
+    expect(seen()?.at(-1)).toEqual({ target: 5, mode: "slow" });
+    const invalid = await put(server, editor, { mode: "never" });
+    expect(await invalid.json()).toMatchObject({
+      error: { code: "validation", fields: { mode: "validation.choice" } },
+    });
     expect((await server.app.request("/api/_tansu/plugins/watcher/config")).status).toBe(401);
   });
 
@@ -229,13 +319,16 @@ describe("plugin settings", () => {
 
   it("refuse a schema outside the dialect at boot, naming why, and 404 a plugin without settings", async () => {
     const lines: string[] = [];
-    const bad = JSON.stringify({ type: "object", properties: { key: { type: "string", "x-tansu-secret": true } } });
+    const bad = JSON.stringify({
+      type: "object",
+      properties: { key: { type: "string", "x-tansu-secret": true, default: "public" } },
+    });
     const server = await withWatcher({ "config.schema.json": bad }, (line) => lines.push(line));
     const admin = await session(server, "admin");
     const response = await server.app.request("/api/_tansu/plugins/watcher/config", { headers: admin });
     expect(response.status).toBe(409);
     expect(((await response.json()) as { error: { message: string } }).error.message).toMatch(
-      /x-tansu-secret is not supported yet/,
+      /a secret has no default/,
     );
     expect((await put(server, admin, {})).status).toBe(409);
     expect(lines.some((line) => JSON.parse(line).message === "settings disabled")).toBe(true);

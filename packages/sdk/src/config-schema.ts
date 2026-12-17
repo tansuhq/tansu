@@ -32,6 +32,8 @@ export type ConfigFieldSchema = {
   "x-tansu-order"?: number;
   "x-tansu-widget"?: ConfigWidget;
   "x-tansu-role"?: ConfigRole;
+  /** A write-only top-level string: the settings API says whether it is set, never what it is (M2-14). */
+  "x-tansu-secret"?: true;
 };
 export type ConfigSchema = ConfigFieldSchema & { type: "object"; properties: Record<string, ConfigFieldSchema> };
 
@@ -84,8 +86,11 @@ function checkField(schema: unknown, path: string, nested: boolean, problems: Sc
     return;
   }
   for (const key of Object.keys(schema)) {
-    if (key === "x-tansu-secret") at("x-tansu-secret is not supported yet: write-only secrets come in M2-14");
-    else if (key === "$schema" && path === "") continue;
+    if (key === "x-tansu-secret") {
+      if (schema[key] !== true) at("x-tansu-secret is true or absent");
+      else if (type !== "string" || nested || path.includes(".")) at("x-tansu-secret marks a top-level string field");
+      else if (schema.default !== undefined) at("a secret has no default: the schema is public");
+    } else if (key === "$schema" && path === "") continue;
     else if (!COMMON.has(key) && !BY_TYPE[type].has(key)) at(`${key} is not supported for a ${type} field`);
   }
   for (const key of ["x-tansu-label", "x-tansu-help"] as const)
@@ -166,6 +171,10 @@ export function checkConfigSchema(schema: unknown): SchemaProblem[] {
 }
 
 const RANK: Record<ConfigRole, number> = { viewer: 0, editor: 1, admin: 2 };
+
+/** The names of the top-level fields marked `x-tansu-secret`. */
+export const secretFields = (schema: ConfigSchema): string[] =>
+  Object.entries(schema.properties).flatMap(([name, field]) => (field["x-tansu-secret"] === true ? [name] : []));
 
 /** The schema cut to the top-level fields `role` may see (`x-tansu-role`, default admin). */
 export function visibleConfigSchema(schema: ConfigSchema, role: ConfigRole): ConfigSchema {

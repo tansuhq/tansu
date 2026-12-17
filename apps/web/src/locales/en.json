@@ -376,6 +376,11 @@
         "payload_too_large": "The file is larger than 64 MiB.",
         "offline": "The server could not be reached."
       }
+    },
+    "secret": {
+      "set": "Saved. Leave empty to keep it.",
+      "notSet": "Not set",
+      "clear": "Remove the saved value"
     }
   },
   "page": {

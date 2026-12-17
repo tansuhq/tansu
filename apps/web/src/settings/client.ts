@@ -11,8 +11,11 @@ export const configUrl = (plugin: string) => `/api/_tansu/plugins/${encodeURICom
 
 type Problem = { error?: { code?: string; message?: string; fields?: Record<string, string> } };
 
+type Secrets = Record<string, boolean>;
+
 export type Loaded =
-  { ok: true; schema: ConfigSchema; config: Record<string, unknown> } | { ok: false; message: string };
+  | { ok: true; schema: ConfigSchema; config: Record<string, unknown>; secrets: Secrets }
+  | { ok: false; message: string };
 
 export async function loadSettings(fetch: Fetch, plugin: string): Promise<Loaded> {
   const response = await fetch(configUrl(plugin), {
@@ -22,13 +25,15 @@ export async function loadSettings(fetch: Fetch, plugin: string): Promise<Loaded
   const body = (await response.json().catch(() => ({}))) as Problem & {
     schema?: ConfigSchema;
     config?: Record<string, unknown>;
+    secrets?: Secrets;
   };
-  if (response.ok && body.schema) return { ok: true, schema: body.schema, config: body.config ?? {} };
+  if (response.ok && body.schema)
+    return { ok: true, schema: body.schema, config: body.config ?? {}, secrets: body.secrets ?? {} };
   return { ok: false, message: body.error?.message ?? `settings: ${response.status}` };
 }
 
 export type Saved =
-  | { ok: true; config: Record<string, unknown> }
+  | { ok: true; config: Record<string, unknown>; secrets: Secrets }
   | { ok: false; fields: Record<string, string> }
   | { ok: false; message: string };
 
@@ -39,8 +44,11 @@ export async function saveSettings(fetch: Fetch, plugin: string, config: Record<
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(config),
   });
-  const body = (await response.json().catch(() => ({}))) as Problem & { config?: Record<string, unknown> };
-  if (response.ok) return { ok: true, config: body.config ?? config };
+  const body = (await response.json().catch(() => ({}))) as Problem & {
+    config?: Record<string, unknown>;
+    secrets?: Secrets;
+  };
+  if (response.ok) return { ok: true, config: body.config ?? config, secrets: body.secrets ?? {} };
   if (response.status === 422 && body.error?.fields) return { ok: false, fields: body.error.fields };
   return { ok: false, message: body.error?.message ?? `settings: ${response.status}` };
 }
@@ -52,6 +60,8 @@ export type SettingsState =
       phase: "editing" | "saving" | "saved";
       schema: ConfigSchema;
       values: FormValues;
+      /** Which write-only fields have a stored value. */
+      secrets: Secrets;
       errors: Record<string, string>;
       message?: string;
     };
@@ -71,6 +81,7 @@ export function settingsReducer(state: SettingsState, action: SettingsAction): S
             phase: "editing",
             schema: action.result.schema,
             values: toForm(action.result.schema, action.result.config, action.exponent),
+            secrets: action.result.secrets,
             errors: {},
           }
         : { phase: "failed", message: action.result.message };
@@ -87,7 +98,13 @@ export function settingsReducer(state: SettingsState, action: SettingsAction): S
       if (state.phase !== "saving") return state;
       const { result } = action;
       if (result.ok)
-        return { ...state, phase: "saved", values: toForm(state.schema, result.config, action.exponent), errors: {} };
+        return {
+          ...state,
+          phase: "saved",
+          values: toForm(state.schema, result.config, action.exponent),
+          secrets: result.secrets,
+          errors: {},
+        };
       if ("fields" in result) return { ...state, phase: "editing", errors: result.fields };
       return { ...state, phase: "editing", errors: {}, message: result.message };
     }

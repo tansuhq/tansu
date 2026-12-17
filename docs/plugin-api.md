@@ -221,10 +221,12 @@ Settings → Backups → Download the export (`GET /api/_tansu/export`, admin on
 | `x-tansu-label`, `x-tansu-help` | i18n keys for the field's label and help text (the schema's `title` and `description` are fallbacks for tools). |
 | `x-tansu-order` | Display order. |
 | `x-tansu-widget` | `money`, `percent`, `textarea`, `password`, `select`, `month`. |
-| `x-tansu-secret` | Write-only: the API never returns the value, logs never contain it. |
-| `x-tansu-role` | Minimum role that can see the field (default `admin`). |
+| `x-tansu-secret` | `true` on a top-level string field without a `default`: write-only. The API never returns the value, logs never contain it. |
+| `x-tansu-role` | Minimum role that can see and save the field (default `admin`). |
 
-Settings live in the core's `_tansu_settings` table, are validated on save, and reach the plugin as `api.config` with a `config.changed` event: no restart. Secret values are stored unencrypted in the database, like the financial data they protect ([accepted risks](architecture/accepted-risks.md#ar-10-plugin-secrets-are-stored-unencrypted)).
+`GET /api/_tansu/plugins/<id>/config` (viewer and up) answers `{ schema, config, secrets }`: the schema and values cut to the fields the user's role sees, secrets left out of `config` and reported in `secrets` as `{ "<field>": true }` when a value is stored. `PUT` (editor and up) takes the fields the role sees: a field the role cannot see is a 403 `forbidden` listing it, and hidden fields keep their stored values. A visible field left out is unset, except a secret: left out, it keeps its value; `null` removes it. The merged settings are validated, and only errors in the fields the role sees refuse the save (422 `validation`).
+
+Settings live in the core's `_tansu_settings` table, are validated on save, and reach the plugin as `api.config` with a `config.changed` event: no restart. A plugin receives its secrets in `api.config` as plain values. Every line the server writes passes a redactor that replaces each plugin's current secret values (4 characters or longer, also in their JSON-escaped form) with `[secret]`, whoever wrote the line: the core, a plugin's `api.logger`, or an error message. The redactor learns the stored values before any plugin's `setup` runs, and a new value before the plugin sees it. Secret values are stored unencrypted in the database, like the financial data they protect ([accepted risks](architecture/accepted-risks.md#ar-10-plugin-secrets-are-stored-unencrypted)).
 
 ## UI contributions
 

@@ -8,16 +8,25 @@ import {
   validateConfig,
   writePluginConfig,
 } from "@tansuhq/core";
-import { type ConfigSchema, checkConfigSchema, type PluginManifest, visibleConfigSchema } from "@tansuhq/sdk";
+import {
+  type ConfigSchema,
+  checkConfigSchema,
+  type PluginManifest,
+  secretFields,
+  visibleConfigSchema,
+} from "@tansuhq/sdk";
 import type { Hono } from "hono";
+import type { Redactor } from "./redact.ts";
 import { packageReader } from "./specs.ts";
 
 // Plugin settings (M1-22, docs/plugin-api.md, Configuration): each ready
 // plugin's config.schema.json is read and checked against the dialect once
 // at boot; GET and PUT /api/_tansu/plugins/:id/config read and write the
-// values. A field is visible from its x-tansu-role (default admin); only an
-// admin writes. A save reaches the plugin as api.config and config.changed,
-// with no restart.
+// values. A field is visible from its x-tansu-role (default admin); an
+// editor or an admin saves the fields their role sees, and the others keep
+// their stored values. An x-tansu-secret field is write-only (M2-14): GET
+// says whether it is set, a save without it keeps it, null clears it. A save
+// reaches the plugin as api.config and config.changed, with no restart.
 
 export type SchemaSource = { id: string; dir: string; manifest: PluginManifest };
 export type ConfigSchemas = ReadonlyMap<string, { ok: true; schema: ConfigSchema } | { ok: false; reason: string }>;
@@ -44,8 +53,33 @@ export function readConfigSchemas(sources: readonly SchemaSource[], log: (line: 
   return schemas;
 }
 
-const pick = (config: PluginConfig, schema: ConfigSchema): PluginConfig =>
-  Object.fromEntries(Object.entries(config).filter(([name]) => name in schema.properties));
+/** What a role may read: its visible fields, secrets left out and reported as set or not. */
+export function readableConfig(
+  config: PluginConfig,
+  visible: ConfigSchema,
+): { config: PluginConfig; secrets: Record<string, boolean> } {
+  const secrets = secretFields(visible);
+  return {
+    config: Object.fromEntries(
+      Object.entries(config).filter(([name]) => name in visible.properties && !secrets.includes(name)),
+    ),
+    secrets: Object.fromEntries(secrets.map((name) => [name, typeof config[name] === "string"])),
+  };
+}
+
+/**
+ * The settings after a save by a role that sees `visible`: hidden fields keep
+ * their stored values, visible ones take the body's (absent means unset),
+ * except a secret, which an absent field keeps and `null` clears.
+ */
+export function mergeConfig(stored: PluginConfig, body: PluginConfig, visible: ConfigSchema): PluginConfig {
+  const secrets = new Set(secretFields(visible));
+  const merged: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(stored))
+    if (!(name in visible.properties) || (secrets.has(name) && !(name in body))) merged[name] = value;
+  for (const [name, value] of Object.entries(body)) if (!(secrets.has(name) && value === null)) merged[name] = value;
+  return merged;
+}
 
 const fail = (code: string, message: string, extra: Record<string, unknown> = {}) => ({
   error: { code, message, ...extra },
@@ -57,8 +91,16 @@ export function pluginConfigRoutes(
     db,
     schemas,
     host,
+    redactor,
     now = () => new Date(),
-  }: { db: Database; schemas: ConfigSchemas; host: Pick<PluginHost, "setConfig">; now?: () => Date },
+  }: {
+    db: Database;
+    schemas: ConfigSchemas;
+    host: Pick<PluginHost, "setConfig">;
+    /** Learns a saved secret before the plugin sees it, so the plugin cannot log it either. */
+    redactor?: Pick<Redactor, "update">;
+    now?: () => Date;
+  },
 ): void {
   const schemaFor = (id: string) => schemas.get(id);
 
@@ -72,21 +114,37 @@ export function pluginConfigRoutes(
     if (Object.keys(schema.properties).length === 0)
       return c.json(fail("forbidden", "none of these settings is visible to your role"), 403);
     c.header("Cache-Control", "no-store");
-    return c.json({ schema, config: pick(await readPluginConfig(db, id), schema) });
+    return c.json({ schema, ...readableConfig(await readPluginConfig(db, id), schema) });
   });
 
-  api.put("/_tansu/plugins/:id/config", requireRole("admin"), async (c) => {
+  api.put("/_tansu/plugins/:id/config", requireRole("editor"), async (c) => {
     const id = c.req.param("id");
     const entry = schemaFor(id);
     if (!entry) return c.json(fail("not_found", "no such plugin, or it has no settings"), 404);
     if (!entry.ok) return c.json(fail("invalid_schema", entry.reason), 409);
+    const role = c.get("user")?.role ?? "viewer";
+    const visible = visibleConfigSchema(entry.schema, role);
+    if (Object.keys(visible.properties).length === 0)
+      return c.json(fail("forbidden", "none of these settings is visible to your role"), 403);
     const body: unknown = await c.req.json().catch(() => undefined);
-    const fields = validateConfig(entry.schema, body);
+    if (typeof body !== "object" || body === null || Array.isArray(body))
+      return c.json(fail("validation", "some settings are not valid", { fields: { "": "validation.type" } }), 422);
+    const hidden = Object.keys(body).filter((name) => name in entry.schema.properties && !(name in visible.properties));
+    if (hidden.length > 0)
+      return c.json(fail("forbidden", "some of these settings are not visible to your role", { fields: hidden }), 403);
+    const config = mergeConfig(await readPluginConfig(db, id), body as PluginConfig, visible);
+    // Only what this role sees and sends is checked: a hidden field stays as it was stored.
+    const fields = Object.fromEntries(
+      Object.entries(validateConfig(entry.schema, config)).filter(
+        ([path]) =>
+          (path.split(".")[0] ?? "") in visible.properties || !((path.split(".")[0] ?? "") in entry.schema.properties),
+      ),
+    );
     if (Object.keys(fields).length > 0)
       return c.json(fail("validation", "some settings are not valid", { fields }), 422);
-    const config = body as PluginConfig;
+    redactor?.update(id, entry.schema, config);
     await writePluginConfig(db, id, config, now());
     await host.setConfig(id, config);
-    return c.json({ config });
+    return c.json(readableConfig(config, visible));
   });
 }
