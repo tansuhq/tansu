@@ -20,7 +20,10 @@
   "chart": {
     "title": "Length by name",
     "name": "Name",
-    "greeting": "Greeting"
+    "greeting": "Greeting",
+    "letters": "Names by first letter",
+    "tree": "Names under their letter",
+    "flow": "From letter to name length"
   },
   "form": {
     "title": "Add a name",
@@ -28,6 +31,10 @@
     "nameHelp": "It joins the table of greetings until the server restarts.",
     "add": "Add",
     "taken": "That name is already in the table."
+  },
+  "rename": {
+    "title": "Rename",
+    "save": "Save"
   },
   "settings": {
     "shout": "Shout",

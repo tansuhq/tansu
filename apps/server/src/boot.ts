@@ -28,6 +28,7 @@ import { localeRoutes, readLocales } from "./locales.ts";
 import { pluginAssets } from "./plugin-assets.ts";
 import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { type Npm, npmRunner } from "./plugin-tree.ts";
+import { preferenceRoutes } from "./preferences.ts";
 import { readSpecs } from "./specs.ts";
 import { uiRoutes } from "./ui-catalog.ts";
 
@@ -197,6 +198,7 @@ export async function boot({
     const configSchemas = readConfigSchemas(specSources, sink);
     uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas);
     pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host });
+    preferenceRoutes(api, { db: database.db });
     const readyVersions = () =>
       new Map(
         plugins.plugins.flatMap((plugin) =>

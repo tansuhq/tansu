@@ -15,7 +15,6 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@cfworker/json-schema": "4.1.8",
     "@simplewebauthn/server": "14.2.0",
     "@tansuhq/contracts": "0.0.0",
     "@tansuhq/sdk": "0.0.0",

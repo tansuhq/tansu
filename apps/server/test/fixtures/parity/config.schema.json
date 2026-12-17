@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["target"],
+  "properties": {
+    "target": { "type": "integer", "minimum": 0 },
+    "start": { "type": "string", "format": "month" },
+    "mode": { "type": "string", "enum": ["fast", "slow"] }
+  }
+}

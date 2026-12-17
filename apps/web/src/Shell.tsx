@@ -1,9 +1,12 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionUser } from "./auth/client.ts";
 import { FormatContext } from "./blocks/context.ts";
 import type { Catalog } from "./catalog.ts";
-import { buildNav } from "./nav.ts";
-import { HomePage, NotFoundPage, PluginPage } from "./pages/index.tsx";
+import { HomePage } from "./home/HomePage.tsx";
+import { arrangeNav, buildNav } from "./nav.ts";
+import { navPrefs, useNavPrefs } from "./nav-prefs.ts";
+import { NotFoundPage, PluginPage } from "./pages/index.tsx";
 import { parseRoute } from "./routes.ts";
 import { Sidebar } from "./Sidebar.tsx";
 import { PluginSettingsPage, SettingsPage } from "./settings/SettingsPages.tsx";
@@ -41,7 +44,14 @@ export function Shell({
 }) {
   const { t, i18n } = useTranslation();
   const route = parseRoute(pathname);
-  const nodes = buildNav(catalog.nav, (key) => t(key), i18n.language);
+  const { prefs } = useNavPrefs();
+  // Each signed-in user's own sidebar: read again when the user changes.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId !== undefined) void navPrefs.load();
+  }, [userId]);
+  const built = buildNav(catalog.nav, (key) => t(key), i18n.language);
+  const nodes = arrangeNav(built, prefs).shown;
   const format = {
     numberLocale: catalog.instance.numberLocale,
     currency: catalog.instance.baseCurrency,
@@ -57,7 +67,7 @@ export function Shell({
           {user && signOut ? <Account user={user} signOut={signOut} /> : null}
         </aside>
         <main className="min-w-0 flex-1 p-card">
-          {route.name === "home" ? <HomePage widgets={catalog.widgets} /> : null}
+          {route.name === "home" ? <HomePage catalog={catalog} /> : null}
           {route.name === "settings" || route.name === "settings-section" ? (
             <SettingsPage
               {...(route.name === "settings-section" ? { section: route.section } : {})}
@@ -65,6 +75,7 @@ export function Shell({
               {...(user ? { self: user.id, username: user.username } : {})}
               settings={catalog.settings}
               instance={catalog.instance}
+              nav={built}
             />
           ) : null}
           {route.name === "plugin-settings" ? (

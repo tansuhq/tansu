@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHarness } from "@tansuhq/sdk/testing";
-import { resolveSpec } from "@tansuhq/ui/spec";
+import { chartDataSchema, editForm, resolveSpec } from "@tansuhq/ui/spec";
 import { describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
 
@@ -81,7 +81,15 @@ describe("greeting-consumer's ui data", () => {
     const page = async (query: string) => (await harness.request(`/table/greetings?${query}`)).json();
     const first = await page("limit=5&sort=name&direction=asc");
     expect(first.rows.map((row: { name: string }) => row.name)).toEqual(["Ada", "Alan", "Barbara", "Donald", "Edsger"]);
-    expect(first.rows[0]).toEqual({ id: 1, name: "Ada", text: "Hi Ada", length: 6 });
+    expect(first.rows[0]).toEqual({
+      id: 1,
+      version: 1,
+      name: "Ada",
+      text: "Hi Ada",
+      length: 6,
+      sourceUrl: "https://example.org/names/1",
+    });
+    expect(first.rows[1]).toEqual({ id: 3, version: 1, name: "Alan", text: "Hi Alan", length: 7 });
     expect(first.nextCursor).toBe("5");
     const last = await page("limit=5&cursor=10");
     expect(last.rows.map((row: { name: string }) => row.name)).toEqual(["Radia", "Tim"]);
@@ -132,9 +140,79 @@ describe("greeting-consumer's ui data", () => {
     harness.close();
   });
 
+  it("groups names by first letter for its pie, treemap and sankey, keeping each letter's order", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const get = async (path: string) => (await harness.request(path)).json();
+    const pie = await get("/chart/letters");
+    expect(pie.items.slice(0, 3)).toEqual([
+      { key: "A", label: "A", value: 2, order: 1 },
+      { key: "G", label: "G", value: 1, order: 2 },
+      { key: "E", label: "E", value: 1, order: 3 },
+    ]);
+    const tree = await get("/chart/letter-tree");
+    expect(tree.items[0].children).toEqual([
+      { key: "Ada", label: "Ada", value: 1 },
+      { key: "Alan", label: "Alan", value: 1 },
+    ]);
+    const flow = await get("/chart/name-flow");
+    expect(flow.nodes).toContainEqual({ key: "short", label: "1-4" });
+    expect(flow.links).toContainEqual({ source: "letter-A", target: "short", value: 2 });
+    expect(flow.links).toContainEqual({ source: "letter-G", target: "long", value: 1 });
+    expect(chartDataSchema("pie").safeParse(pie).success).toBe(true);
+    expect(chartDataSchema("treemap").safeParse(tree).success).toBe(true);
+    expect(chartDataSchema("sankey").safeParse(flow).success).toBe(true);
+    harness.close();
+  });
+
+  it("renames through the table's edit form, refusing a stale version, a taken name and the read-only row", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const patch = (body: unknown) =>
+      harness.request("/names", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const renamed = await patch({ id: 2, version: 1, name: "Hopper" });
+    expect(renamed.status).toBe(200);
+    expect(await renamed.json()).toEqual({ id: 2, version: 2 });
+    expect((await patch({ id: 2, version: 1, name: "Grace" })).status).toBe(409);
+    expect((await patch({ id: 2, version: 2, name: "alan" })).status).toBe(422);
+    for (const bad of [
+      { id: 1, version: 1, name: "Lovelace" },
+      { id: 99, version: 1, name: "X" },
+      { id: 3, version: 1, name: "" },
+    ])
+      expect((await patch(bad)).status).toBe(400);
+    const rows = (await (await harness.request("/table/greetings?sort=name")).json()).rows;
+    expect(rows.map((row: { name: string }) => row.name)).toContain("Hopper");
+    harness.close();
+  });
+
+  it("lets editors count renames and only admins reset the names", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    const as = (role: "viewer" | "editor" | "admin") => ({ user: { id: 5, role } });
+    await harness.request("/names", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: 2, version: 1, name: "Hopper" }),
+    });
+    expect((await harness.request("/names/renames", as("viewer"))).status).toBe(403);
+    expect(await (await harness.request("/names/renames", as("editor"))).json()).toEqual({ renames: 1 });
+    expect((await harness.request("/names", { method: "DELETE", ...as("editor") })).status).toBe(403);
+    expect((await harness.request("/names", { method: "DELETE", ...as("admin") })).status).toBe(204);
+    expect(await (await harness.request("/names/renames", as("admin"))).json()).toEqual({ renames: 0 });
+    const rows = (await (await harness.request("/table/greetings?sort=name")).json()).rows;
+    expect(rows.map((row: { name: string }) => row.name)).not.toContain("Hopper");
+    harness.close();
+  });
+
   it("ships page and widget specs the shell accepts", () => {
     const read = (path: string) => JSON.parse(readFileSync(join(dir, path), "utf8"));
-    expect(resolveSpec("page", "ui/greetings.page.json", read)).toMatchObject({ ok: true });
+    const page = resolveSpec("page", "ui/greetings.page.json", read);
+    expect(page).toMatchObject({ ok: true });
+    const blocks = page.ok && page.spec.type === "page" ? page.spec.blocks : [];
+    const table = blocks.find(({ block }) => block.type === "table")?.block;
+    expect(table && table.type === "table" ? editForm(table)?.submit.method : null).toBe("PATCH");
     expect(resolveSpec("widget", "ui/served.kpi.json", read)).toMatchObject({ ok: true });
   });
 });

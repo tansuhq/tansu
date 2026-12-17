@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   BlockSpecSchema,
-  ChartDataSchema,
+  CartesianDataSchema,
   ChartSpecSchema,
+  chartDataSchema,
   DataBindingSchema,
   dataUrl,
+  editForm,
   FieldErrorsSchema,
   FormSpecSchema,
   KpiDataSchema,
   KpiSpecSchema,
+  MAX_CHART_ITEMS,
   MAX_CHART_POINTS,
   MAX_CHART_SERIES,
   MAX_FORM_FIELDS,
@@ -139,7 +142,9 @@ describe("table spec", () => {
       { ...table, sort: { field: "category", direction: "desc" } },
       { ...table, sort: { field: "date", direction: "down" } },
       { ...table, paging: "pages" },
-      { ...table, edit: { form: "ui/edit.form.json" } },
+      { ...table, edit: { form: "../edit.form.json" } },
+      { ...table, edit: { form: { ...form, type: "kpi" } } },
+      { ...table, edit: "ui/edit.form.json" },
     ])
       expect(BlockSpecSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     expect(TableSpecSchema.safeParse({ ...table, sort: { field: "category", direction: "asc" } })).toMatchObject({
@@ -282,7 +287,6 @@ describe("chart spec", () => {
     const with_ = (chart: object) => ({ ...chartSpec, chart: { ...chartSpec.chart, ...chart } });
     const series = chartSpec.chart.series;
     for (const bad of [
-      with_({ kind: "pie" }),
       with_({ kind: "radar" }),
       with_({ series: [] }),
       with_({ series: Array.from({ length: MAX_CHART_SERIES + 1 }, (_, i) => ({ ...series[0], key: `s${i}` })) }),
@@ -304,9 +308,9 @@ describe("chart spec", () => {
 
   it("checks a chart response: one value per x", () => {
     expect(
-      ChartDataSchema.safeParse({ x: ["2026-01", "2026-02"], series: [{ key: "a", values: [1, null] }] }).success,
+      CartesianDataSchema.safeParse({ x: ["2026-01", "2026-02"], series: [{ key: "a", values: [1, null] }] }).success,
     ).toBe(true);
-    expect(ChartDataSchema.safeParse({ x: [], series: [] }).success).toBe(true);
+    expect(CartesianDataSchema.safeParse({ x: [], series: [] }).success).toBe(true);
     for (const bad of [
       { x: ["a"], series: [{ key: "a", values: [1, 2] }] },
       { x: ["a"], series: [{ key: "a", values: ["1"] }] },
@@ -314,7 +318,128 @@ describe("chart spec", () => {
       { x: Array.from({ length: MAX_CHART_POINTS + 1 }, (_, i) => i), series: [] },
       { series: [] },
     ])
-      expect(ChartDataSchema.safeParse(bad).success).toBe(false);
+      expect(CartesianDataSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("pie, treemap and sankey specs", () => {
+  const item = (chart: object) => ({ ...chartSpec, chart });
+
+  it("accepts each kind with a role or identity, also as a widget", () => {
+    for (const chart of [
+      { kind: "pie", role: "identity", format: "money", donut: true },
+      { kind: "treemap", role: "id-2", format: "money-compact", decimals: 0 },
+      { kind: "sankey", role: "identity", format: "money" },
+    ]) {
+      expect(ChartSpecSchema.safeParse(item(chart)).success, chart.kind).toBe(true);
+      expect(WidgetSpecSchema.safeParse(item(chart)).success).toBe(true);
+    }
+  });
+
+  it("rejects what a kind does not take", () => {
+    for (const chart of [
+      { kind: "pie", format: "money" },
+      { kind: "pie", role: "#00ff00", format: "money" },
+      { kind: "pie", role: "identity", format: "money", series: [] },
+      { kind: "treemap", role: "identity", format: "money", donut: true },
+      { kind: "sankey", role: "identity" },
+      { kind: "line", role: "identity", format: "money" },
+    ])
+      expect(ChartSpecSchema.safeParse(item(chart)).success, JSON.stringify(chart)).toBe(false);
+  });
+
+  it("checks each kind's response", () => {
+    const pie = chartDataSchema("pie");
+    expect(pie.safeParse({ items: [{ key: "a", label: "A", value: 1, order: 1 }] }).success).toBe(true);
+    for (const bad of [
+      { items: [{ key: "a", label: "A", value: "1" }] },
+      { items: [{ key: "a", label: "A", value: 1, order: 0 }] },
+      {
+        items: [
+          { key: "a", label: "A", value: 1 },
+          { key: "a", label: "B", value: 2 },
+        ],
+      },
+      { items: Array.from({ length: MAX_CHART_ITEMS + 1 }, (_, i) => ({ key: `k${i}`, label: "x", value: 1 })) },
+    ])
+      expect(pie.safeParse(bad).success).toBe(false);
+    const tree = chartDataSchema("treemap");
+    expect(
+      tree.safeParse({ items: [{ key: "a", label: "A", value: 2, children: [{ key: "b", label: "B", value: 2 }] }] })
+        .success,
+    ).toBe(true);
+    expect(
+      tree.safeParse({
+        items: [{ key: "a", label: "A", value: 2, children: [{ key: "b", label: "B", value: 2, children: [] }] }],
+      }).success,
+    ).toBe(true);
+    const sankey = chartDataSchema("sankey");
+    const nodes = [
+      { key: "a", label: "A", order: 1 },
+      { key: "b", label: "B" },
+    ];
+    expect(sankey.safeParse({ nodes, links: [{ source: "a", target: "b", value: 3 }] }).success).toBe(true);
+    for (const links of [
+      [{ source: "a", target: "c", value: 1 }],
+      [{ source: "a", target: "a", value: 1 }],
+      [{ source: "a", target: "b", value: -1 }],
+    ])
+      expect(sankey.safeParse({ nodes, links }).success).toBe(false);
+    expect(sankey.safeParse({ nodes: [...nodes, nodes[0]], links: [] }).success).toBe(false);
+    expect(chartDataSchema("bar")).toBe(CartesianDataSchema);
+  });
+});
+
+describe("a table's edit form", () => {
+  const files: Record<string, unknown> = {
+    "ui/edit.form.json": form,
+    "ui/broken.form.json": { ...form, fields: [] },
+    "ui/entries.table.json": { ...table, edit: { form: "ui/edit.form.json" } },
+    "ui/broken.table.json": { ...table, edit: { form: "ui/broken.form.json" } },
+    "ui/p.page.json": {
+      spec: 1,
+      type: "page",
+      title: "ledger:pages.p",
+      blocks: [
+        { block: "ui/entries.table.json" },
+        { block: { ...table, edit: { form: "ui/edit.form.json" } } },
+        { block: { ...table, edit: { form } } },
+        { block: kpi },
+      ],
+    },
+    "ui/missing.page.json": {
+      spec: 1,
+      type: "page",
+      title: "ledger:pages.p",
+      blocks: [{ block: { ...table, edit: { form: "ui/none.json" } } }],
+    },
+  };
+  const read = (path: string) => {
+    if (!(path in files)) throw new Error("not found");
+    return files[path];
+  };
+
+  it("reads form files in, for a page's table files, inline tables and widgets", () => {
+    const page = resolveSpec("page", "ui/p.page.json", read);
+    expect(page.ok).toBe(true);
+    const blocks = page.ok && page.spec.type === "page" ? page.spec.blocks.map(({ block }) => block) : [];
+    for (const block of blocks.slice(0, 3)) expect(block).toMatchObject({ edit: { form } });
+    expect(blocks[3]).toEqual(kpi);
+    expect(resolveSpec("widget", "ui/entries.table.json", read)).toMatchObject({ ok: true, spec: { edit: { form } } });
+  });
+
+  it("names the form file that is wrong or missing", () => {
+    expect(resolveSpec("widget", "ui/broken.table.json", read)).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/^ui\/broken\.form\.json at fields: /),
+    });
+    expect(resolveSpec("page", "ui/missing.page.json", read)).toEqual({ ok: false, reason: "ui/none.json: not found" });
+  });
+
+  it("gives the shell the form only once it is read in", () => {
+    expect(editForm({ edit: { form } } as never)).toEqual(form);
+    expect(editForm({ edit: { form: "ui/edit.form.json" } } as never)).toBeNull();
+    expect(editForm({})).toBeNull();
   });
 });
 

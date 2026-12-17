@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FORMATS } from "./format.ts";
 
 // The declarative UI spec, version 1 (docs/ui/declarative-spec.md, ADR 0024):
-// `kpi`, `chart` (line, bar and area so far), `table`, `form` and `page`. The
+// `kpi`, `chart`, `table`, `form` and `page`. The
 // server validates every spec file at boot, the CLI before publishing, and
 // the shell trusts what the server sends. Exported from `@tansuhq/ui/spec`
 // without React, so the server and the CLI can load it.
@@ -44,6 +44,18 @@ export const KpiSpecSchema = z.strictObject({
 });
 export type KpiSpec = z.infer<typeof KpiSpecSchema>;
 
+const PackageFileSchema = z
+  .string()
+  .min(1)
+  .refine(
+    (path) =>
+      !path.startsWith("/") &&
+      !path.includes("\\") &&
+      !/^[A-Za-z]:/.test(path) &&
+      path.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
+    "a relative path inside the package",
+  );
+
 const FIELD = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** A property of a row in a block's response. */
 export const FieldNameSchema = z.string().regex(FIELD, "a field name, such as amount or created_at").max(64);
@@ -65,39 +77,6 @@ export type TableColumn = z.infer<typeof TableColumnSchema>;
 
 export const SortSchema = z.strictObject({ field: FieldNameSchema, direction: z.enum(["asc", "desc"]) });
 export type Sort = z.infer<typeof SortSchema>;
-
-export const TableSpecSchema = z
-  .strictObject({
-    spec: z.literal(1),
-    type: z.literal("table"),
-    title: SpecKeySchema,
-    data: DataBindingSchema,
-    columns: z.array(TableColumnSchema).min(1).max(MAX_TABLE_COLUMNS),
-    sort: SortSchema.optional(),
-    paging: z.enum(["none", "cursor"]).optional(),
-    empty: SpecKeySchema.optional(),
-  })
-  .check((ctx) => {
-    const { columns, sort } = ctx.value;
-    const fields = columns.map((column) => column.field);
-    fields.forEach((field, index) => {
-      if (fields.indexOf(field) !== index)
-        ctx.issues.push({
-          code: "custom",
-          input: field,
-          path: ["columns", index, "field"],
-          message: "a repeated column",
-        });
-    });
-    if (sort && !fields.includes(sort.field))
-      ctx.issues.push({
-        code: "custom",
-        input: sort.field,
-        path: ["sort", "field"],
-        message: "not one of the columns",
-      });
-  });
-export type TableSpec = z.infer<typeof TableSpecSchema>;
 
 export const INPUTS = ["text", "textarea", "number", "money", "percent", "date", "month", "select", "toggle"] as const;
 export type Input = (typeof INPUTS)[number];
@@ -169,6 +148,47 @@ export const FormSpecSchema = z
   });
 export type FormSpec = z.infer<typeof FormSpecSchema>;
 
+export const TableSpecSchema = z
+  .strictObject({
+    spec: z.literal(1),
+    type: z.literal("table"),
+    title: SpecKeySchema,
+    data: DataBindingSchema,
+    columns: z.array(TableColumnSchema).min(1).max(MAX_TABLE_COLUMNS),
+    sort: SortSchema.optional(),
+    paging: z.enum(["none", "cursor"]).optional(),
+    empty: SpecKeySchema.optional(),
+    /** A form that edits a row, opened in a dialog: a file in the package, or inline. */
+    edit: z.strictObject({ form: z.union([PackageFileSchema, FormSpecSchema]) }).optional(),
+  })
+  .check((ctx) => {
+    const { columns, sort } = ctx.value;
+    const fields = columns.map((column) => column.field);
+    fields.forEach((field, index) => {
+      if (fields.indexOf(field) !== index)
+        ctx.issues.push({
+          code: "custom",
+          input: field,
+          path: ["columns", index, "field"],
+          message: "a repeated column",
+        });
+    });
+    if (sort && !fields.includes(sort.field))
+      ctx.issues.push({
+        code: "custom",
+        input: sort.field,
+        path: ["sort", "field"],
+        message: "not one of the columns",
+      });
+  });
+export type TableSpec = z.infer<typeof TableSpecSchema>;
+
+/** A table's edit form, once `resolveSpec` read its file in: what the shell receives. */
+export function editForm(spec: Pick<TableSpec, "edit">): FormSpec | null {
+  const form = spec.edit?.form;
+  return form && typeof form === "object" ? form : null;
+}
+
 /** Colour roles a series may name (docs/theming.md, Colour roles). */
 export const ROLES = [
   "good",
@@ -234,12 +254,42 @@ export const CartesianChartSchema = z
   });
 export type CartesianChart = z.infer<typeof CartesianChartSchema>;
 
+/** One colour role for every item, or `identity`: `id-1`… by each item's `order`, `neutral` past nine. */
+const ItemRoleSchema = z.enum([...ROLES, "identity"]);
+export type ItemRole = z.infer<typeof ItemRoleSchema>;
+
+export const PieChartSchema = z.strictObject({
+  kind: z.literal("pie"),
+  role: ItemRoleSchema,
+  format: z.enum(FORMATS),
+  decimals: z.int().min(0).max(6).optional(),
+  donut: z.boolean().optional(),
+});
+export const TreemapChartSchema = z.strictObject({
+  kind: z.literal("treemap"),
+  role: ItemRoleSchema,
+  format: z.enum(FORMATS),
+  decimals: z.int().min(0).max(6).optional(),
+});
+export const SankeyChartSchema = z.strictObject({
+  kind: z.literal("sankey"),
+  role: ItemRoleSchema,
+  format: z.enum(FORMATS),
+  decimals: z.int().min(0).max(6).optional(),
+});
+export type PieChart = z.infer<typeof PieChartSchema>;
+export type TreemapChart = z.infer<typeof TreemapChartSchema>;
+export type SankeyChart = z.infer<typeof SankeyChartSchema>;
+
+export const ChartSchema = z.union([CartesianChartSchema, PieChartSchema, TreemapChartSchema, SankeyChartSchema]);
+export type Chart = z.infer<typeof ChartSchema>;
+
 export const ChartSpecSchema = z.strictObject({
   spec: z.literal(1),
   type: z.literal("chart"),
   title: SpecKeySchema,
   data: DataBindingSchema,
-  chart: CartesianChartSchema,
+  chart: ChartSchema,
   empty: SpecKeySchema.optional(),
 });
 export type ChartSpec = z.infer<typeof ChartSpecSchema>;
@@ -256,18 +306,6 @@ export type BlockSpec = z.infer<typeof BlockSpecSchema>;
 const COLUMNS = z.int().min(1).max(12);
 export const SpanSchema = z.strictObject({ sm: COLUMNS.optional(), md: COLUMNS.optional(), lg: COLUMNS.optional() });
 export type Span = z.infer<typeof SpanSchema>;
-
-const PackageFileSchema = z
-  .string()
-  .min(1)
-  .refine(
-    (path) =>
-      !path.startsWith("/") &&
-      !path.includes("\\") &&
-      !/^[A-Za-z]:/.test(path) &&
-      path.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
-    "a relative path inside the package",
-  );
 
 export const MAX_PAGE_BLOCKS = 24;
 
@@ -316,22 +354,32 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
       throw new Error(`${path}: ${error instanceof Error ? error.message : "unreadable"}`);
     }
   };
+  // A table's edit form file, read in; a problem names the form's file.
+  const withForm = <T extends { type: string }>(block: T): T => {
+    const form = block.type === "table" ? (block as unknown as TableSpec).edit?.form : undefined;
+    if (typeof form !== "string") return block;
+    const parsed = FormSpecSchema.safeParse(load(form));
+    if (!parsed.success) throw new Error(describe(parsed.error, form));
+    return { ...block, edit: { form: parsed.data } };
+  };
   try {
     if (kind === "widget") {
       const widget = WidgetSpecSchema.safeParse(load(file));
-      return widget.success ? { ok: true, spec: widget.data } : { ok: false, reason: describe(widget.error, file) };
+      return widget.success
+        ? { ok: true, spec: withForm(widget.data) }
+        : { ok: false, reason: describe(widget.error, file) };
     }
     const page = PageSpecFileSchema.safeParse(load(file));
     if (!page.success) return { ok: false, reason: describe(page.error, file) };
     const blocks = [];
     for (const { block, span } of page.data.blocks) {
       if (typeof block !== "string") {
-        blocks.push({ block, ...(span ? { span } : {}) });
+        blocks.push({ block: withForm(block), ...(span ? { span } : {}) });
         continue;
       }
       const parsed = BlockSpecSchema.safeParse(load(block));
       if (!parsed.success) return { ok: false, reason: describe(parsed.error, block) };
-      blocks.push({ block: parsed.data, ...(span ? { span } : {}) });
+      blocks.push({ block: withForm(parsed.data), ...(span ? { span } : {}) });
     }
     return { ok: true, spec: { ...page.data, blocks } };
   } catch (error) {
@@ -346,7 +394,7 @@ export type KpiData = z.infer<typeof KpiDataSchema>;
 export const MAX_CHART_POINTS = 1000;
 
 /** The response a cartesian `chart` expects: the x values, and each series' values in the same order. */
-export const ChartDataSchema = z
+export const CartesianDataSchema = z
   .object({
     x: z.array(z.union([z.string().max(64), z.number()])).max(MAX_CHART_POINTS),
     series: z.array(z.object({ key: z.string(), values: z.array(z.number().nullable()) })).max(MAX_CHART_SERIES * 2),
@@ -362,7 +410,103 @@ export const ChartDataSchema = z
         });
     });
   });
-export type ChartData = z.infer<typeof ChartDataSchema>;
+export type CartesianData = z.infer<typeof CartesianDataSchema>;
+
+export const MAX_CHART_ITEMS = 200;
+
+/** Creation order, from 1: it picks an item's identity hue, so new items never move old colours. */
+const OrderSchema = z.int().min(1).optional();
+const ItemSchema = z.object({
+  key: z.string().max(64),
+  label: z.string().max(200),
+  value: z.number(),
+  order: OrderSchema,
+});
+
+const uniqueKeys = (keys: readonly string[], path: string, ctx: { issues: unknown[] }) => {
+  keys.forEach((key, index) => {
+    if (keys.indexOf(key) !== index)
+      (ctx.issues as object[]).push({
+        code: "custom",
+        input: key,
+        path: [path, index, "key"],
+        message: "a repeated key",
+      });
+  });
+};
+
+/** The response a `pie` expects. */
+export const PieDataSchema = z.object({ items: z.array(ItemSchema).max(MAX_CHART_ITEMS) }).check((ctx) =>
+  uniqueKeys(
+    ctx.value.items.map((item) => item.key),
+    "items",
+    ctx,
+  ),
+);
+export type PieData = z.infer<typeof PieDataSchema>;
+
+/** The response a `treemap` expects: items with their children, one level deep. */
+export const TreemapDataSchema = z
+  .object({
+    items: z
+      .array(
+        ItemSchema.extend({
+          children: z
+            .array(ItemSchema.omit({ order: true }))
+            .max(MAX_CHART_ITEMS)
+            .optional(),
+        }),
+      )
+      .max(MAX_CHART_ITEMS),
+  })
+  .check((ctx) =>
+    uniqueKeys(
+      ctx.value.items.map((item) => item.key),
+      "items",
+      ctx,
+    ),
+  );
+export type TreemapData = z.infer<typeof TreemapDataSchema>;
+
+/** The response a `sankey` expects: nodes, and links between two different nodes. */
+export const SankeyDataSchema = z
+  .object({
+    nodes: z.array(ItemSchema.omit({ value: true })).max(MAX_CHART_ITEMS),
+    links: z
+      .array(z.object({ source: z.string(), target: z.string(), value: z.number().nonnegative() }))
+      .max(MAX_CHART_ITEMS * 4),
+  })
+  .check((ctx) => {
+    const keys = ctx.value.nodes.map((node) => node.key);
+    uniqueKeys(keys, "nodes", ctx);
+    const known = new Set(keys);
+    ctx.value.links.forEach((link, index) => {
+      if (!known.has(link.source) || !known.has(link.target) || link.source === link.target)
+        ctx.issues.push({
+          code: "custom",
+          input: link,
+          path: ["links", index],
+          message: "a link joins two different nodes",
+        });
+    });
+  });
+export type SankeyData = z.infer<typeof SankeyDataSchema>;
+
+export type ChartData = CartesianData | PieData | TreemapData | SankeyData;
+
+/** The response shape for a chart kind. */
+export function chartDataSchema(kind: Chart["kind"]): z.ZodType<ChartData> {
+  switch (kind) {
+    case "pie":
+      return PieDataSchema;
+    case "treemap":
+      return TreemapDataSchema;
+    case "sankey":
+      return SankeyDataSchema;
+    default:
+      return CartesianDataSchema;
+  }
+}
 
 export const MAX_TABLE_ROWS = 500;
 
@@ -414,3 +558,4 @@ export function dataUrl(plugin: string, binding: DataBinding, filters: Readonly<
     .join("/");
   return `/api/p/${encodeURIComponent(plugin)}/${encoded}${search ? `?${search}` : ""}`;
 }
+export * from "./layout.ts";

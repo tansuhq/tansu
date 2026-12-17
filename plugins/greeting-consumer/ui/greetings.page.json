@@ -12,18 +12,7 @@
       }
     },
     {
-      "block": {
-        "spec": 1,
-        "type": "kpi",
-        "title": "greeting-consumer:kpi.length",
-        "data": {
-          "path": "kpi/length",
-          "params": {
-            "name": "world"
-          }
-        },
-        "format": "number"
-      },
+      "block": "ui/length.kpi.json",
       "span": {
         "sm": 12,
         "md": 6,
@@ -79,6 +68,51 @@
       }
     },
     {
+      "block": "ui/letters.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "chart",
+        "title": "greeting-consumer:chart.tree",
+        "data": {
+          "path": "chart/letter-tree"
+        },
+        "chart": {
+          "kind": "treemap",
+          "role": "identity",
+          "format": "number"
+        }
+      },
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "chart",
+        "title": "greeting-consumer:chart.flow",
+        "data": {
+          "path": "chart/name-flow"
+        },
+        "chart": {
+          "kind": "sankey",
+          "role": "identity",
+          "format": "number"
+        }
+      },
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
       "block": {
         "spec": 1,
         "type": "table",
@@ -108,7 +142,10 @@
           "field": "name",
           "direction": "asc"
         },
-        "paging": "cursor"
+        "paging": "cursor",
+        "edit": {
+          "form": "ui/rename.form.json"
+        }
       },
       "span": {
         "sm": 12

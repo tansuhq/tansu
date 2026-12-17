@@ -115,16 +115,11 @@ describe("declarative pages and Home widgets", () => {
     expect(html).toContain('aria-busy="true"');
   });
 
-  it("shows every widget on Home at its default width, or says there are none", async () => {
-    const widgets = [
-      { plugin: "goals", id: "saved", title: "goals:widgets.saved", size: { w: 4, h: 2 }, spec: kpi },
-      { plugin: "goals", id: "again", title: "goals:widgets.again", size: { w: 8, h: 2 }, spec: kpi },
-    ];
+  it("waits for the user's saved layout before showing Home's widgets", async () => {
+    const widgets = [{ plugin: "goals", id: "saved", title: "goals:widgets.saved", size: { w: 4, h: 2 }, spec: kpi }];
     const html = await render("/", { widgets });
-    expect(html.match(/aria-busy="true"/g)).toHaveLength(2);
-    expect(html).toContain('class="col-span-12 md:col-span-4"');
-    expect(html).toContain('class="col-span-12 md:col-span-8"');
+    expect(html).toMatch(/<h1[^>]*>Home<\/h1>/);
+    expect(html).toContain('aria-busy="true"');
     expect(html).not.toContain("No widgets yet.");
-    expect(await render("/")).toContain("No widgets yet.");
   });
 });

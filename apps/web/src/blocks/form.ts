@@ -250,15 +250,19 @@ export function formEvents(context: {
   row?: EditedRow;
   submit: (body: Record<string, unknown>) => Promise<SubmitResult>;
   refresh: () => void;
+  /** An edit dialog's close: after a save, and on a reload, whose fresh row the user reopens. */
+  close?: () => void;
 }): FormEvents {
-  const { spec, state, dispatch, initial, refresh } = context;
+  const { spec, state, dispatch, initial, refresh, close } = context;
   const send = () => {
     const built = formBody(spec, state.values, context.exponent, context.choices, context.row);
     if (!built.ok) return dispatch({ type: "invalid", errors: built.errors });
     dispatch({ type: "send" });
     void context.submit(built.body).then((result) => {
       dispatch({ type: "result", result, initial });
-      if (result.kind === "done") refresh();
+      if (result.kind !== "done") return;
+      refresh();
+      close?.();
     });
   };
   return {
@@ -269,6 +273,7 @@ export function formEvents(context: {
     onReload: () => {
       dispatch({ type: "reset", initial });
       refresh();
+      close?.();
     },
   };
 }

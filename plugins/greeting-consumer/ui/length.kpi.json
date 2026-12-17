@@ -1,0 +1,12 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "greeting-consumer:kpi.length",
+  "data": {
+    "path": "kpi/length",
+    "params": {
+      "name": "world"
+    }
+  },
+  "format": "number"
+}

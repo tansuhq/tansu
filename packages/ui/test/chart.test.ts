@@ -1,9 +1,26 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type ChartColours, cartesianOption, chartColours, trendLine } from "../src/chart.ts";
+import {
+  type ChartColours,
+  cartesianOption,
+  chartColours,
+  chartOption,
+  itemRole,
+  pieOption,
+  sankeyOption,
+  treemapOption,
+  trendLine,
+} from "../src/chart.ts";
 import { Chart, mountChart } from "../src/chart-entry.ts";
-import { type CartesianChart, type ChartData, ROLES } from "../src/spec.ts";
+import {
+  type CartesianChart,
+  type CartesianData,
+  type PieData,
+  ROLES,
+  type SankeyData,
+  type TreemapData,
+} from "../src/spec.ts";
 
 const colours: ChartColours = {
   roles: Object.fromEntries(ROLES.map((role, index) => [role, `rgb(${index}, 0, 0)`])) as ChartColours["roles"],
@@ -28,7 +45,7 @@ const chart: CartesianChart = {
   ],
   trend: "fixed",
 };
-const data: ChartData = {
+const data: CartesianData = {
   x: ["2026-01", "2026-02", "2026-03"],
   series: [
     { key: "fixed", values: [100000, 200000, 300000] },
@@ -37,7 +54,7 @@ const data: ChartData = {
 };
 
 type Series = { type: string; name: string; data: unknown[]; color: string; [key: string]: unknown };
-const option = (c: CartesianChart = chart, d: ChartData = data) =>
+const option = (c: CartesianChart = chart, d: CartesianData = data) =>
   cartesianOption(c, d, colours, format, labels) as { series: Series[]; [key: string]: unknown };
 
 describe("cartesianOption", () => {
@@ -163,5 +180,208 @@ describe("Chart", () => {
     expect(renderToStaticMarkup(createElement(Chart, { option: {}, label: "Spending" }))).toBe(
       '<div role="img" aria-label="Spending" class="h-64 w-full"></div>',
     );
+  });
+});
+
+describe("itemRole", () => {
+  it("gives identity items the hue of their creation order, and neutral without one or past nine", () => {
+    expect(itemRole("identity", 1)).toBe("id-1");
+    expect(itemRole("identity", 9)).toBe("id-9");
+    expect(itemRole("identity", 10)).toBe("neutral");
+    expect(itemRole("identity", undefined)).toBe("neutral");
+    expect(itemRole("identity", 0)).toBe("neutral");
+    expect(itemRole("identity", 2.5)).toBe("neutral");
+    expect(itemRole("good", 3)).toBe("good");
+  });
+});
+
+type Item = { name: string; value: number; itemStyle: { color: string }; children?: Item[] };
+const seriesOf = (built: { series: unknown[] }) => built.series[0] as { data: Item[]; [key: string]: unknown };
+
+describe("pieOption", () => {
+  const pie: PieData = {
+    items: [
+      { key: "rent", label: "Rent", value: 90000, order: 2 },
+      { key: "food", label: "<b>Food</b>", value: 40000, order: 1 },
+      { key: "misc", label: "Other", value: 5000 },
+    ],
+  };
+
+  it("colours each slice by its order, whatever the data's order, and formats values", () => {
+    const built = pieOption({ kind: "pie", role: "identity", format: "money" }, pie, colours, format);
+    expect(built.animation).toBe(false);
+    expect(built.tooltip).toMatchObject({ trigger: "item", renderMode: "richText" });
+    const slices = seriesOf(built).data;
+    expect(slices.map((slice) => [slice.name, slice.itemStyle.color])).toEqual([
+      ["Rent", "rgb(6, 0, 0)"],
+      ["<b>Food</b>", "rgb(5, 0, 0)"],
+      ["Other", "rgb(4, 0, 0)"],
+    ]);
+    const reversed = pieOption(
+      { kind: "pie", role: "identity", format: "money" },
+      { items: [...pie.items].reverse() },
+      colours,
+      format,
+    );
+    expect(seriesOf(reversed).data.find((slice) => slice.name === "Rent")?.itemStyle.color).toBe("rgb(6, 0, 0)");
+    const formatter = (seriesOf(built).tooltip as { valueFormatter: (value: unknown) => string }).valueFormatter;
+    expect(formatter(90000)).toMatch(/^900,00\s€$/);
+    expect(formatter("x")).toBe("");
+  });
+
+  it("makes a donut, and colours every slice alike with a fixed role", () => {
+    const donut = pieOption(
+      { kind: "pie", role: "bad", format: "percent", decimals: 0, donut: true },
+      pie,
+      colours,
+      format,
+    );
+    expect(seriesOf(donut).radius).toEqual(["50%", "75%"]);
+    expect(new Set(seriesOf(donut).data.map((slice) => slice.itemStyle.color))).toEqual(new Set(["rgb(1, 0, 0)"]));
+    expect(seriesOf(pieOption({ kind: "pie", role: "ink", format: "number" }, pie, colours, format)).radius).toEqual([
+      0,
+      "75%",
+    ]);
+  });
+});
+
+describe("treemapOption", () => {
+  const tree: TreemapData = {
+    items: [
+      {
+        key: "home",
+        label: "Home",
+        value: 100,
+        order: 3,
+        children: [
+          { key: "rent", label: "Rent", value: 80 },
+          { key: "power", label: "Power", value: 20 },
+        ],
+      },
+      { key: "fun", label: "Fun", value: 30, order: 12 },
+    ],
+  };
+
+  it("colours parents by order and children like their parent, without zoom or drill-down", () => {
+    const built = treemapOption({ kind: "treemap", role: "identity", format: "number" }, tree, colours, format);
+    const series = seriesOf(built);
+    expect(series).toMatchObject({ type: "treemap", roam: false, nodeClick: false, breadcrumb: { show: false } });
+    const [home, fun] = series.data;
+    expect(home?.itemStyle.color).toBe("rgb(7, 0, 0)");
+    expect(home?.children?.map((child) => [child.name, child.itemStyle.color])).toEqual([
+      ["Rent", "rgb(7, 0, 0)"],
+      ["Power", "rgb(7, 0, 0)"],
+    ]);
+    expect(fun?.itemStyle.color).toBe("rgb(4, 0, 0)");
+    expect(fun).not.toHaveProperty("children");
+    expect(series.levels).toEqual([{ itemStyle: { gapWidth: 3, borderWidth: 0 } }, { itemStyle: { gapWidth: 1 } }]);
+  });
+});
+
+describe("sankeyOption", () => {
+  const flow: SankeyData = {
+    nodes: [
+      { key: "salary", label: "Salary", order: 1 },
+      { key: "rent", label: "Rent", order: 2 },
+      { key: "save", label: "Savings" },
+    ],
+    links: [
+      { source: "salary", target: "rent", value: 90000 },
+      { source: "salary", target: "save", value: 30000 },
+    ],
+  };
+
+  it("names nodes by key, shows labels, colours nodes by order and links by their source", () => {
+    const built = sankeyOption({ kind: "sankey", role: "identity", format: "money" }, flow, colours, format);
+    const series = seriesOf(built) as unknown as {
+      data: { name: string; itemStyle: { color: string } }[];
+      links: unknown[];
+      lineStyle: unknown;
+      draggable: boolean;
+      label: { formatter: (params: { name: string }) => string };
+      tooltip: { formatter: (params: object) => string };
+    };
+    expect(series.data.map((node) => [node.name, node.itemStyle.color])).toEqual([
+      ["salary", "rgb(5, 0, 0)"],
+      ["rent", "rgb(6, 0, 0)"],
+      ["save", "rgb(4, 0, 0)"],
+    ]);
+    expect(series.links).toEqual(flow.links);
+    expect(series.lineStyle).toEqual({ color: "source", opacity: 0.25 });
+    expect(series.draggable).toBe(false);
+    expect(series.label.formatter({ name: "save" })).toBe("Savings");
+    expect(series.label.formatter({ name: "gone" })).toBe("");
+    expect(
+      series.tooltip.formatter({
+        dataType: "edge",
+        name: "",
+        value: 90000,
+        data: { source: "salary", target: "rent" },
+      }),
+    ).toMatch(/^Salary → Rent: 900,00\s€$/);
+    expect(series.tooltip.formatter({ dataType: "edge", name: "", value: 1, data: {} })).toMatch(/^ → : 0,01\s€$/);
+    expect(series.tooltip.formatter({ dataType: "node", name: "rent", value: 90000, data: {} })).toMatch(
+      /^Rent: 900,00\s€$/,
+    );
+    expect(series.tooltip.formatter({ name: "nobody", value: 1, data: {} })).toMatch(/^: 0,01\s€$/);
+  });
+});
+
+describe("chartOption", () => {
+  it("picks the builder for the chart's kind", () => {
+    const types = (built: Record<string, unknown>) => (built.series as { type: string }[]).map((series) => series.type);
+    expect(
+      types(chartOption({ kind: "pie", role: "identity", format: "number" }, { items: [] }, colours, format, labels)),
+    ).toEqual(["pie"]);
+    expect(
+      types(
+        chartOption({ kind: "treemap", role: "identity", format: "number" }, { items: [] }, colours, format, labels),
+      ),
+    ).toEqual(["treemap"]);
+    expect(
+      types(
+        chartOption(
+          { kind: "sankey", role: "identity", format: "number" },
+          { nodes: [], links: [] },
+          colours,
+          format,
+          labels,
+        ),
+      ),
+    ).toEqual(["sankey"]);
+    expect(types(chartOption(chart, data, colours, format, labels))).toEqual(["bar", "bar", "line", "line"]);
+  });
+
+  it("draws every kind off-screen", () => {
+    for (const built of [
+      pieOption(
+        { kind: "pie", role: "identity", format: "number", donut: true },
+        { items: [{ key: "a", label: "A", value: 1, order: 1 }] },
+        colours,
+        format,
+      ),
+      treemapOption(
+        { kind: "treemap", role: "identity", format: "number" },
+        { items: [{ key: "a", label: "A", value: 1, children: [{ key: "b", label: "B", value: 1 }] }] },
+        colours,
+        format,
+      ),
+      sankeyOption(
+        { kind: "sankey", role: "identity", format: "number" },
+        {
+          nodes: [
+            { key: "a", label: "A" },
+            { key: "b", label: "B" },
+          ],
+          links: [{ source: "a", target: "b", value: 1 }],
+        },
+        colours,
+        format,
+      ),
+    ]) {
+      const mounted = mountChart(null, built, { width: 300, height: 200 });
+      expect(mounted.chart.renderToSVGString()).toMatch(/^<svg /);
+      mounted.stop();
+    }
   });
 });

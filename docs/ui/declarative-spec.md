@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas for `kpi`, `chart` (`line`, `bar`, `area`), `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters, `pie`, `treemap`, `sankey` and the table's `edit` come in M2; the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi`, `chart`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters come in M2; the full set by M3.
 
 ## Principles
 
@@ -106,7 +106,9 @@ Response: `{ "value": number | null, "previous"?: number | null }`. With `previo
 
 `label` in a spec is an i18n key; `label` in a response is user data shown as is. The x axis of a cartesian chart is categorical; months go in as `YYYY-MM` strings and are formatted by `x.format`.
 
-Cartesian charts in detail: `y` (and `y2`, for series with `axis: "right"`) is `{ format, decimals? }`; `x` is `{ format? }`. Each series needs `key`, `label` and `role` (any role but `identity`, which is for `pie`, `treemap` and `sankey`); `stack` is a short id. At most 12 series and 1,000 x values; every series in the response has one value (or `null`) per x. A series the response lacks draws empty and is logged. The trend line is dotted, in its series' colour, named "Trend of <series>". The legend shows from two series up and cannot hide series. Tooltips are drawn as text, never HTML. Axes, grid and tooltip take `--color-text-muted`, `--color-border-subtle` and `--color-surface-raised`, and text `--font-sans`; charts redraw when `data-mode` changes on the root.
+Cartesian charts in detail: `y` (and `y2`, for series with `axis: "right"`) is `{ format, decimals? }`; `x` is `{ format? }`. Each series needs `key`, `label` and `role` (any role but `identity`, which is for `pie`, `treemap` and `sankey`); `stack` is a short id. At most 12 series and 1,000 x values; every series in the response has one value (or `null`) per x. A series the response lacks draws empty and is logged. The trend line is dotted, in its series' colour, named "Trend of <series>". The legend shows from two series up and cannot hide series. Tooltips are drawn as text, never HTML.
+
+`pie`, `treemap` and `sankey` take `role` (required: `identity`, or one role for every item), `format` and `decimals`; a `pie` also `donut`. `order` in a response is the item's creation order from 1: with `identity`, order 1 is `id-1` and so on, so a colour depends neither on the data's order nor on which items are shown; an item without an order, or past nine, is `neutral`. At most 200 items (or nodes, and 800 links); keys are unique, a treemap's children take their parent's colour, a sankey link joins two different nodes with a value of zero or more, and links take their source's colour. Nothing zooms, drills down or drags. Axes, grid and tooltip take `--color-text-muted`, `--color-border-subtle` and `--color-surface-raised`, and text `--font-sans`; charts redraw when `data-mode` changes on the root.
 
 What the shell applies to every chart, whatever the spec says: no animation, no hover emphasis on cartesian series, the theme's axes, grid, legend and tooltip, formatters from the format table (rule 25).
 
@@ -134,7 +136,7 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 - Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string, number or boolean as text; anything the format cannot read, and any object, shows `—`.
 - Sorting: the user sorts by a `sortable` column; `sort` is the initial order and names one of the columns. Client-side for `paging: "none"` (missing values last, text by the UI language's collation), server-side for `cursor`: the shell passes `sort` (the field) and `direction` (`asc` or `desc`) and shows the rows in the order they come.
 
-`edit` opens a form in a dialog, prefilled with the row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action.
+`edit` opens a form in a dialog, prefilled with the row; `form` is a form file in the package or an inline `form` block, and the server reads a file in at boot like a page's blocks. The form is sent with the row's `id` and `version`; a `2xx` closes the dialog and refreshes the page, and the reload after a `409` closes it too, so the user reopens the fresh row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action, opened in a new tab, and only for an `http` or `https` URL without credentials; any other `sourceUrl` shows no action.
 
 ### `form`
 
@@ -180,6 +182,22 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 - A 12-column grid; `span` per breakpoint, defaulting to full width. Blocks are files in the package, or inline objects.
 - Filters: `month-range` (`from`, `to`) and `select` (`value`, with `options` as in forms). Filter values live in the URL query, so a page link keeps them.
 - A page holds at most 24 blocks.
+
+## Home
+
+Each user arranges their own Home: which widgets it shows, in what order, and at what size. The layout is a list in reading order, `{ "version": 1, "items": [{ "plugin", "widget", "w", "h" }] }`, with `w` from 1 to 12 columns (medium screens and up; small screens stack at full width) and `h` from 1 to 6 rows, each at least the grid's row height and growing with its content. A widget appears at most once, and at most 48 do. The shell flows the list in order, so the order on screen, in the DOM and for the keyboard is one order.
+
+The layout is stored per user (`GET` and `PUT /api/_tansu/me/preferences/home`, any signed-in role, each user only their own). With nothing saved, Home shows every widget in the catalog's order at its manifest `size`. A stored layout that no longer validates reads as nothing saved.
+
+## Installing the shell
+
+The shell is a PWA: a manifest (`apps/web/public/manifest.webmanifest`) and a service worker (`/sw.js`, built from `apps/web/src/pwa/`) let a phone install it and open it without waiting for the network. The worker's routing is one pure function, `routeRequest` in `apps/web/src/pwa/routing.ts`:
+
+- `/api`, `/health` and `/ready`, any write, and any other origin go to the network untouched: user data and sessions are never cached.
+- The shell's own files are precached at install: `index.html` (answering every client-side route), the build's scripts and styles, `/shared/*.js`, the manifest and the icon, and fonts in their latin subset only. Other font subsets are cached the first time a page needs them.
+- A plugin's assets are cached by URL, so by the version in their path: the cached copy answers and a fresh one replaces it for the next load, since a plugin under development can change its files without changing its version. Caching a new version drops that plugin's other versions.
+
+Each build bakes into `sw.js` a version that changes with any precached file's content. The browser fetches `sw.js` on every load past the HTTP cache, installs a changed one at once, and drops the older shell's caches: pages already open keep the code they loaded, and the next load is the new shell.
 
 ## Versioning
 

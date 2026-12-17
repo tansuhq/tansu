@@ -3,7 +3,7 @@ import type { ChartSpec, FormSpec, KpiData, KpiSpec, PageSpec, Sort, TableSpec }
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
-import { ChartView, KpiView, type MoreRows, PageView, TableView } from "../src/blocks/Blocks.tsx";
+import { ChartView, EditDialog, KpiView, type MoreRows, PageView, TableView } from "../src/blocks/Blocks.tsx";
 import { FormatContext, ScopeContext } from "../src/blocks/context.ts";
 import { type BlockView, createDataScope } from "../src/blocks/data.ts";
 import { type FormEvents, FormView } from "../src/blocks/Form.tsx";
@@ -90,7 +90,7 @@ const table: TableSpec = {
 
 async function renderTable(
   view: BlockView<Row[]>,
-  options: { spec?: TableSpec; sort?: Sort | null; more?: MoreRows } = {},
+  options: { spec?: TableSpec; sort?: Sort | null; more?: MoreRows; onEdit?: (row: Row) => void } = {},
 ) {
   const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
   i18n.addResourceBundle("en", "ledger", {
@@ -106,6 +106,7 @@ async function renderTable(
           sort={options.sort ?? null}
           onSort={() => {}}
           more={options.more}
+          onEdit={options.onEdit}
         />
       </FormatContext>
     </I18nextProvider>,
@@ -336,5 +337,41 @@ describe("ChartView", () => {
     expect(ready).toContain('<div aria-busy="true" class="h-64 w-full animate-pulse bg-surface-sunken"></div>');
     expect(await renderChart({ state: "loading" })).toContain('aria-busy="true"');
     expect(await renderChart({ state: "empty" })).toContain("Nothing to show yet.");
+  });
+});
+
+describe("TableView row actions", () => {
+  const rows: Row[] = [
+    { id: 1, date: "2026-03-12", merchant: "Shop", amount: 1 },
+    { id: 2, date: "2026-03-13", merchant: "Bank", amount: 2, sourceUrl: "https://bank.example/tx/2" },
+  ];
+
+  it("adds an edit button per row, and a source link for a connector's row", async () => {
+    const html = await renderTable({ state: "ready", data: rows }, { onEdit: () => {} });
+    expect(html).toContain('<span class="sr-only">Actions</span>');
+    expect(html).toMatch(/<button type="button" class="[^"]*">Edit<\/button>/);
+    expect(html.match(/>Edit</g)).toHaveLength(1);
+    expect(html).toContain('<a href="https://bank.example/tx/2" target="_blank" rel="noopener noreferrer"');
+  });
+
+  it("has no actions column when no row has an action", async () => {
+    expect(await renderTable({ state: "ready", data: [rows[0] as Row] })).not.toContain("Actions");
+  });
+});
+
+describe("EditDialog", () => {
+  it("is a labelled modal with a way out", async () => {
+    const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
+    i18n.addResourceBundle("en", "ledger", { forms: { edit: "Edit the entry" } });
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <EditDialog title="ledger:forms.edit" onClose={() => {}}>
+          <p>form</p>
+        </EditDialog>
+      </I18nextProvider>,
+    );
+    expect(html).toMatch(/^<div role="dialog" aria-modal="true" aria-label="Edit the entry"/);
+    expect(html).toContain(">Cancel</button>");
+    expect(html).toContain("<p>form</p>");
   });
 });

@@ -9,6 +9,7 @@ export {
   STRING_FORMATS,
   visibleConfigSchema,
 } from "./config-schema.ts";
+export { type FieldErrors, validateConfig } from "./config-values.ts";
 export {
   type Cadence,
   type Clock,
@@ -43,4 +44,5 @@ export {
   referencedPaths,
   SemverRangeSchema,
 } from "./manifest.ts";
+export { hasRole, ROLES, requireRole } from "./roles.ts";
 export { tablePrefix, tables } from "./tables.ts";

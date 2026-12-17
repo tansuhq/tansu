@@ -8,6 +8,7 @@ import {
   nextSort,
   pageArrived,
   type Row,
+  rowAction,
   sortRows,
   tableState,
   tableUrl,
@@ -200,5 +201,26 @@ describe("pageArrived", () => {
     });
     expect(logs).toEqual([expect.stringMatching(/^tansu: unexpected response: /)]);
     expect(pageArrived(asked, { status: "loading" })).toBe(asked);
+  });
+});
+
+describe("rowAction", () => {
+  it("offers the edit form, or nothing, for an ordinary row", () => {
+    expect(rowAction({ id: 1 }, true)).toEqual({ kind: "edit" });
+    expect(rowAction({ id: 1, sourceUrl: null }, true)).toEqual({ kind: "edit" });
+    expect(rowAction({ id: 1 }, false)).toBeNull();
+  });
+
+  it("links a connector's row to its source instead, only over http or https without credentials", () => {
+    expect(rowAction({ id: 1, sourceUrl: "https://bank.example/tx/1" }, true)).toEqual({
+      kind: "source",
+      href: "https://bank.example/tx/1",
+    });
+    expect(rowAction({ id: 1, sourceUrl: "http://bank.example" }, false)).toEqual({
+      kind: "source",
+      href: "http://bank.example/",
+    });
+    for (const sourceUrl of ["javascript:alert(1)", "data:text/html,x", "https://u:p@bank.example", "not a url", 5])
+      expect(rowAction({ id: 1, sourceUrl }, true)).toBeNull();
   });
 });

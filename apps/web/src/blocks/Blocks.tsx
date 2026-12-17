@@ -1,10 +1,11 @@
-import { type ChartColours, cartesianOption, formatValue } from "@tansuhq/ui";
+import { type ChartColours, chartOption, formatValue } from "@tansuhq/ui";
 import {
   type BlockSpec,
   type ChartData,
-  ChartDataSchema,
   type ChartSpec,
+  chartDataSchema,
   dataUrl,
+  editForm,
   type KpiData,
   KpiDataSchema,
   type KpiSpec,
@@ -13,7 +14,18 @@ import {
   TableDataSchema,
   type TableSpec,
 } from "@tansuhq/ui/spec";
-import { lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { chartEmpty, missingSeries, modeOf, themeColours, watchMode } from "./chart.ts";
 import { FormatContext, useScope } from "./context.ts";
@@ -22,7 +34,17 @@ import { FormBlock } from "./Form.tsx";
 import { GRID, spanClass } from "./grid.ts";
 import { DELTA_CLASS, kpiDelta } from "./kpi.ts";
 import { safeUrl, useGeneration, useOutcome } from "./load.ts";
-import { ariaSort, cellText, type Later, nextSort, pageArrived, type Row, tableState, tableUrl } from "./table.ts";
+import {
+  ariaSort,
+  cellText,
+  type Later,
+  nextSort,
+  pageArrived,
+  type Row,
+  rowAction,
+  tableState,
+  tableUrl,
+} from "./table.ts";
 
 /** A block's card: its title, then the content or the state that stands in for it. */
 export function BlockFrame<T>({
@@ -96,6 +118,7 @@ function KpiBlock({ plugin, spec }: { plugin: string; spec: KpiSpec }) {
 
 const CELL = "py-1 pe-3 last:pe-0";
 const ALIGN = { start: "text-start", end: "text-end" } as const;
+const ROW_ACTION = "text-sm text-text underline hover:text-text-muted active:opacity-80";
 const LINK = "h-control text-sm text-text underline hover:text-text-muted active:opacity-80 disabled:opacity-50";
 
 export type MoreRows = { loading: boolean; failed: boolean; onMore: () => void };
@@ -106,76 +129,138 @@ export function TableView({
   sort,
   onSort,
   more,
+  onEdit,
 }: {
   spec: TableSpec;
   view: BlockView<Row[]>;
   sort: Sort | null;
   onSort: (field: string) => void;
   more?: MoreRows | undefined;
+  /** Opens the row's edit form; without it, no row is editable. */
+  onEdit?: ((row: Row) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const format = useContext(FormatContext);
+  const actionsOf = (rows: readonly Row[]) => rows.map((row) => rowAction(row, onEdit !== undefined));
   return (
     <BlockFrame title={spec.title} view={view} empty={spec.empty}>
-      {(rows) => (
-        <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-text-muted">
-                  {spec.columns.map((column) => {
-                    const order = ariaSort(sort, column.field);
-                    return (
-                      <th
-                        key={column.field}
-                        scope="col"
-                        aria-sort={order}
-                        className={`${CELL} font-normal ${ALIGN[column.align ?? "start"]}`}
-                      >
-                        {column.sortable ? (
-                          <button
-                            type="button"
-                            onClick={() => onSort(column.field)}
-                            className="underline-offset-2 hover:text-text hover:underline"
-                          >
-                            {t(column.label)}
-                            {order ? <span aria-hidden="true">{order === "ascending" ? " ↑" : " ↓"}</span> : null}
-                          </button>
-                        ) : (
-                          t(column.label)
-                        )}
+      {(rows) => {
+        const actions = actionsOf(rows);
+        const withActions = actions.some((action) => action !== null);
+        return (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-text-muted">
+                    {spec.columns.map((column) => {
+                      const order = ariaSort(sort, column.field);
+                      return (
+                        <th
+                          key={column.field}
+                          scope="col"
+                          aria-sort={order}
+                          className={`${CELL} font-normal ${ALIGN[column.align ?? "start"]}`}
+                        >
+                          {column.sortable ? (
+                            <button
+                              type="button"
+                              onClick={() => onSort(column.field)}
+                              className="underline-offset-2 hover:text-text hover:underline"
+                            >
+                              {t(column.label)}
+                              {order ? <span aria-hidden="true">{order === "ascending" ? " ↑" : " ↓"}</span> : null}
+                            </button>
+                          ) : (
+                            t(column.label)
+                          )}
+                        </th>
+                      );
+                    })}
+                    {withActions ? (
+                      <th scope="col" className={`${CELL} font-normal`}>
+                        <span className="sr-only">{t("blocks.table.actions")}</span>
                       </th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, index) => {
+                    const action = actions[index] ?? null;
+                    return (
+                      <tr key={`${typeof row.id}:${row.id}`} className="border-t-hairline">
+                        {spec.columns.map((column) => (
+                          <td
+                            key={column.field}
+                            className={`${CELL} ${ALIGN[column.align ?? "start"]}${column.format ? " tabular" : ""}`}
+                          >
+                            {cellText(column, row[column.field], { ...format })}
+                          </td>
+                        ))}
+                        {withActions ? (
+                          <td className={`${CELL} text-end`}>
+                            {action?.kind === "edit" ? (
+                              <button type="button" onClick={() => onEdit?.(row)} className={ROW_ACTION}>
+                                {t("blocks.table.edit")}
+                              </button>
+                            ) : action?.kind === "source" ? (
+                              <a href={action.href} target="_blank" rel="noopener noreferrer" className={ROW_ACTION}>
+                                {t("blocks.table.source")}
+                              </a>
+                            ) : null}
+                          </td>
+                        ) : null}
+                      </tr>
                     );
                   })}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={`${typeof row.id}:${row.id}`} className="border-t-hairline">
-                    {spec.columns.map((column) => (
-                      <td
-                        key={column.field}
-                        className={`${CELL} ${ALIGN[column.align ?? "start"]}${column.format ? " tabular" : ""}`}
-                      >
-                        {cellText(column, row[column.field], { ...format })}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {more ? (
-            <div className="flex items-center gap-2">
-              <button type="button" disabled={more.loading} onClick={more.onMore} className={LINK}>
-                {t("blocks.loadMore")}
-              </button>
-              {more.failed ? <p className="text-sm text-bad">{t("blocks.error")}</p> : null}
+                </tbody>
+              </table>
             </div>
-          ) : null}
-        </>
-      )}
+            {more ? (
+              <div className="flex items-center gap-2">
+                <button type="button" disabled={more.loading} onClick={more.onMore} className={LINK}>
+                  {t("blocks.loadMore")}
+                </button>
+                {more.failed ? <p className="text-sm text-bad">{t("blocks.error")}</p> : null}
+              </div>
+            ) : null}
+          </>
+        );
+      }}
     </BlockFrame>
+  );
+}
+
+/** A row's edit form over the page; Escape or the close button leaves it. */
+export function EditDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Focus moves into the dialog, and Escape leaves it from anywhere on the page.
+    box.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div
+      ref={box}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t(title)}
+      className="fixed inset-0 z-10 flex items-center justify-center bg-background/80 p-grid"
+    >
+      <div className="flex max-h-full w-full max-w-xl flex-col gap-2 overflow-y-auto border-hairline bg-surface-raised p-4">
+        <div className="flex justify-end">
+          <button type="button" onClick={onClose} className={ROW_ACTION}>
+            {t("blocks.form.cancel")}
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -199,14 +284,25 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
       setLater((previous) => (previous?.from === from ? pageArrived(previous, outcome) : previous)),
     );
   };
+  const form = editForm(spec);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const close = useCallback(() => setEditing(null), []);
   return (
-    <TableView
-      spec={spec}
-      view={view}
-      sort={sort}
-      onSort={(field) => setSort(nextSort(sort, field))}
-      more={more ? { loading: more.loading, failed: more.failed, onMore } : undefined}
-    />
+    <>
+      <TableView
+        spec={spec}
+        view={view}
+        sort={sort}
+        onSort={(field) => setSort(nextSort(sort, field))}
+        more={more ? { loading: more.loading, failed: more.failed, onMore } : undefined}
+        onEdit={form ? setEditing : undefined}
+      />
+      {form && editing ? (
+        <EditDialog title={form.title} onClose={close}>
+          <FormBlock plugin={plugin} spec={form} row={editing} onClose={close} />
+        </EditDialog>
+      ) : null}
+    </>
   );
 }
 
@@ -230,7 +326,7 @@ export function ChartView({
   const option = useMemo(
     () =>
       data &&
-      cartesianOption(spec.chart, data, colours, format, {
+      chartOption(spec.chart, data, colours, format, {
         series: (key) => t(key),
         trend: (series) => t("blocks.chart.trend", { series }),
       }),
@@ -252,7 +348,11 @@ export function ChartView({
 const documentRoot = () => (typeof document === "undefined" ? null : document.documentElement);
 
 function ChartBlock({ plugin, spec }: { plugin: string; spec: ChartSpec }) {
-  const view = blockView(useOutcome(safeUrl(() => dataUrl(plugin, spec.data))), ChartDataSchema, chartEmpty);
+  const view = blockView(
+    useOutcome(safeUrl(() => dataUrl(plugin, spec.data))),
+    chartDataSchema(spec.chart.kind),
+    (data) => chartEmpty(spec.chart.kind, data),
+  );
   const mode = useSyncExternalStore(
     (listener) => watchMode(documentRoot(), listener),
     () => modeOf(documentRoot()),

@@ -19,6 +19,7 @@
     "build": "tsc -b tsconfig.json tsconfig.testing.json"
   },
   "dependencies": {
+    "@cfworker/json-schema": "4.1.8",
     "@tansuhq/contracts": "0.0.0",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "5.0.3",

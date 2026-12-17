@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { SessionUser } from "../auth/client.ts";
 import { FormatContext } from "../blocks/context.ts";
 import type { CatalogInstance } from "../catalog.ts";
+import type { NavNode } from "../nav.ts";
 import { followLink } from "../routes.ts";
 import { AccountSection } from "./AccountSection.tsx";
 import {
@@ -18,6 +19,7 @@ import { type AuthStatusState, startAuthStatus } from "./instance-auth.ts";
 import { ManagePlugins } from "./ManagePlugins.tsx";
 import { PluginCatalog } from "./PluginCatalog.tsx";
 import { SettingsFields } from "./SettingsForm.tsx";
+import { SidebarSection } from "./SidebarSection.tsx";
 import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
 import { UsersSection } from "./UsersSection.tsx";
 
@@ -154,8 +156,11 @@ export function SettingsPage({
   username,
   settings,
   instance,
+  nav = [],
 }: {
   section?: Section;
+  /** The sidebar's tree before the user's own order, for Sidebar. */
+  nav?: readonly NavNode[];
   /** The signed-in user's id, for Users. */
   self?: number;
   /** The signed-in user's name, for Account. */
@@ -182,6 +187,7 @@ export function SettingsPage({
         {choice.section === "plugins" ? <PluginsSection settings={settings} catalog={userRole === "admin"} /> : null}
         {choice.section === "instance" ? <InstanceSection instance={instance} /> : null}
         {choice.section === "users" ? <UsersSection self={self ?? 0} /> : null}
+        {choice.section === "sidebar" ? <SidebarSection nodes={nav} /> : null}
         {choice.section === "account" ? <AccountSection username={username ?? ""} /> : null}
         {choice.section === "appearance" || choice.section === "backups" ? (
           <p className="text-text-muted">{t("settings.later")}</p>

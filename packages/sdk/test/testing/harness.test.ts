@@ -1,8 +1,11 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineContract } from "@tansuhq/contracts";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { definePlugin } from "../../src/host-api.ts";
+import { definePlugin, type Role } from "../../src/host-api.ts";
+import { requireRole } from "../../src/roles.ts";
 import { createHarness, TEST_INSTANCE, TEST_NOW } from "../../src/testing/harness.ts";
 import tideLog from "./fixtures/tide-log/src/index.ts";
 
@@ -200,6 +203,84 @@ describe("createHarness", () => {
     const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides, fetch });
     expect(await (await harness.api.http.fetch("https://example.invalid")).text()).toBe("ok");
     harness.close();
+  });
+
+  it("honours requireRole on a route, on top of the default rules", async () => {
+    const plugin = definePlugin({
+      setup(api) {
+        api.provide("tide-log@1", { count: () => ({ count: 0 }) });
+        api.routes((app) => {
+          app.get("/report", requireRole("editor"), (c) => c.json({ by: c.get("user").id }));
+          app.delete("/entries", requireRole("admin"), (c) => c.body(null, 204));
+        });
+      },
+    });
+    const harness = await createHarness({ dir, plugin, contracts, providers: tides });
+    const as = (role: Role) => ({ user: { id: 4, role } });
+    const statuses = await Promise.all(
+      (["viewer", "editor", "admin"] as const).map(async (role) => [
+        role,
+        (await harness.request("/report", as(role))).status,
+        (await harness.request("/entries", { method: "DELETE", ...as(role) })).status,
+      ]),
+    );
+    expect(statuses).toEqual([
+      ["viewer", 403, 403],
+      ["editor", 200, 403],
+      ["admin", 200, 204],
+    ]);
+    harness.close();
+  });
+});
+
+describe("createHarness and settings", () => {
+  it("refuses settings the server would refuse, at creation and on config.changed", async () => {
+    await expect(
+      createHarness({ dir, plugin: tideLog, contracts, providers: tides, config: { harbour: "", depth: 3 } }),
+    ).rejects.toThrow(
+      "harness: tide-log settings are not valid: harbour (validation.tooShort), depth (validation.unknown)",
+    );
+    const harness = await createHarness({
+      dir,
+      plugin: tideLog,
+      contracts,
+      providers: tides,
+      config: { harbour: "Eastport" },
+    });
+    expect(harness.api.config).toEqual({ harbour: "Eastport" });
+    await expect(harness.dispatch("config.changed", { config: { harbour: 4 } as never })).rejects.toThrow(
+      "harbour (validation.type)",
+    );
+    expect(harness.api.config).toEqual({ harbour: "Eastport" });
+    harness.close();
+  });
+
+  it("refuses settings for a plugin without a schema, and a schema outside the dialect", async () => {
+    const root = mkdtempSync(join(tmpdir(), "tansu-harness-"));
+    const write = (name: string, tansu: Record<string, unknown>, files: Record<string, string> = {}) => {
+      const at = join(root, name);
+      mkdirSync(at);
+      const manifest = { manifest: 1, id: name, kind: "domain", runtimes: ["node"], ...tansu };
+      writeFileSync(join(at, "package.json"), JSON.stringify({ engines: { tansu: ">=0.0.0" }, tansu: manifest }));
+      for (const [file, text] of Object.entries(files)) writeFileSync(join(at, file), text);
+      return at;
+    };
+    const plain = definePlugin({ setup() {} });
+    const bare = write("bare", {});
+    await expect(createHarness({ dir: bare, plugin: plain, config: { a: 1 } })).rejects.toThrow(
+      "harness: bare has settings but declares no configSchema",
+    );
+    (await createHarness({ dir: bare, plugin: plain, config: {} })).close();
+    const odd = write("odd", { configSchema: "c.json" }, { "c.json": JSON.stringify({ type: "string" }) });
+    await expect(createHarness({ dir: odd, plugin: plain })).rejects.toThrow(/harness: c\.json: /);
+  });
+
+  it("refuses a package without engines.tansu, as the loader does", async () => {
+    const root = mkdtempSync(join(tmpdir(), "tansu-harness-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ tansu: { manifest: 1, id: "loose", kind: "domain" } }));
+    await expect(createHarness({ dir: root, plugin: definePlugin({ setup() {} }) })).rejects.toThrow(
+      "harness: engines.tansu is missing or not a semver range",
+    );
   });
 });
 

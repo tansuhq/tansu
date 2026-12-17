@@ -20,7 +20,10 @@
   "chart": {
     "title": "Lunghezza per nome",
     "name": "Nome",
-    "greeting": "Saluto"
+    "greeting": "Saluto",
+    "letters": "Nomi per iniziale",
+    "tree": "Nomi sotto la loro iniziale",
+    "flow": "Dall'iniziale alla lunghezza del nome"
   },
   "form": {
     "title": "Aggiungi un nome",
@@ -28,6 +31,10 @@
     "nameHelp": "Entra nella tabella dei saluti finché il server non riparte.",
     "add": "Aggiungi",
     "taken": "Quel nome è già nella tabella."
+  },
+  "rename": {
+    "title": "Rinomina",
+    "save": "Salva"
   },
   "settings": {
     "shout": "Urla",
