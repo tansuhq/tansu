@@ -19,5 +19,9 @@
   "dependencies": {
     "@tansuhq/sdk": "0.0.0",
     "@tansuhq/ui": "0.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5"
   }
 }

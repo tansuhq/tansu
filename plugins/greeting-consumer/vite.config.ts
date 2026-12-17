@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -10,13 +11,18 @@ import { defineConfig } from "vite";
 const SHARED = ["react", "react/jsx-runtime", "@tansuhq/ui", "@tansuhq/ui/spec"];
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   build: {
     outDir: "dist/pages",
     // Only dist/pages: tsc writes the plugin's own code beside it in dist/.
     emptyOutDir: true,
+    // Library mode joins all CSS into one file unless split: the stylesheet is its own entry.
+    cssCodeSplit: true,
     lib: {
-      entry: { hello: fileURLToPath(new URL("src/pages/hello.tsx", import.meta.url)) },
+      entry: {
+        hello: fileURLToPath(new URL("src/pages/hello.tsx", import.meta.url)),
+        pages: fileURLToPath(new URL("src/pages/pages.css", import.meta.url)),
+      },
       formats: ["es"],
     },
     rolldownOptions: { external: SHARED },

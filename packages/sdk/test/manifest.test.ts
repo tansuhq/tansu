@@ -22,6 +22,7 @@ export const valid = () => ({
   locales: "locales",
   ui: {
     sdk: "^1.0.0",
+    css: "dist/pages.css",
     pages: [
       { id: "goals", title: "savings-goals:pages.goals", spec: "ui/goals.page.json" },
       { id: "planner", title: "savings-goals:pages.planner", module: "dist/planner.js", role: "editor" },
@@ -123,6 +124,13 @@ describe("PluginManifestSchema", () => {
         delete (m.ui as { sdk?: string }).sdk;
       },
       /^ui\.sdk: a custom page/,
+    ],
+    [
+      "ui.css without a custom page",
+      (m) => {
+        m.ui.pages[1] = { id: "planner", title: "savings-goals:pages.planner", spec: "ui/planner.page.json" } as never;
+      },
+      /^ui\.css: ui\.css styles custom pages/,
     ],
     [
       "ui.sdk not a range",
@@ -276,6 +284,7 @@ describe("referencedPaths", () => {
       { path: "config.schema.json", type: "file", field: "configSchema" },
       { path: "migrations", type: "dir", field: "migrations" },
       { path: "locales", type: "dir", field: "locales" },
+      { path: "dist/pages.css", type: "file", field: "ui.css" },
       { path: "ui/goals.page.json", type: "file", field: "ui.pages[0].spec" },
       { path: "dist/planner.js", type: "file", field: "ui.pages[1].module" },
       { path: "ui/progress.widget.json", type: "file", field: "ui.widgets[0].spec" },

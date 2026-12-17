@@ -48,7 +48,7 @@ describe("the hello custom page", () => {
 
   it("renders the mark until the greeting arrives, with a decorative icon from the UI kit", () => {
     const html = renderToStaticMarkup(<HelloPage plugin="greeting-consumer" params={{}} />);
-    expect(html).toContain(`<h1 class="font-display text-2xl">${MISSING}</h1>`);
+    expect(html).toContain(`<h1 class="font-display text-2xl tracking-wide">${MISSING}</h1>`);
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
 });

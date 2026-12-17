@@ -1,0 +1,15 @@
+/*
+ * For a plugin's custom-page stylesheet (ADR 0028): the theme's token
+ * utilities, referenced, never emitted. A plugin's own CSS entry imports this,
+ * names its sources and nests the utilities under its scope:
+ *
+ *   @import "@tansuhq/ui/page.css";
+ *   @source "./";
+ *   @layer utilities {
+ *     [data-tansu-plugin="<plugin id>"] {
+ *       @tailwind utilities;
+ *     }
+ *   }
+ */
+@reference "tailwindcss/theme.css";
+@reference "./tokens.css";

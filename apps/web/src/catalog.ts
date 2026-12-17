@@ -4,8 +4,16 @@ import type { NavEntry } from "./nav.ts";
 // What GET /api/_tansu/ui returns (apps/server/src/ui-catalog.ts), as the
 // shell reads it.
 
-/** A custom page: an ESM module at `url`, built against the `@tansuhq/ui` range `sdk`. */
-export type CatalogModulePage = { plugin: string; id: string; title: string; kind: "module"; url: string; sdk: string };
+/** A custom page: an ESM module at `url`, built against the `@tansuhq/ui` range `sdk`, styled by `css` when given. */
+export type CatalogModulePage = {
+  plugin: string;
+  id: string;
+  title: string;
+  kind: "module";
+  url: string;
+  sdk: string;
+  css?: string;
+};
 export type CatalogPage =
   { plugin: string; id: string; title: string; kind: "spec"; spec: PageSpec } | CatalogModulePage;
 export type CatalogWidget = {
