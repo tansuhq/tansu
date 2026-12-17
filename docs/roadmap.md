@@ -2,7 +2,7 @@
 
 From foundations to v1.0.0. Each row below is one future issue: one contract or behaviour, verifiable on its own, sized for one PR of under about 400 changed lines of production code ([process](process.md#backlog)). Titles are written as the PR title will be. `human` marks a slice in an area that needs a human merge.
 
-M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; the issues for later milestones are created after gate 1, when the maintainer approves this page. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
+M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
 
 ## Gates
 
@@ -81,6 +81,8 @@ The core boots in Docker, a toy plugin provides a contract another consumes, the
 | M2-28 | `test(core): run the SDK harness and the core over the same fixtures` | one fixture plugin goes through `@tansuhq/sdk/testing` and the real loader in a core test, and both agree on registrations, roles and contract checks | |
 | M2-29 | `fix(server): answer errors in one shape` | every `/api` error is `{ error: { code, message } }`, the server's own 404, 500 and 503 included (#46) | |
 | M2-30 | `build: keep plugins behind the SDK boundary` | a gate in `verify` fails a plugin that imports the core, an adapter, an app or another plugin, in its source or its `package.json` (rule 32, [ADR 0027](adr/0027-plugins-in-the-monorepo.md)) | |
+
+Done on 17 December 2026. Five issues joined the milestone while it ran, each found by a slice above: #105 (an async transaction on `node:sqlite` committed before its callback ended; rule 33), #117 (edit a table row in its form), #120 (disable a plugin without uninstalling it), #129 (the `node --permission` report from M2-24) and #130 (the server runs under `node --permission`, npm moves to the supervisor; [ADR 0029](adr/0029-server-permission-profile.md)).
 
 ## M3: Cash flow
 

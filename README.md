@@ -8,7 +8,11 @@
 
 Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept at home rather than in a bank. Tansu is a self-hosted, plugin-based personal finance dashboard: a small core hosts plugins, the way Homebridge hosts accessory plugins.
 
-> **Status: pre-alpha.** The walking skeleton runs: the core boots in Docker, sets up an administrator, loads plugins, shows their pages, widgets and settings, and installs plugins from an npm registry. There are no finance features yet: the only plugins are two toy ones that exercise the plugin system. The architecture, the decisions and the plan are in [`docs/`](docs/).
+> **Status: pre-alpha.** The platform is done; the finance is not. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. The only plugins so far are two toy ones that greet people by name: the screenshots below show them, on the plain skeleton theme. Expenses and income come next ([roadmap](docs/roadmap.md#m3-cash-flow)). The architecture, the decisions and the plan are in [`docs/`](docs/).
+
+<p align="center">
+  <img src="docs/assets/screenshots/page-light.png" width="860" alt="A plugin page in Tansu: three KPI cards, a bar and line chart, and below them a pie chart, a treemap and a Sankey diagram, all drawn from the toy greeting plugin's names">
+</p>
 
 ## What it will be
 
@@ -18,7 +22,25 @@ Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept
 - **One `docker run`.** Everything lives in one volume; upgrades keep your data and your plugins.
 - **International.** English and Italian UI, any base currency, and country packs for tax and pension rules (Italy first).
 
-## Try the walking skeleton
+## What already works
+
+Everything below is the core and the shell, with no finance in them: each feature exists so that the finance plugins can rely on it.
+
+- **Plugins.** Settings → Plugins searches npm for Tansu plugins, shows a package's manifest, contracts and trust statement before it installs, and restarts into it. Tansu installs with no install scripts, refuses native code and backs up the database first; if the new plugin keeps the server from booting, the previous set comes back, and if that fails too the server starts in safe mode with third-party plugins off. Plugins can be disabled, upgraded, uninstalled and purged.
+- **What plugins can draw.** KPI cards, cartesian charts (bars, lines, trend lines), pie, treemap and Sankey charts, tables with paging and row editing, and forms, all declared as data and drawn by the shell; a plugin that needs more ships a custom page with its own stylesheet. Each user arranges their own Home grid and sidebar.
+- **What plugins can use.** Contracts between plugins, scheduled jobs in the instance's time zone, an HTTP client with timeouts and size limits, settings forms generated from a JSON schema, write-only secrets that never come back from the API or reach the logs, and export and import hooks.
+- **People.** An administrator, editors and viewers, by invite link. Passwords hashed with argon2id, passkeys, TOTP with recovery codes, or a trusted header from an authenticating proxy such as Authelia.
+- **Your data.** Daily backups with retention, a copy before every plugin change, a download of the whole database, a restore from it, and a zip export of each plugin's data as CSV and JSON.
+- **The shell.** English and Italian, light and dark, per-user theme plugins, and installable as a PWA. The server runs under Node's permission model, writing only to its data folder.
+
+| | |
+|---|---|
+| ![The same plugin page in the dark scheme](docs/assets/screenshots/page-dark.png) | ![The Home grid while it is being arranged: each widget has buttons to move, resize and remove it](docs/assets/screenshots/home-arrange.png) |
+| Dark scheme, from the system setting | Arranging Home: buttons, keyboard or drag |
+| ![Settings, Plugins: the installed plugins, their scheduled jobs and the catalog](docs/assets/screenshots/settings-plugins.png) | ![Settings, Backups: the schedule, the list of backups and the export](docs/assets/screenshots/settings-backups.png) |
+| Plugins, their scheduled jobs and the catalog | Backups, export and restore |
+
+## Try it
 
 There is no published image yet, so build it from this repository (Docker with Compose):
 
@@ -30,9 +52,9 @@ docker compose up --build
 
 Open http://localhost:7070. On first boot Tansu asks for the administrator's username and password, the base currency, the language, the number format and the time zone. Anyone who can reach the port before that form is sent can become the administrator, so finish setup before exposing the instance.
 
-Everything Tansu writes lives in the `tansu-data` volume: the database, its backups and the installed plugins. Configuration is a handful of `TANSU_*` environment variables, listed in [operations](docs/operations.md).
+Everything Tansu writes lives in the `tansu-data` volume: the database, its backups and the installed plugins. Configuration is a handful of `TANSU_*` environment variables, listed in [operations](docs/operations.md). Passkeys need `TANSU_PUBLIC_URL` with `https` (or `http://localhost`).
 
-Installing a plugin has no screen yet: an administrator calls `POST /api/_tansu/plugins/install` ([plugin API](docs/plugin-api.md#install-upgrade-and-removal)). Tansu checks the manifest, installs the package with npm and no install scripts, rejects native code, backs up the database and restarts; if the new plugin keeps the server from starting, the previous plugins come back.
+To write a plugin, read the [plugin guide](docs/plugin-guide.md). Its template, [`create-tansu-plugin`](packages/create-tansu-plugin), is not on npm yet: until the first release, run it from this repository.
 
 ## Documentation
 
@@ -49,7 +71,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Every commit carries a DCO sign-off; th
 
 ## Licence
 
-The core, the app and the standard plugins are licensed under the [GNU AGPL v3](LICENSE). The plugin SDK, the contracts, the UI kit, the CLI and the default theme will be MIT. Third-party plugins that talk to Tansu only through the SDK and contracts will be free to choose any licence, through an additional permission under the AGPL ([ADR 0026](docs/adr/0026-plugin-licence-exception.md)). The name "Tansu" is covered by [TRADEMARK.md](TRADEMARK.md).
+The core, the app and the standard plugins are licensed under the [GNU AGPL v3](LICENSE). The plugin SDK, the contracts, the UI kit, the CLI, `create-tansu-plugin` and the default theme are MIT. Third-party plugins that talk to Tansu only through the SDK and contracts will be free to choose any licence, through an additional permission under the AGPL ([ADR 0026](docs/adr/0026-plugin-licence-exception.md)). The name "Tansu" is covered by [TRADEMARK.md](TRADEMARK.md).
 
 ## Credits
 

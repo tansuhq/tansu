@@ -67,7 +67,7 @@ Open the PR as usual, label it `needs-human`, and **do not enable auto-merge**. 
 |---|---|
 | **Without asking** | Commit and push to your own branches; open PRs; enable auto-merge outside the areas above; update a branch from `main`; create and label issues (`ready` only within the approved roadmap); squash-merge a `clean` Dependabot minor or patch PR with its head SHA pinned. |
 | **Ask every time** | Release tags; npm publish; publishing release images; repository settings; new secrets; any message addressed to people outside this repository's own PRs and issues; contact with third parties (managed hosts included); any irreversible action outside the repository. |
-| **Never** | Skip, disable or quarantine a test to get green; lower a coverage threshold; edit a shipped migration; widen the audit allowlist without an [accepted-risks.md](architecture/accepted-risks.md) entry that has a trigger; force-push `main`; put real financial data anywhere: code, fixtures, issues, PRs, screenshots. Demo data comes from the synthetic household generator (`scripts/demo-data`, from M9). |
+| **Never** | Skip, disable or quarantine a test to get green; lower a coverage threshold; edit a shipped migration; widen the audit allowlist without an [accepted-risks.md](architecture/accepted-risks.md) entry that has a trigger; force-push `main`; put real financial data anywhere: code, fixtures, issues, PRs, screenshots. Demo data comes from the synthetic household generator (`scripts/demo-data`, from M3). |
 
 ## Operating loop
 
