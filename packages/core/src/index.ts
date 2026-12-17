@@ -161,6 +161,15 @@ export {
   resolveVersion,
 } from "./plugins/install.ts";
 export {
+  type Leftover,
+  type LeftoverTable,
+  leftoverRoutes,
+  listLeftovers,
+  type PurgeOutcome,
+  purgePlugin,
+  tablePrefix,
+} from "./plugins/leftovers.ts";
+export {
   type LoadedPlugin,
   type LoadOptions,
   loadPlugins,

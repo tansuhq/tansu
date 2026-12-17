@@ -136,14 +136,27 @@ function gypfile(path: string): boolean {
 }
 
 /** The change the next boot must confirm (ADR 0022). */
-export type PendingChange = { package: string; version: string; at: string; rolledBack: boolean };
+export type PendingChange = {
+  package: string;
+  version: string;
+  at: string;
+  rolledBack: boolean;
+  /** What changed; an install when absent. */
+  action?: "install" | "uninstall";
+};
 
 export function readPendingChange(dir: string): PendingChange | null {
   try {
     const value = JSON.parse(readFileSync(join(dir, MARKER_FILE), "utf8")) as Record<string, unknown>;
     const { package: name, version, at } = value;
     if (typeof name !== "string" || typeof version !== "string" || typeof at !== "string") return null;
-    return { package: name, version, at, rolledBack: value.rolledBack === true };
+    return {
+      package: name,
+      version,
+      at,
+      rolledBack: value.rolledBack === true,
+      ...(value.action === "uninstall" ? { action: "uninstall" as const } : {}),
+    };
   } catch {
     return null;
   }

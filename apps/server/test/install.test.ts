@@ -343,6 +343,63 @@ describe("the dry run", () => {
   });
 });
 
+describe("uninstall", () => {
+  function installed(overrides: Partial<InstallerOptions> = {}) {
+    const env = setup(overrides);
+    mkdirSync(env.dir, { recursive: true });
+    writeFileSync(join(env.dir, "package.json"), JSON.stringify({ dependencies: { [HELLO]: "1.0.0" } }));
+    return env;
+  }
+
+  it("rolls back when npm fails or the backup fails, and leaves no marker", async () => {
+    const npmFails = installed({
+      npm: async (args) => {
+        if (args[0] === "uninstall") throw new Error("npm uninstall failed: EACCES");
+      },
+    });
+    expect(await npmFails.installer.uninstall(HELLO)).toMatchObject({ status: 502, code: "uninstall_failed" });
+    expect(npmFails.dependencies()).toEqual({ [HELLO]: "1.0.0" });
+    expect(readPendingChange(npmFails.dir)).toBeNull();
+
+    const backupFails = installed({
+      npm: async () => {},
+      backup: async () => {
+        throw new Error("disk full");
+      },
+    });
+    expect(await backupFails.installer.uninstall(HELLO)).toMatchObject({ status: 500, code: "backup_failed" });
+    expect(readPendingChange(backupFails.dir)).toBeNull();
+
+    const stuck = installed({
+      npm: async (args) => {
+        if (args[0] !== "ci") throw new Error("npm uninstall failed");
+        throw new Error("npm ci failed");
+      },
+    });
+    writeFileSync(join(stuck.dir, "package-lock.json"), "{}");
+    expect(await stuck.installer.uninstall(HELLO)).toMatchObject({ status: 500, code: "rollback_failed" });
+  });
+
+  it("refuses while another change waits, and once it succeeded until the restart", async () => {
+    const env = installed({ npm: async () => {} });
+    writePendingChange(env.dir, { package: HELLO, version: "1.0.0", at: "x", rolledBack: false });
+    expect(await env.installer.uninstall(HELLO)).toMatchObject({ status: 409, code: "change_pending" });
+    env.confirm();
+    expect(await env.installer.uninstall(HELLO)).toMatchObject({ ok: true, package: HELLO, version: "1.0.0" });
+    expect(readPendingChange(env.dir)).toMatchObject({ package: HELLO, action: "uninstall" });
+    env.confirm();
+    expect(await env.installer.uninstall(HELLO)).toMatchObject({ status: 409 });
+  });
+
+  it("reads a malformed or missing package.json as nothing installed", async () => {
+    const env = setup();
+    expect(await env.installer.uninstall(HELLO)).toMatchObject({ status: 404, code: "not_installed" });
+    mkdirSync(env.dir, { recursive: true });
+    writeFileSync(join(env.dir, "package.json"), JSON.stringify({ dependencies: "nope" }));
+    expect(await env.installer.uninstall(HELLO)).toMatchObject({ status: 404 });
+  });
+});
+
 describe("the plugin tree", () => {
   const fresh = () => mkdtempSync(join(tmpdir(), "tansu-tree-"));
 
