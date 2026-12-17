@@ -40,7 +40,7 @@ export default function HelloPage({ params }: PageProps) {
   return (
     <section className="flex items-center gap-2">
       <Icon aria-hidden="true" className="size-5 shrink-0" />
-      <h1 className="font-display text-2xl">{text}</h1>
+      <h1 className="font-display text-2xl tracking-wide">{text}</h1>
     </section>
   );
 }

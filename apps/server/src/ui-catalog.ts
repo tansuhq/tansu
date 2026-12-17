@@ -23,6 +23,8 @@ export type CatalogPage =
       url: string;
       /** The `@tansuhq/ui` range the page was built against; the shell refuses to mount it outside that range. */
       sdk: string;
+      /** The plugin's page stylesheet (ADR 0028), linked before the page mounts. */
+      css?: string;
     };
 export type CatalogWidget = {
   plugin: string;
@@ -111,6 +113,7 @@ export function uiCatalog(
           kind: "module",
           url: pluginAssetUrl(plugin, version ?? "", page.module),
           sdk: ui.sdk ?? "",
+          ...(ui.css ? { css: pluginAssetUrl(plugin, version ?? "", ui.css) } : {}),
         });
       } else {
         const resolved = specs.get(specKey(plugin, "page", page.id));

@@ -3,7 +3,7 @@ import { I18nextProvider } from "react-i18next";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogModulePage } from "../src/catalog.ts";
 import { CustomPageView, PageErrorBoundary } from "../src/custom/CustomPage.tsx";
-import { compatible, importPage, lazyPage, paramsOf } from "../src/custom/page.ts";
+import { compatible, htmlLink, importPage, lazyPage, linkStylesheet, loadPage, paramsOf } from "../src/custom/page.ts";
 import { createI18n } from "../src/i18n.ts";
 
 const page = (sdk: string): CatalogModulePage => ({
@@ -74,6 +74,56 @@ describe("lazyPage and paramsOf", () => {
   });
 });
 
+describe("page stylesheets", () => {
+  /** A document that records the links appended to its head. */
+  function fakeDocument() {
+    const appended: { rel: string; href: string; onload: (() => void) | null; onerror: (() => void) | null }[] = [];
+    const doc = {
+      createElement: () => ({ rel: "", href: "", onload: null, onerror: null }),
+      head: { append: (node: (typeof appended)[number]) => appended.push(node) },
+    };
+    return { doc: doc as never, appended };
+  }
+
+  it("htmlLink adds a stylesheet link and settles on load or on error", async () => {
+    const { doc, appended } = fakeDocument();
+    const link = htmlLink(doc);
+    const loaded = link("/plugins/goals/1.0.0/dist/pages.css");
+    expect(appended).toMatchObject([{ rel: "stylesheet", href: "/plugins/goals/1.0.0/dist/pages.css" }]);
+    appended[0]?.onload?.();
+    await expect(loaded).resolves.toBeUndefined();
+    const failed = link("/missing.css");
+    appended[1]?.onerror?.();
+    await expect(failed).resolves.toBeUndefined();
+  });
+
+  it("linkStylesheet links each URL once, and a failure still settles", async () => {
+    const link = vi.fn(async () => {});
+    await linkStylesheet("/plugins/a/1.0.0/pages.css", link);
+    await linkStylesheet("/plugins/a/1.0.0/pages.css", link);
+    expect(link).toHaveBeenCalledTimes(1);
+    await expect(
+      linkStylesheet("/plugins/b/1.0.0/pages.css", async () => Promise.reject(new Error("x"))),
+    ).resolves.toBeUndefined();
+  });
+
+  it("loadPage waits for the stylesheet before giving the page, and skips it when there is none", async () => {
+    const order: string[] = [];
+    const load = async () => {
+      order.push("module");
+      return { default: Page };
+    };
+    const link = async (url: string) => {
+      order.push(url);
+    };
+    expect(await loadPage("/plugins/c/1.0.0/p.js", load, "/plugins/c/1.0.0/pages.css", link)).toEqual({
+      default: Page,
+    });
+    expect(order).toEqual(["module", "/plugins/c/1.0.0/pages.css"]);
+    expect(await loadPage("/plugins/c/1.0.0/q.js", load)).toEqual({ default: Page });
+  });
+});
+
 describe("CustomPageView", () => {
   it("refuses a page built for another UI kit, naming the range and the running version", async () => {
     const html = await render(<CustomPageView page={page("^3.0.0")} search="" />);
@@ -82,9 +132,10 @@ describe("CustomPageView", () => {
     expect(html).toContain("This page was built for Tansu UI ^3.0.0, and this server runs 0.0.0.");
   });
 
-  it("shows the loading line while a compatible page's module loads", async () => {
+  it("shows the loading line while a compatible page's module loads, inside the plugin's style scope", async () => {
     const html = await render(<CustomPageView page={page("^0.0.0")} search="?a=1" />);
     expect(html).toContain("Loading the page…");
+    expect(html).toMatch(/^<div data-tansu-plugin="goals">/);
   });
 });
 

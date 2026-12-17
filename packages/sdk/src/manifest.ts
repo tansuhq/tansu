@@ -80,6 +80,8 @@ const NavSchema = z.strictObject({
 
 const UiSchema = z.strictObject({
   sdk: SemverRangeSchema.optional(),
+  /** The custom pages' stylesheet, its utilities scoped to the plugin (ADR 0028). */
+  css: PackagePathSchema.optional(),
   pages: z.array(PageSchema).optional(),
   widgets: z.array(WidgetSchema).optional(),
   nav: z.array(NavSchema).optional(),
@@ -142,6 +144,8 @@ export const PluginManifestSchema = ManifestObjectSchema.superRefine((m, ctx) =>
   (m.ui.nav ?? []).forEach((entry, index) => {
     if (!pageIds.includes(entry.page)) issue(["ui", "nav", index, "page"], `no page with id ${entry.page}`);
   });
+  if (m.ui.css && !pages.some((page) => page.module))
+    issue(["ui", "css"], "ui.css styles custom pages: the plugin has none");
   if (pages.some((page) => page.module) && !m.ui.sdk)
     issue(["ui", "sdk"], "a custom page needs ui.sdk, the @tansuhq/ui range it was built against");
 
@@ -173,6 +177,7 @@ export function referencedPaths(manifest: PluginManifest): { path: string; type:
   file("configSchema", manifest.configSchema);
   dir("migrations", manifest.migrations);
   dir("locales", manifest.locales);
+  file("ui.css", manifest.ui?.css);
   manifest.ui?.pages?.forEach((page, i) => {
     file(`ui.pages[${i}].spec`, page.spec);
     file(`ui.pages[${i}].module`, page.module);

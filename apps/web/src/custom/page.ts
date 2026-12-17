@@ -31,13 +31,65 @@ export async function importPage(url: string, load: Load = browserImport): Promi
   return { default: page as CustomPage };
 }
 
+/** Adds a stylesheet and settles once it loaded or failed; a page without its styles still works. */
+export type LinkStylesheet = (url: string) => Promise<void>;
+
+type StyleDocument = {
+  createElement(tag: "link"): Pick<HTMLLinkElement, "rel" | "href" | "onload" | "onerror">;
+  head: { append(node: never): void };
+};
+
+/** A `<link rel="stylesheet">` in `doc`'s head, settled by its load or error event. */
+export function htmlLink(doc: StyleDocument): LinkStylesheet {
+  return (url) =>
+    new Promise((resolve) => {
+      const link = doc.createElement("link");
+      link.rel = "stylesheet";
+      link.href = url;
+      link.onload = () => resolve();
+      link.onerror = () => resolve();
+      doc.head.append(link as never);
+    });
+}
+
+const sheets = new Map<string, Promise<void>>();
+
+/**
+ * Links a plugin's page stylesheet (ADR 0028) once per URL and keeps it: its
+ * rules sit under the plugin's scope, so they match nothing elsewhere.
+ */
+export function linkStylesheet(url: string, link: LinkStylesheet = htmlLink(document as never)): Promise<void> {
+  let sheet = sheets.get(url);
+  if (!sheet) {
+    sheet = link(url).catch(() => {});
+    sheets.set(url, sheet);
+  }
+  return sheet;
+}
+
+/** The page's module, once its stylesheet (if any) is in, so it never shows unstyled first. */
+export async function loadPage(
+  url: string,
+  load: Load,
+  css?: string,
+  link?: LinkStylesheet,
+): Promise<{ default: CustomPage }> {
+  const [module] = await Promise.all([importPage(url, load), css ? linkStylesheet(css, link) : undefined]);
+  return module;
+}
+
 const pages = new Map<string, LazyExoticComponent<CustomPage>>();
 
 /** One lazy component per URL, so coming back to a page does not import it again. */
-export function lazyPage(url: string, load: Load = browserImport): LazyExoticComponent<CustomPage> {
+export function lazyPage(
+  url: string,
+  load: Load = browserImport,
+  css?: string,
+  link?: LinkStylesheet,
+): LazyExoticComponent<CustomPage> {
   let page = pages.get(url);
   if (!page) {
-    page = lazy(() => importPage(url, load));
+    page = lazy(() => loadPage(url, load, css, link));
     pages.set(url, page);
   }
   return page;

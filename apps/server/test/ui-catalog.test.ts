@@ -21,6 +21,7 @@ function plugin(id: string, ui: PluginManifest["ui"], state: LoadedPlugin["state
 
 const goals = plugin("goals", {
   sdk: "^0.1.0",
+  css: "ui/pages.css",
   pages: [
     { id: "overview", title: "goals:pages.overview", spec: "ui/overview.page.json" },
     { id: "simulator", title: "goals:pages.simulator", module: "ui/simulator.js", role: "editor" },
@@ -96,6 +97,7 @@ describe("uiCatalog", () => {
       kind: "module",
       url: "/plugins/goals/1.0.0/ui/simulator.js",
       sdk: "^0.1.0",
+      css: "/plugins/goals/1.0.0/ui/pages.css",
     });
     expect(admin.nav.map((entry) => entry.page)).toEqual(["overview", "simulator", "audit"]);
     expect(admin.disabled).toEqual([
