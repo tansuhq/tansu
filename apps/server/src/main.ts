@@ -24,6 +24,7 @@ boot({
   logLevel: config.logLevel,
   standardPluginsDir,
   npmRegistry: config.npmRegistry,
+  updateCheck: config.updateCheck,
   verified: readVerified(verifiedFile, (line) => console.error(line)),
   // The 202 is on its way; the supervisor starts the server again at once.
   restart: () => setTimeout(() => process.exit(RESTART_EXIT_CODE), 250),

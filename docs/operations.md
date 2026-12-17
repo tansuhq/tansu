@@ -34,6 +34,7 @@ An empty value counts as unset: `TANSU_PORT=` in a compose file means the defaul
 | `TANSU_NPM_REGISTRY` | `https://registry.npmjs.org/` | The npm registry plugins install from, `http` or `https`, with an optional path and no credentials, query or fragment (`http://verdaccio:4873/`). A trailing slash is added. The install pipeline and the catalog read package metadata from it, and installs pass it to npm ([plugin API](plugin-api.md#install-upgrade-and-removal)). Behind a proxy, set the usual `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`: the server and npm both follow them. |
 | `TANSU_TRUSTED_HEADER` | unset | The header an authenticating proxy (Authelia, Authentik, oauth2-proxy…) sets to the signed-in username, such as `Remote-User`: letters, digits and hyphens, matched without regard to case. Needs `TANSU_TRUSTED_PROXIES`. The header must name an existing, enabled user; Tansu never creates one from it. |
 | `TANSU_TRUSTED_PROXIES` | unset | The proxies allowed to set `TANSU_TRUSTED_HEADER`: a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges (`172.18.0.0/16,::1`). Needs `TANSU_TRUSTED_HEADER`. Tansu compares the address of the connection itself, never `X-Forwarded-For`, and drops the header from every other address before any route sees it. List only the proxy: any other client inside these ranges can sign in as anyone. |
+| `TANSU_UPDATE_CHECK` | `true` | `true` or `false`. Once a day, and once at the first boot, the server fetches a static file that names the latest release, and Settings → Instance shows whether this version is behind it ([update check](#update-check)). `false` turns the fetch off. |
 
 Later releases add variables to this table as their features arrive.
 
@@ -50,3 +51,13 @@ docker compose exec tansu node apps/server/dist/src/admin-main.js reset-password
 ```
 
 It prints a new random password once, signs that user out everywhere and turns their second factor (TOTP) off, so the new password alone signs in. Possession of the host is the recovery factor ([security model](security-model.md)). The user should change the password and turn TOTP on again after logging in.
+
+## Update check
+
+With `TANSU_UPDATE_CHECK` on (the default), the server runs a daily job at 04:00 in the instance's time zone, and once at the first boot, that fetches `https://tansuhq.github.io/tansu/versions.json` (provisional, [ADR 0015](adr/0015-privacy.md)):
+
+```json
+{ "latest": "0.4.0", "notes": "https://github.com/tansuhq/tansu/releases/tag/v0.4.0" }
+```
+
+The request is a plain `GET` with no query string, no cookie, no instance id and `User-Agent: tansu`, without a version; the comparison with this version happens on the server. The host of that file still sees the instance's IP address, as for any request. A failed fetch is logged as a warning and shown in Settings → Instance; it is tried again the next day. The job also appears in Settings → Plugins → Scheduled jobs, under `tansu`.

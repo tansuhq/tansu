@@ -7,6 +7,7 @@ import { CONTRACTS, type ContractDefinition } from "@tansuhq/contracts";
 import {
   CORE_MIGRATIONS_OWNER,
   catalogRoutes,
+  checkForUpdates,
   createApi,
   createPluginCatalog,
   createScheduler,
@@ -21,7 +22,10 @@ import {
   readDisabledPlugins,
   readInstanceSettings,
   readPluginConfigs,
+  readUpdateCheck,
   runMigrations,
+  updateRoutes,
+  writeUpdateCheck,
 } from "@tansuhq/core";
 import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
@@ -44,6 +48,8 @@ export type Booted = {
   plugins: LoadedPlugin[];
   /** Single contracts with several providers and no admin choice. */
   warnings: readonly string[];
+  /** Resolves once the first update check at boot is done, or at once when none runs. */
+  updateChecked: Promise<void>;
   close: () => Promise<void>;
 };
 
@@ -94,6 +100,9 @@ export async function boot({
   npmRegistry = "https://registry.npmjs.org/",
   verified = new Set(),
   registryFetch,
+  updateCheck = false,
+  updateManifestUrl,
+  updateFetch,
   npm = npmRunner(),
   restart = () => {},
 }: {
@@ -121,6 +130,12 @@ export async function boot({
   verified?: ReadonlySet<string>;
   /** How the catalog reaches the registry; the global fetch by default. */
   registryFetch?: typeof fetch;
+  /** TANSU_UPDATE_CHECK; off by default here, so a test never reaches the network. */
+  updateCheck?: boolean;
+  /** The version manifest; the core's UPDATE_MANIFEST_URL by default. */
+  updateManifestUrl?: string;
+  /** How the update check reaches it; the global fetch by default. */
+  updateFetch?: typeof fetch;
   npm?: Npm;
   /** Ends the process so the supervisor starts it again, after a plugin change. */
   restart?: () => void;
@@ -134,6 +149,7 @@ export async function boot({
   let host: Awaited<ReturnType<typeof loadPlugins>> | undefined;
   let api: ReturnType<typeof createApi>;
   let scheduler: ReturnType<typeof createScheduler> | undefined;
+  let checkUpdates: () => Promise<void> = async () => {};
   try {
     await runMigrations(database, [{ owner: CORE_MIGRATIONS_OWNER, migrations: readMigrations(coreMigrationsDir()) }], {
       backupDir,
@@ -180,18 +196,37 @@ export async function boot({
       },
     });
     host.mountRoutes(api);
+    const version = coreVersion();
+    // The update check runs as the instance's own daily job (ADR 0015).
+    checkUpdates = async () => {
+      const check = await checkForUpdates({
+        fetch: updateFetch ?? globalThis.fetch,
+        current: version,
+        now: () => new Date(),
+        ...(updateManifestUrl ? { url: updateManifestUrl } : {}),
+      });
+      if (check.status === "failed") sink(JSON.stringify({ level: "warn", message: "update check failed" }));
+      await writeUpdateCheck(database.db, check);
+    };
+    updateRoutes(api, { db: database.db, enabled: updateCheck, current: version });
     scheduler = createScheduler({
       db: database.db,
-      jobs: host.plugins.flatMap((plugin) =>
-        plugin.state === "ready" && plugin.pluginId
-          ? (plugin.registrations?.schedules ?? []).map(({ name, cadence, job }) => ({
-              pluginId: plugin.pluginId as string,
-              name,
-              cadence,
-              job,
-            }))
-          : [],
-      ),
+      jobs: host.plugins
+        .flatMap((plugin) =>
+          plugin.state === "ready" && plugin.pluginId
+            ? (plugin.registrations?.schedules ?? []).map(({ name, cadence, job }) => ({
+                pluginId: plugin.pluginId as string,
+                name,
+                cadence,
+                job,
+              }))
+            : [],
+        )
+        .concat(
+          updateCheck
+            ? [{ pluginId: "tansu", name: "update-check", cadence: { every: "day", at: "04:00" }, job: checkUpdates }]
+            : [],
+        ),
       now: () => new Date(),
       timeZone: () => current.timeZone,
       log: sink,
@@ -297,13 +332,23 @@ export async function boot({
     .catch((error) =>
       sink(JSON.stringify({ level: "error", message: "scheduler failed to start", error: String(error) })),
     );
+  // A new instance learns about releases now, not at the first 04:00.
+  const updateChecked = updateCheck
+    ? readUpdateCheck(database.db)
+        .then((stored) => (stored ? undefined : checkUpdates()))
+        .catch((error) =>
+          sink(JSON.stringify({ level: "error", message: "update check failed", error: String(error) })),
+        )
+    : Promise.resolve();
   return {
     app,
     routes: api.routes.map(({ method, path }) => ({ method, path })),
     database,
     plugins: loaded.plugins,
     warnings: loaded.warnings,
+    updateChecked,
     close: async () => {
+      await updateChecked;
       jobs.stop();
       loaded.stop();
       // A job that ignores its signal must not hold the shutdown up.
