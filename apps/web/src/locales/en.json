@@ -204,6 +204,7 @@
         "plugin_rejected": "The package is not a plugin this instance can run.",
         "native_code": "The package brings native code, which Tansu refuses.",
         "theme_rejected": "The theme fails the theme check, so it was not installed:",
+        "page_css_rejected": "The plugin's page stylesheet reaches outside the plugin, so it was not installed:",
         "install_failed": "npm could not install the package. Nothing changed.",
         "backup_failed": "The database backup failed, so the install was undone.",
         "rollback_failed": "The install failed and the previous plugins could not be restored. Check the server log.",
