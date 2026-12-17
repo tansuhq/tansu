@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
 import { PluginManifestSchema } from "@tansuhq/sdk";
 import { IDENTITY_HUES, TOKENS, type TokenKind } from "@tansuhq/ui";
 import { type Problem, validatePlugin } from "./validate.ts";
@@ -47,7 +47,13 @@ const DARK = /^:root\[data-mode=(?:"dark"|'dark'|dark)\]$/;
 const FONT_URL = /url\(\s*(["']?)([^"')]*)\1\s*\)/g;
 
 /** The declarations of each mode (dark over light) and every structural problem. */
-export function parseThemeCss(text: string): { modes: Record<Mode, Map<string, string>>; problems: string[] } {
+export function parseThemeCss(text: string): {
+  modes: Record<Mode, Map<string, string>>;
+  problems: string[];
+  /** Every url() of every @font-face, as written. */
+  fontUrls: string[];
+} {
+  const fontUrls: string[] = [];
   const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
   const light = new Map<string, string>();
   const darkOnly = new Map<string, string>();
@@ -82,9 +88,11 @@ export function parseThemeCss(text: string): { modes: Record<Mode, Map<string, s
       });
     if (selector === "@font-face") {
       for (const [, value] of declarations)
-        for (const [, , url = ""] of value.matchAll(FONT_URL))
+        for (const [, , url = ""] of value.matchAll(FONT_URL)) {
+          fontUrls.push(url);
           if (!/^(\.\/)?fonts\/[^/]+(\/[^/]+)*$/.test(url) || url.includes(".."))
             problems.push(`@font-face: url(${url}) is not a file under fonts/`);
+        }
       continue;
     }
     const target = selector === ":root" ? light : DARK.test(selector) ? darkOnly : null;
@@ -100,7 +108,7 @@ export function parseThemeCss(text: string): { modes: Record<Mode, Map<string, s
       else target.set(property, value);
     }
   }
-  return { modes: { light, dark: new Map([...light, ...darkOnly]) }, problems };
+  return { modes: { light, dark: new Map([...light, ...darkOnly]) }, problems, fontUrls };
 }
 
 const LENGTH = /^(0|-?\d*\.?\d+(px|rem|em))$/;
@@ -164,6 +172,49 @@ function checkPalette(palette: unknown, modes: readonly Mode[]): string[] {
   return problems;
 }
 
+/** One font file's ceiling: a latin subset of a variable font fits with room to spare. */
+export const FONT_MAX_BYTES = 512 * 1024;
+/** All of a theme's fonts together. */
+export const FONTS_MAX_BYTES = 2 * 1024 * 1024;
+const WOFF2_SIGNATURE = [0x77, 0x4f, 0x46, 0x32]; // "wOF2"
+const LICENCE_FILE = /^(licen[cs]e|ofl|copying)([.-].*)?$/i;
+
+/** WOFF2 only, within the size limits, a licence file in each fonts folder, and no @font-face url left undeclared. */
+function checkFonts(dir: string, fonts: readonly string[], fontUrls: readonly string[]): Problem[] {
+  const problems: Problem[] = [];
+  let total = 0;
+  fonts.forEach((font, i) => {
+    const field = `theme.fonts[${i}]`;
+    if (!/\.woff2$/i.test(font)) {
+      problems.push({ field, message: `${font}: only WOFF2 fonts are allowed` });
+      return;
+    }
+    const bytes = readFileSync(join(dir, font));
+    total += bytes.length;
+    if (!WOFF2_SIGNATURE.every((byte, at) => bytes[at] === byte))
+      problems.push({ field, message: `${font}: not a WOFF2 file` });
+    else if (bytes.length > FONT_MAX_BYTES)
+      problems.push({ field, message: `${font}: ${bytes.length} bytes, a font may have at most ${FONT_MAX_BYTES}` });
+  });
+  if (total > FONTS_MAX_BYTES)
+    problems.push({
+      field: "theme.fonts",
+      message: `${total} bytes in all, a theme's fonts may have at most ${FONTS_MAX_BYTES}`,
+    });
+  for (const folder of new Set(fonts.map((font) => dirname(font)))) {
+    if (!readdirSync(join(dir, folder)).some((name) => LICENCE_FILE.test(name)))
+      problems.push({
+        field: "theme.fonts",
+        message: `${folder}/: no licence file next to the fonts (LICENSE or OFL.txt)`,
+      });
+  }
+  const declared = new Set(fonts.map((font) => posix.normalize(font)));
+  for (const url of fontUrls)
+    if (!declared.has(posix.normalize(url)))
+      problems.push({ field: "theme.fonts", message: `@font-face: url(${url}) is not in theme.fonts` });
+  return problems;
+}
+
 /** Every problem with the theme in `dir`, manifest included. */
 export function checkTheme(dir: string): Problem[] {
   const manifestProblems = validatePlugin(dir);
@@ -184,5 +235,6 @@ export function checkTheme(dir: string): Problem[] {
     problems.push({ field: palette, message: "not valid JSON" });
   }
   for (const message of checkPalette(paletteJson, modes)) problems.push({ field: palette, message });
+  problems.push(...checkFonts(dir, manifest.theme.fonts ?? [], parsed.fontUrls));
   return problems;
 }
