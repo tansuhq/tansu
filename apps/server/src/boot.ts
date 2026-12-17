@@ -31,6 +31,7 @@ import {
 import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { BACKUP_JOB, backupRoutes, createBackupService } from "./backups.ts";
+import { dataExportRoutes, IMPORT_UPLOAD } from "./data-export.ts";
 import { createServer } from "./http.ts";
 import { createInstaller, installRoutes } from "./install.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
@@ -189,7 +190,7 @@ export async function boot({
       db: database.db,
       hasher,
       log: sink,
-      uploads: [RESTORE_UPLOAD],
+      uploads: [RESTORE_UPLOAD, IMPORT_UPLOAD],
       // No restart: plugins, the catalog and the shell see the new settings at once.
       onSetup: (settings) => {
         current = instanceOf(settings);
@@ -353,6 +354,7 @@ export async function boot({
       restart,
       log: sink,
     });
+    dataExportRoutes(api, { plugins: () => plugins.plugins, backup: () => database.backup(backupDir), log: sink });
     leftoverRoutes(api, {
       db: database.db,
       loaded: () => new Set(plugins.plugins.flatMap((plugin) => (plugin.pluginId ? [plugin.pluginId] : []))),

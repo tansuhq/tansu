@@ -8,6 +8,14 @@ import semver from "semver";
 import { type CheckedCadence, checkCadence, checkJobName, nextRun } from "../cadence.ts";
 import { type ConfigSchema, checkConfigSchema } from "../config-schema.ts";
 import { validateConfig } from "../config-values.ts";
+import {
+  type ExportHandler,
+  type ImportHandler,
+  type ImportResult,
+  type PluginExport,
+  runExport,
+  runImport,
+} from "../data-export.ts";
 import type {
   ContractChanged,
   HostApi,
@@ -94,6 +102,10 @@ export type Harness = {
   mcpTools: McpTool[];
   /** Runs the job named `name` at the clock's time, as the server's scheduler would. */
   runJob(name: string): Promise<void>;
+  /** The plugin's export, as the instance's export zip holds it; throws when it registered none. */
+  runExport(): Promise<PluginExport>;
+  /** Hands `data` to the plugin's import, checked as the server checks an upload. */
+  runImport(data: unknown): Promise<ImportResult>;
   /** When the server would next run `name`, from the clock's time, in the instance's time zone. */
   nextRun(name: string): Date;
   /** Aborts `api.signal` and closes the database. */
@@ -198,6 +210,8 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
   const routes: ((app: Hono<RouteEnv>) => void)[] = [];
   const schedules: ScheduledJob[] = [];
   const mcpTools: McpTool[] = [];
+  let exporter: ExportHandler | null = null;
+  let importer: ImportHandler | null = null;
   const listeners: { [E in keyof HostEvents]: ((payload: HostEvents[E]) => unknown)[] } = {
     "contract.changed": [],
     "config.changed": [],
@@ -239,6 +253,16 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       schedules.push({ name, cadence: checkCadence(cadence), job });
     }),
     mcpTool: during("mcpTool", (tool) => mcpTools.push(tool as McpTool)),
+    exportData: during("exportData", (handler) => {
+      if (typeof handler !== "function") throw new TypeError(`${id}: exportData needs a handler`);
+      if (exporter) throw new Error(`${id}: exportData is registered twice`);
+      exporter = handler;
+    }),
+    importData: during("importData", (handler) => {
+      if (typeof handler !== "function") throw new TypeError(`${id}: importData needs a handler`);
+      if (importer) throw new Error(`${id}: importData is registered twice`);
+      importer = handler;
+    }),
     on: during("on", (event, listener) => {
       if (!(event in listeners)) throw new Error(`${id}: unknown event ${String(event)}`);
       (listeners[event] as unknown[]).push(listener);
@@ -366,6 +390,14 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       await scheduled(name).job({ signal: controller.signal, now: new Date(now) });
     },
     nextRun: (name) => nextRun(scheduled(name).cadence, now, instance.timeZone),
+    async runExport() {
+      if (!exporter) throw new Error(`${id}: registered no exportData`);
+      return runExport(exporter, { id, version: "0.0.0-test" }, { signal: controller.signal, now: new Date(now) });
+    },
+    async runImport(data) {
+      if (!importer) throw new Error(`${id}: registered no importData`);
+      return runImport(importer, id, data, { signal: controller.signal });
+    },
     close() {
       controller.abort();
       client.close();

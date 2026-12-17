@@ -39,6 +39,32 @@ export default definePlugin({
       api.logger.info("greetings served", { served });
     });
 
+    // The instance's data export: the names as CSV, the counter as JSON.
+    api.exportData(() => [
+      {
+        name: "names",
+        format: "csv",
+        rows: names.map((name, index) => ({ id: index + 1, name, version: versions[index] ?? 1 })),
+      },
+      { name: "stats", format: "json", data: { served } },
+    ]);
+    // Its import adds the names this instance lacks; a name it has is skipped.
+    api.importData((data) => {
+      const result = { inserted: 0, updated: 0, skipped: 0 };
+      const table = data.tables.find((t) => t.name === "names");
+      for (const row of table?.format === "csv" ? table.rows : []) {
+        const name = typeof row.name === "string" ? row.name.trim() : "";
+        if (name === "" || name.length > 40 || names.some((known) => known.toLowerCase() === name.toLowerCase()))
+          result.skipped += 1;
+        else {
+          names.push(name);
+          versions.push(1);
+          result.inserted += 1;
+        }
+      }
+      return result;
+    });
+
     api.routes((app) => {
       app.get("/message", async (c) => {
         try {

@@ -4,7 +4,9 @@ import {
   checkCadence,
   checkJobName,
   createHttpClient,
+  type ExportHandler,
   type HostApi,
+  type ImportHandler,
   type Instance,
   type Job,
   type Logger,
@@ -65,6 +67,8 @@ export type Registrations = {
   listeners: { event: string; listener: (payload: never) => unknown }[];
   providers: { contractId: string; implementation: unknown }[];
   ingestors: { contractId: string; handler: unknown }[];
+  exporter: ExportHandler | null;
+  importer: ImportHandler | null;
 };
 
 export type HostApiHandle = {
@@ -105,6 +109,8 @@ export function createHostApi(options: {
     listeners: [],
     providers: [],
     ingestors: [],
+    exporter: null,
+    importer: null,
   };
   const during =
     <A extends unknown[]>(method: string, register: (...args: A) => void) =>
@@ -134,6 +140,16 @@ export function createHostApi(options: {
       registrations.schedules.push({ name, cadence: checkCadence(cadence), job });
     }),
     mcpTool: during("mcpTool", (tool) => registrations.mcpTools.push(tool as McpTool)),
+    exportData: during("exportData", (handler) => {
+      if (typeof handler !== "function") throw new TypeError(`${id}: exportData needs a handler`);
+      if (registrations.exporter) throw new Error(`${id}: exportData is registered twice`);
+      registrations.exporter = handler;
+    }),
+    importData: during("importData", (handler) => {
+      if (typeof handler !== "function") throw new TypeError(`${id}: importData needs a handler`);
+      if (registrations.importer) throw new Error(`${id}: importData is registered twice`);
+      registrations.importer = handler;
+    }),
     on: during("on", (event, listener) => {
       if (event !== "contract.changed" && event !== "config.changed")
         throw new Error(`${id}: unknown event ${String(event)}`);

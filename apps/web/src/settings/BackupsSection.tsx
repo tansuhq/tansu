@@ -11,6 +11,15 @@ import {
   formatSize,
   startBackups,
 } from "./backups.ts";
+import {
+  EXPORT_HREF,
+  IMPORT_START,
+  type ImportEvents,
+  type ImportState,
+  importEvents,
+  importHandlers,
+  importReducer,
+} from "./data-import.ts";
 import { formatWhen } from "./jobs.ts";
 import {
   canRestore,
@@ -198,14 +207,59 @@ export function RestoreView({ state, events }: { state: RestoreState; events: Re
   );
 }
 
+/** The export zip, and one plugin's export back through its import, as data in and events out. */
+export function ExportView({ state, events }: { state: ImportState; events: ImportEvents }) {
+  const { t } = useTranslation();
+  const on = importHandlers(events);
+  return (
+    <>
+      <h3 className="text-base">{t("settings.export.title")}</h3>
+      <p className="max-w-xl text-text-muted">{t("settings.export.intro")}</p>
+      <p>
+        <a href={EXPORT_HREF} download className="underline">
+          {t("settings.export.download")}
+        </a>
+      </p>
+      <form noValidate onSubmit={on.submit} className="flex max-w-xl flex-col items-start gap-grid">
+        <p className="text-text-muted">{t("settings.export.importIntro")}</p>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm text-text-muted">{t("settings.export.file")}</span>
+          <input
+            type="file"
+            name="import-file"
+            accept=".json,application/json"
+            onChange={on.pick}
+            disabled={state.busy}
+          />
+        </label>
+        <button type="submit" disabled={!state.file || state.busy} className={BUTTON}>
+          {t(state.busy ? "settings.export.sending" : "settings.export.submit")}
+        </button>
+        {state.done ? (
+          <p role="status" className="text-sm text-text-muted">
+            {t("settings.export.done", { plugin: state.done.plugin, ...state.done.result })}
+          </p>
+        ) : null}
+        {state.code ? (
+          <p role="alert" className="text-sm text-bad">
+            {t(`settings.export.errors.${state.code}`, { defaultValue: t("auth.failed") })}
+          </p>
+        ) : null}
+      </form>
+    </>
+  );
+}
+
 /** Loads the backups and wires the section. */
 export function BackupsSection({ instance }: { instance: CatalogInstance }) {
   const [state, dispatch] = useReducer(backupsReducer, { phase: "loading" });
   const [restore, dispatchRestore] = useReducer(restoreReducer, RESTORE_START);
+  const [imported, dispatchImport] = useReducer(importReducer, IMPORT_START);
   useEffect(() => startBackups(browserFetch, dispatch), []);
   return (
     <>
       <BackupsView state={state} events={backupsEvents(state, dispatch, browserFetch)} instance={instance} />
+      <ExportView state={imported} events={importEvents(imported, dispatchImport, browserFetch)} />
       <RestoreView state={restore} events={restoreEvents(restore, dispatchRestore, browserFetch)} />
     </>
   );

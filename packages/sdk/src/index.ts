@@ -12,6 +12,20 @@ export {
 } from "./config-schema.ts";
 export { type FieldErrors, validateConfig } from "./config-values.ts";
 export {
+  type CsvValue,
+  checkExportTables,
+  checkPluginExport,
+  type ExportHandler,
+  type ExportTable,
+  type ImportHandler,
+  ImportRefusedError,
+  type ImportResult,
+  type PluginExport,
+  runExport,
+  runImport,
+  toCsv,
+} from "./data-export.ts";
+export {
   type Cadence,
   type Clock,
   type ConfigChanged,

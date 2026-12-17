@@ -58,7 +58,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 
 ### Requests
 
-- **Writes** (any method but `GET`/`HEAD`) require `Content-Type: application/json`, and `Sec-Fetch-Site: same-origin` when the browser sends the header. Together with `SameSite=Lax` cookies, this stops cross-site form posts and simple requests. One route takes a file as its raw body instead: `POST /api/_tansu/restore` (admin only) accepts `Content-Type: application/vnd.sqlite3`, up to 256 MiB. That type is not one a form or a simple request can send, so a cross-site page still needs a CORS preflight, which Tansu never grants.
+- **Writes** (any method but `GET`/`HEAD`) require `Content-Type: application/json`, and `Sec-Fetch-Site: same-origin` when the browser sends the header. Together with `SameSite=Lax` cookies, this stops cross-site form posts and simple requests. One route takes a file as its raw body instead: `POST /api/_tansu/restore` (admin only) accepts `Content-Type: application/vnd.sqlite3`, up to 256 MiB. That type is not one a form or a simple request can send, so a cross-site page still needs a CORS preflight, which Tansu never grants. Request bodies are limited to 1 MiB, except that upload and `POST /api/_tansu/import` (a plugin's JSON export, admin only, 64 MiB).
 - **Authorisation** is checked by the core before a plugin's route runs; plugin routes default to `viewer` for reads and `editor` for writes ([plugin API](plugin-api.md#routes)).
 - **Request bodies** above 1 MiB are refused with `413` before any handler reads them.
 - **Optimistic concurrency** on editable rows (`409` on a stale `version`) stops lost updates.

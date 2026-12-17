@@ -24,6 +24,27 @@ describe("greeting-consumer", () => {
     harness.close();
   });
 
+  it("exports its names as CSV and its counter as JSON, and imports the names it lacks", async () => {
+    const harness = await createHarness({ dir, plugin, providers });
+    await harness.request("/message?name=Ada");
+    const exported = await harness.runExport();
+    expect(exported).toMatchObject({ format: "tansu-plugin-export", version: 1, plugin: "greeting-consumer" });
+    const [names, stats] = exported.tables;
+    expect(names).toMatchObject({ name: "names", format: "csv" });
+    expect(names?.format === "csv" ? names.rows[0] : null).toEqual({ id: 1, name: "Ada", version: 1 });
+    expect(stats).toEqual({ name: "stats", format: "json", data: { served: 1 } });
+
+    const file = {
+      ...exported,
+      tables: [{ name: "names", format: "csv", rows: [{ name: "Ada" }, { name: " Hedy " }, { name: "" }, { id: 9 }] }],
+    };
+    expect(await harness.runImport(file)).toEqual({ inserted: 1, updated: 0, skipped: 3 });
+    const again = await harness.runExport();
+    expect(again.tables[0]?.format === "csv" ? again.tables[0].rows.at(-1) : null).toMatchObject({ name: "Hedy" });
+    expect(await harness.runImport({ ...exported, tables: [] })).toEqual({ inserted: 0, updated: 0, skipped: 0 });
+    harness.close();
+  });
+
   it("greets the world when no name is given", async () => {
     const harness = await createHarness({ dir, plugin, providers });
     expect(await (await harness.request("/message")).json()).toEqual({ text: "Hi world" });

@@ -362,6 +362,24 @@
         "backup_failed": "Il backup del database attuale è fallito, quindi non è cambiato nulla.",
         "offline": "Il server non risponde."
       }
+    },
+    "export": {
+      "title": "Esporta i dati",
+      "intro": "Uno zip con i dati di ogni plugin in file CSV o JSON, per un foglio di calcolo o un altro programma. Contiene anche un file JSON per plugin che il plugin può importare di nuovo.",
+      "download": "Scarica l'export",
+      "importIntro": "Importa il file JSON di un plugin da un export. Il plugin decide cosa aggiungere o aggiornare; Tansu fa prima un backup.",
+      "file": "Export del plugin (.json)",
+      "submit": "Importa",
+      "sending": "Importazione…",
+      "done": "Importato in {{plugin}}: {{inserted}} aggiunti, {{updated}} aggiornati, {{skipped}} saltati.",
+      "errors": {
+        "validation": "Questo file non è l'export di un plugin.",
+        "not_importable": "Nessun plugin attivo accetta questo file.",
+        "import_failed": "Il plugin non è riuscito a importare il file. Il backup fatto prima resta.",
+        "backup_failed": "Il backup prima dell'importazione è fallito, quindi non è cambiato nulla.",
+        "payload_too_large": "Il file supera i 64 MiB.",
+        "offline": "Il server non risponde."
+      }
     }
   },
   "page": {
