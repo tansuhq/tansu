@@ -15,6 +15,7 @@ const KNOWN_CODES = new Set([
   "plugin_rejected",
   "native_code",
   "theme_rejected",
+  "page_css_rejected",
   "install_failed",
   "backup_failed",
   "rollback_failed",

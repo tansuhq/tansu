@@ -1,12 +1,12 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { discoverPlugins } from "@tansuhq/adapter-node";
 import { createUser, type PasswordHasher, type Role } from "@tansuhq/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Booted, boot } from "../src/boot.ts";
-import { createInstaller, type InstallerOptions } from "../src/install.ts";
+import { createInstaller, type InstallerOptions, pageCssProblems } from "../src/install.ts";
 import {
   findNativeCode,
   MARKER_FILE,
@@ -30,6 +30,17 @@ const themeFiles = (css: (text: string) => string = (text) => text) => ({
   "palette.json": readFileSync(join(root, "themes", "default", "palette.json"), "utf8"),
   "locales/en.json": readFileSync(join(root, "themes", "default", "locales", "en.json"), "utf8"),
   "locales/it.json": readFileSync(join(root, "themes", "default", "locales", "it.json"), "utf8"),
+});
+// A plugin with a custom page and its stylesheet; `css` is the stylesheet's text.
+const styled = (id: string, css: string | null) => ({
+  pkg: pluginPackage(`tansu-plugin-${id}`, "1.0.0", {
+    ui: {
+      sdk: "^0.0.0",
+      css: "pages/pages.css",
+      pages: [{ id: "page", title: `${id}:page`, module: "pages/page.js" }],
+    },
+  }),
+  files: { "pages/page.js": "export default () => null;\n", ...(css === null ? {} : { "pages/pages.css": css }) },
 });
 const THEME_EXPORTS = { exports: { "./theme.css": "./theme.css" } };
 const themeManifest = (id: string) => ({
@@ -63,6 +74,9 @@ beforeAll(async () => {
       metadata: { tansu: { manifest: 1, id: "liar", kind: "analysis", runtimes: ["node"] } },
     },
     { pkg: pluginPackage("@acme/tansu-plugin-scoped", "2.0.0", { id: "scoped" }) },
+    styled("tidy", '@layer utilities { [data-tansu-plugin="tidy"] .p-4 { padding: calc(var(--spacing) * 4); } }\n'),
+    styled("loud", "body { background: #f00 url(https://example.invalid/b); }\n"),
+    styled("bare", null),
     { pkg: pluginPackage("tansu-theme-calm", "1.0.0", themeManifest("calm"), THEME_EXPORTS), files: themeFiles() },
     {
       pkg: pluginPackage("tansu-theme-nosy", "1.0.0", themeManifest("nosy"), THEME_EXPORTS),
@@ -210,6 +224,36 @@ describe("the install pipeline", () => {
     expect(next.backups).toEqual([]);
     expect(readPendingChange(next.dir)).toBeNull();
   }, 60_000);
+
+  it("checks a custom page's ui.css and refuses one outside the plugin's scope, or missing", async () => {
+    const env = setup();
+    expect(await env.installer.install("tansu-plugin-tidy", "1.0.0")).toMatchObject({ ok: true, pluginId: "tidy" });
+    env.confirm();
+    const next = setup({ dir: env.dir });
+    const loud = await next.installer.install("tansu-plugin-loud", "1.0.0");
+    expect(loud).toMatchObject({ ok: false, status: 422, code: "page_css_rejected" });
+    expect((loud as { message: string }).message).toMatch(
+      /^tansu-plugin-loud@1\.0\.0 has a ui\.css the shell refuses: pages\/pages\.css: /,
+    );
+    expect((loud as { message: string }).message).toMatch(/url\(\)/);
+    expect(await next.installer.install("tansu-plugin-bare", "1.0.0")).toMatchObject({
+      code: "page_css_rejected",
+      message: "tansu-plugin-bare@1.0.0 has a ui.css the shell refuses: pages/pages.css: not found in the package",
+    });
+    expect(next.dependencies()).toEqual({ "tansu-plugin-tidy": "1.0.0" });
+    expect(next.backups).toEqual([]);
+    expect(readPendingChange(next.dir)).toBeNull();
+  }, 60_000);
+
+  it("names the stylesheet in each problem, and finds none without a ui.css", () => {
+    const dir = mkdtempSync(join(tmpdir(), "tansu-page-css-"));
+    writeFileSync(join(dir, "a.css"), "a{color:red} b{color:red}");
+    const manifest = { tansu: { ui: { css: "a.css" } } };
+    expect(pageCssProblems(dir, manifest, "x").every((problem) => problem.startsWith("a.css: "))).toBe(true);
+    expect(pageCssProblems(dir, { tansu: {} }, "x")).toEqual([]);
+    expect(pageCssProblems(dir, null, "x")).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
 
   it("rolls back when the tarball does not match the registry metadata", async () => {
     const env = setup();

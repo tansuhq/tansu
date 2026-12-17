@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkTheme } from "@tansuhq/cli";
+import { checkPageCss, checkTheme } from "@tansuhq/cli";
 import {
   type ApiEnv,
   type CandidateDetails,
@@ -202,6 +202,17 @@ export function createInstaller(options: InstallerOptions): Installer {
           fail(422, "theme_rejected", `${name}@${version} fails tansu theme check: ${listed.join("; ")}`),
         );
       }
+    }
+    // A custom page's stylesheet is linked into the shell's document: the
+    // check that keeps it inside the plugin's scope (ADR 0028), on the
+    // tarball's own file.
+    const pageCss = pageCssProblems(join(dir, "node_modules", name), installed, pluginId);
+    if (pageCss.length > 0) {
+      const listed = pageCss.slice(0, 5);
+      if (pageCss.length > 5) listed.push(`and ${pageCss.length - 5} more`);
+      return rollback(
+        fail(422, "page_css_rejected", `${name}@${version} has a ui.css the shell refuses: ${listed.join("; ")}`),
+      );
     }
     try {
       await options.backup();
@@ -410,4 +421,21 @@ export function installRoutes(
       202,
     );
   });
+}
+
+/** What is wrong with the package's `ui.css`, if it declares one: `checkPageCss`, or the file missing. */
+export function pageCssProblems(
+  packageDir: string,
+  manifest: Record<string, unknown> | null,
+  pluginId: string,
+): string[] {
+  const css = ((manifest?.tansu as { ui?: { css?: unknown } } | undefined)?.ui ?? {}).css;
+  if (typeof css !== "string") return [];
+  let text: string;
+  try {
+    text = readFileSync(join(packageDir, css), "utf8");
+  } catch {
+    return [`${css}: not found in the package`];
+  }
+  return checkPageCss(text, pluginId).map((problem) => `${css}: ${problem}`);
 }
