@@ -16,6 +16,7 @@ import {
 } from "./client.ts";
 import { fieldsOf } from "./form.ts";
 import { type AuthStatusState, startAuthStatus } from "./instance-auth.ts";
+import { JobsPanel } from "./JobsPanel.tsx";
 import { ManagePlugins } from "./ManagePlugins.tsx";
 import { PluginCatalog } from "./PluginCatalog.tsx";
 import { SettingsFields } from "./SettingsForm.tsx";
@@ -44,9 +45,11 @@ function Link({ href, current = false, children }: { href: string; current?: boo
 function PluginsSection({
   settings,
   catalog,
+  instance,
 }: {
   settings: readonly { plugin: string; title: string }[];
   catalog: boolean;
+  instance: CatalogInstance;
 }) {
   const { t } = useTranslation();
   return (
@@ -65,6 +68,7 @@ function PluginsSection({
       {catalog ? (
         <>
           <ManagePlugins />
+          <JobsPanel instance={instance} />
           <h3 className="text-base">{t("settings.catalog.title")}</h3>
           <PluginCatalog />
         </>
@@ -184,7 +188,9 @@ export function SettingsPage({
     body = (
       <>
         <h2 className="text-lg">{t(`settings.section.${choice.section}`)}</h2>
-        {choice.section === "plugins" ? <PluginsSection settings={settings} catalog={userRole === "admin"} /> : null}
+        {choice.section === "plugins" ? (
+          <PluginsSection settings={settings} catalog={userRole === "admin"} instance={instance} />
+        ) : null}
         {choice.section === "instance" ? <InstanceSection instance={instance} /> : null}
         {choice.section === "users" ? <UsersSection self={self ?? 0} /> : null}
         {choice.section === "sidebar" ? <SidebarSection nodes={nav} /> : null}

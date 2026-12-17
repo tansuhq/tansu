@@ -257,6 +257,26 @@
       "down": "Sposta {{entry}} giù",
       "reset": "Ripristina l'ordine predefinito",
       "failed": "Salvataggio non riuscito: {{message}}"
+    },
+    "jobs": {
+      "title": "Job pianificati",
+      "none": "Nessun plugin pianifica job.",
+      "failed": "Impossibile caricare i job.",
+      "name": "Job",
+      "runs": "Esecuzione",
+      "last": "Ultima esecuzione",
+      "next": "Prossima esecuzione",
+      "cadence": {
+        "hour": "Ogni ora al minuto {{minute}}",
+        "day": "Ogni giorno alle {{at}}",
+        "month": "Ogni mese il giorno {{day}} alle {{at}}"
+      },
+      "status": {
+        "running": "In corso",
+        "never": "Mai eseguito",
+        "ok": "Riuscito",
+        "failed": "Non riuscito"
+      }
     }
   },
   "page": {
