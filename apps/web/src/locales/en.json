@@ -254,6 +254,26 @@
       "down": "Move {{entry}} down",
       "reset": "Restore the default order",
       "failed": "Could not save: {{message}}"
+    },
+    "jobs": {
+      "title": "Scheduled jobs",
+      "none": "No plugin schedules jobs.",
+      "failed": "The jobs could not be loaded.",
+      "name": "Job",
+      "runs": "Runs",
+      "last": "Last run",
+      "next": "Next run",
+      "cadence": {
+        "hour": "Every hour at :{{minute}}",
+        "day": "Every day at {{at}}",
+        "month": "Every month on day {{day}} at {{at}}"
+      },
+      "status": {
+        "running": "Running",
+        "never": "Not run yet",
+        "ok": "Succeeded",
+        "failed": "Failed"
+      }
     }
   },
   "page": {
