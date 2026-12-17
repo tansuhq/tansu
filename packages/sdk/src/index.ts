@@ -32,6 +32,16 @@ export {
   type RouteUser,
 } from "./host-api.ts";
 export {
+  createHttpClient,
+  HTTP_MAX_BYTES,
+  HTTP_TIMEOUT_MS,
+  HTTP_USER_AGENT,
+  type HttpClientOptions,
+  type HttpFetch,
+  type HttpInit,
+  HttpLimitError,
+} from "./http.ts";
+export {
   ContractIdSchema,
   PackagePathSchema,
   PLUGIN_KINDS,

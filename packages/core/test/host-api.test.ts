@@ -33,7 +33,11 @@ const manifest = {
   requires: ["other@1"],
 } as PluginManifest;
 
-function handle(log: (line: string) => void = () => {}, broker = new ContractBroker(contracts, log)) {
+function handle(
+  log: (line: string) => void = () => {},
+  broker = new ContractBroker(contracts, log),
+  fetch?: typeof globalThis.fetch,
+) {
   return createHostApi({
     plugin: { id: "demo", version: "1.2.3" },
     source: "standard",
@@ -45,6 +49,7 @@ function handle(log: (line: string) => void = () => {}, broker = new ContractBro
     now: () => new Date("2026-01-31T12:30:00Z"),
     log,
     signal: new AbortController().signal,
+    ...(fetch ? { fetch } : {}),
   });
 }
 
@@ -124,7 +129,23 @@ describe("createHostApi", () => {
   it("says which services are not available yet", () => {
     const { api } = handle();
     expect(() => api.i18n.t("k")).toThrow(/M1-20/);
-    expect(() => api.http.fetch("https://example.org")).toThrow(/not available yet/);
+  });
+
+  it("sends api.http.fetch through the SDK's client, logged under the plugin", async () => {
+    const lines: string[] = [];
+    const seen: Request[] = [];
+    const fetch = async (request: Request | string | URL) => {
+      seen.push(request as Request);
+      return new Response("ok");
+    };
+    const { api } = handle((line) => lines.push(line), undefined, fetch as typeof globalThis.fetch);
+    const response = await api.http.fetch("https://example.org/rates?day=1", { headers: { cookie: "a=b" } });
+    expect(await response.text()).toBe("ok");
+    expect(seen[0]?.headers.get("user-agent")).toBe("Tansu");
+    expect(seen[0]?.headers.get("cookie")).toBeNull();
+    const line = JSON.parse(lines.at(-1) ?? "{}");
+    expect(line).toMatchObject({ plugin: "demo", message: "http request", host: "example.org", status: 200 });
+    expect(JSON.stringify(line)).not.toContain("day=1");
   });
 });
 

@@ -21,6 +21,7 @@ import type {
   RouteEnv,
   RouteUser,
 } from "../host-api.ts";
+import { createHttpClient } from "../http.ts";
 import { type PluginManifest, PluginManifestSchema } from "../manifest.ts";
 import { hasRole } from "../roles.ts";
 
@@ -220,6 +221,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     return job;
   };
 
+  const logger = { debug: write("debug"), info: write("info"), warn: write("warn"), error: write("error") };
   const api: HostApi = {
     provide: during("provide", (contractId, implementation) => {
       if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
@@ -263,14 +265,16 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
         throw new Error(`${id}: months must be YYYY-MM strings`);
       emitted.push(structuredClone(payload));
     },
-    http: {
+    http: createHttpClient({
       fetch:
         options.fetch ??
         (async () => {
           throw new Error(`${id}: the harness has no network; pass the fetch option`);
         }),
-    },
-    logger: { debug: write("debug"), info: write("info"), warn: write("warn"), error: write("error") },
+      signal: controller.signal,
+      logger,
+    }),
+    logger,
     // Locale files are checked by the i18n slice (M1-20); here a key is its own text.
     i18n: { t: (key) => key },
     instance,

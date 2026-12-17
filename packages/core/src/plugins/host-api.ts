@@ -3,6 +3,7 @@ import {
   type ContractChanged,
   checkCadence,
   checkJobName,
+  createHttpClient,
   type HostApi,
   type Instance,
   type Job,
@@ -17,8 +18,9 @@ import { createLogger } from "../logger.ts";
 import type { ContractBroker } from "./contracts.ts";
 
 // The `api` a plugin's setup receives, scoped to that plugin. Contracts and
-// contract.changed go through the broker (M1-14); http and i18n arrive with
-// their slices and say so when called.
+// contract.changed go through the broker (M1-14); http is the SDK's client
+// (createHttpClient), the same the harness builds; i18n arrives with its
+// slice and says so when called.
 
 export class RegistrationClosedError extends Error {
   constructor(pluginId: string, method: string) {
@@ -86,12 +88,15 @@ export function createHostApi(options: {
   now: () => Date;
   log: (line: string) => void;
   signal: AbortSignal;
+  /** The transport behind `api.http.fetch`; the platform's fetch when absent. */
+  fetch?: typeof fetch;
 }): HostApiHandle {
   const id = options.plugin.id;
   const { broker, manifest, source } = options;
   let config = Object.freeze({ ...options.config });
   let instance: Instance = Object.freeze({ ...options.instance });
   const self = { id, source, manifest };
+  const logger = pluginLogger(id, options.log);
   let open = true;
   const registrations: Registrations = {
     routes: [],
@@ -145,8 +150,12 @@ export function createHostApi(options: {
       if (event !== "contract.changed") throw new Error(`${id}: only contract.changed can be emitted`);
       broker.emit(self, payload);
     },
-    http: { fetch: later("http.fetch", "a later slice") as typeof fetch },
-    logger: pluginLogger(id, options.log),
+    http: createHttpClient({
+      fetch: options.fetch ?? ((input, init) => globalThis.fetch(input, init)),
+      signal: options.signal,
+      logger,
+    }),
+    logger,
     i18n: { t: later("i18n.t", "i18n, M1-20") },
     get instance() {
       return instance;
