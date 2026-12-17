@@ -30,7 +30,7 @@ docker run ─► supervisor (apps/server)
                  └─ SQLite (node:sqlite, WAL) ─► /data/tansu.sqlite
 ```
 
-The supervisor is a few hundred lines with no plugin code in it: if a plugin crashes the server, the supervisor survives to roll it back ([ADR 0022](../adr/0022-runtime-plugin-install.md)).
+The supervisor is a few hundred lines with no plugin code in it: if a plugin crashes the server, the supervisor survives to roll it back ([ADR 0022](../adr/0022-runtime-plugin-install.md)). It starts the server under Node's permission model and runs npm for it over the IPC channel, because the server may not start processes ([ADR 0029](../adr/0029-server-permission-profile.md)).
 
 ## Packages
 
