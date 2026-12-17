@@ -205,6 +205,7 @@
         "registry_error": "Il registry dei plugin ha dato una risposta inutilizzabile.",
         "plugin_rejected": "Il pacchetto non è un plugin che questa istanza può eseguire.",
         "native_code": "Il pacchetto contiene codice nativo, che Tansu rifiuta.",
+        "theme_rejected": "La theme non supera il controllo delle theme, quindi non è stata installata:",
         "install_failed": "npm non è riuscito a installare il pacchetto. Non è cambiato nulla.",
         "backup_failed": "Il backup del database non è riuscito, quindi l'installazione è stata annullata.",
         "rollback_failed": "L'installazione non è riuscita e non è stato possibile ripristinare i plugin precedenti. Controlla il log del server.",

@@ -2,7 +2,7 @@
 
 How Tansu looks is data: a theme is a set of token values, installed and switched at runtime. The decision is [ADR 0010](adr/0010-theming.md).
 
-> Status: the token set and the skeleton theme are in (`packages/ui/src/tokens.css`, `themes/default`); `verify` runs `tansu theme check themes/default` for tokens, `theme.css` restrictions, contrast and fonts. The install-time check and the palette come later: the default theme's palette has its own design PR in M3, merged by a human.
+> Status: the token set and the skeleton theme are in (`packages/ui/src/tokens.css`, `themes/default`); `verify` runs `tansu theme check themes/default` for tokens, `theme.css` restrictions, contrast and fonts, and the install pipeline runs the same check on every theme it installs. The palette comes later: the default theme's palette has its own design PR in M3, merged by a human.
 
 ## Three layers
 

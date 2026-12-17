@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { checkTheme } from "@tansuhq/cli";
 import {
   type ApiEnv,
   type CandidateDetails,
@@ -190,6 +191,18 @@ export function createInstaller(options: InstallerOptions): Installer {
       );
     const native = findNativeCode(dir);
     if (native) return rollback(fail(422, "native_code", `${name}@${version} brings native code: ${native}`));
+    // A theme is data the shell will serve as CSS: the same check its author
+    // runs (docs/theming.md), here on the tarball's own files.
+    if ((installed?.tansu as { kind?: unknown } | undefined)?.kind === "theme") {
+      const problems = checkTheme(join(dir, "node_modules", name));
+      if (problems.length > 0) {
+        const listed = problems.slice(0, 5).map((problem) => `${problem.field}: ${problem.message}`);
+        if (problems.length > 5) listed.push(`and ${problems.length - 5} more`);
+        return rollback(
+          fail(422, "theme_rejected", `${name}@${version} fails tansu theme check: ${listed.join("; ")}`),
+        );
+      }
+    }
     try {
       await options.backup();
     } catch (error) {
