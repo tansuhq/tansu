@@ -66,6 +66,8 @@ export type LoadOptions = {
   instance: Instance;
   backupDir: string;
   now?: () => Date;
+  /** The transport behind each plugin's `api.http.fetch`; the platform's fetch when absent. */
+  fetch?: typeof fetch;
   log?: (line: string) => void;
   setupTimeoutMs?: number;
   /** The contracts this core knows; defaults to @tansuhq/contracts' registry. */
@@ -231,6 +233,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
       now,
       log,
       signal: controller.signal,
+      ...(options.fetch ? { fetch: options.fetch } : {}),
     });
     try {
       const entry = await candidate.discovered.importEntry();

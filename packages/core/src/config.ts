@@ -24,6 +24,8 @@ export type Config = {
   trustedHeader: { header: string; proxies: string[] } | null;
   /** Safe mode (docs/plugin-api.md): the core and the standard plugins only. */
   safeMode: boolean;
+  /** The daily update check (ADR 0015); off with TANSU_UPDATE_CHECK=false. */
+  updateCheck: boolean;
 };
 
 export type Environment = Record<string, string | undefined>;
@@ -110,6 +112,11 @@ const VARIABLES = {
     message: "must be 0 or 1",
     fallback: false,
   },
+  TANSU_UPDATE_CHECK: {
+    schema: z.enum(["true", "false"]).transform((value) => value === "true"),
+    message: "must be true or false",
+    fallback: true,
+  },
 } as const;
 
 type Name = keyof typeof VARIABLES;
@@ -181,6 +188,7 @@ export function parseConfig(env: Environment): ConfigResult {
       npmRegistry: values.TANSU_NPM_REGISTRY as string,
       trustedHeader: header !== null && proxies !== null ? { header, proxies } : null,
       safeMode: values.TANSU_SAFE_MODE as boolean,
+      updateCheck: values.TANSU_UPDATE_CHECK as boolean,
     },
     warnings,
   };

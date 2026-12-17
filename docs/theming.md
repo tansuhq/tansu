@@ -2,7 +2,7 @@
 
 How Tansu looks is data: a theme is a set of token values, installed and switched at runtime. The decision is [ADR 0010](adr/0010-theming.md).
 
-> Status: the token set and the skeleton theme are in (`packages/ui/src/tokens.css`, `themes/default`); `verify` runs `tansu theme check themes/default` for tokens, `theme.css` restrictions and contrast. Fonts, install-time checks and the palette come later: the default theme's palette has its own design PR in M3, merged by a human.
+> Status: the token set and the skeleton theme are in (`packages/ui/src/tokens.css`, `themes/default`); `verify` runs `tansu theme check themes/default` for tokens, `theme.css` restrictions, contrast and fonts. The install-time check and the palette come later: the default theme's palette has its own design PR in M3, merged by a human.
 
 ## Three layers
 
@@ -113,6 +113,7 @@ Validates a theme before publishing, and runs at install:
 
 - every required token present in every declared mode, with a value that parses (a colour, a length, a number);
 - `theme.css` restricted as above; every font file present;
+- fonts: WOFF2 only (by extension and by its `wOF2` signature), at most 512 KiB each and 2 MiB together, a licence file (`LICENSE…`, `OFL…` or `COPYING…`) in each folder that holds them, and every `@font-face` `url()` listed in `theme.fonts`;
 - WCAG 2.2 AA contrast on every declared pair, in each mode:
 
 | Foreground | Background | Minimum |
