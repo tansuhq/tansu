@@ -22,6 +22,7 @@ import { PluginCatalog } from "./PluginCatalog.tsx";
 import { SettingsFields } from "./SettingsForm.tsx";
 import { SidebarSection } from "./SidebarSection.tsx";
 import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
+import { UpdatesPanel } from "./UpdatesPanel.tsx";
 import { UsersSection } from "./UsersSection.tsx";
 
 const browserFetch = (url: string, init?: RequestInit) => globalThis.fetch(url, init);
@@ -100,6 +101,7 @@ function InstanceSection({ instance }: { instance: CatalogInstance }) {
       <p className="text-sm text-text-muted">{t("settings.instance.readOnly")}</p>
       <h3 className="text-base">{t("settings.instance.signIn")}</h3>
       <AuthStatusSection />
+      <UpdatesPanel instance={instance} />
     </>
   );
 }

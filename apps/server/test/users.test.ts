@@ -87,6 +87,7 @@ const ROUTES: Record<string, Role | "public"> = {
   "POST /api/_tansu/plugins/uninstall": "admin",
   "GET /api/_tansu/plugins/leftovers": "admin",
   "GET /api/_tansu/jobs": "admin",
+  "GET /api/_tansu/instance/updates": "admin",
   "POST /api/_tansu/plugins/purge": "admin",
   "POST /api/_tansu/plugins/install": "admin",
 };

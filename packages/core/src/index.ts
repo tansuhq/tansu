@@ -212,3 +212,12 @@ export {
   type SetupInput,
   timeZone,
 } from "./setup.ts";
+export {
+  checkForUpdates,
+  readUpdateCheck,
+  UPDATE_MANIFEST_URL,
+  type UpdateCheck,
+  type UpdateStatus,
+  updateRoutes,
+  writeUpdateCheck,
+} from "./updates.ts";

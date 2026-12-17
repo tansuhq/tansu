@@ -274,6 +274,21 @@
         "ok": "Succeeded",
         "failed": "Failed"
       }
+    },
+    "updates": {
+      "title": "Updates",
+      "current": "This version",
+      "latest": "Latest release",
+      "checkedAt": "Last checked",
+      "notes": "Release notes",
+      "off": "The update check is off (TANSU_UPDATE_CHECK=false).",
+      "status": {
+        "newer": "Tansu {{latest}} is available.",
+        "current": "This is the latest release.",
+        "ahead": "This version is newer than the latest release.",
+        "failed": "The last check could not reach the release list. It tries again every day.",
+        "pending": "Not checked yet."
+      }
     }
   },
   "page": {

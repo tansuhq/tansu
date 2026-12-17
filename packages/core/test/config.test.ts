@@ -22,8 +22,18 @@ describe("parseConfig", () => {
         logLevel: "info",
         npmRegistry: "https://registry.npmjs.org/",
         trustedHeader: null,
+        updateCheck: true,
       },
       warnings: [],
+    });
+  });
+
+  it("turns the update check off with TANSU_UPDATE_CHECK=false, and nothing else", () => {
+    expect(parseConfig({ TANSU_UPDATE_CHECK: "false" })).toMatchObject({ ok: true, config: { updateCheck: false } });
+    expect(parseConfig({ TANSU_UPDATE_CHECK: "true" })).toMatchObject({ ok: true, config: { updateCheck: true } });
+    expect(parseConfig({ TANSU_UPDATE_CHECK: "no" })).toMatchObject({
+      ok: false,
+      errors: ["TANSU_UPDATE_CHECK: must be true or false"],
     });
   });
 
@@ -44,6 +54,7 @@ describe("parseConfig", () => {
         logLevel: "debug",
         npmRegistry: "http://verdaccio:4873/npm/",
         trustedHeader: null,
+        updateCheck: true,
       },
       warnings: [],
     });

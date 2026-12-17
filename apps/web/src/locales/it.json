@@ -277,6 +277,21 @@
         "ok": "Riuscito",
         "failed": "Non riuscito"
       }
+    },
+    "updates": {
+      "title": "Aggiornamenti",
+      "current": "Questa versione",
+      "latest": "Ultima release",
+      "checkedAt": "Ultimo controllo",
+      "notes": "Note di rilascio",
+      "off": "Il controllo degli aggiornamenti è spento (TANSU_UPDATE_CHECK=false).",
+      "status": {
+        "newer": "È disponibile Tansu {{latest}}.",
+        "current": "È l'ultima release.",
+        "ahead": "Questa versione è più recente dell'ultima release.",
+        "failed": "L'ultimo controllo non ha raggiunto l'elenco delle release. Riprova ogni giorno.",
+        "pending": "Non ancora controllato."
+      }
     }
   },
   "page": {
