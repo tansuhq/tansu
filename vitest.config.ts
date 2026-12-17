@@ -22,6 +22,7 @@ export default defineConfig({
         "apps/server/src/supervise.ts",
         "apps/server/src/admin-main.ts",
         "packages/cli/src/bin.ts",
+        "packages/create-tansu-plugin/src/bin.ts",
         "**/*.d.ts",
       ],
       reporter: ["text", "json-summary"],

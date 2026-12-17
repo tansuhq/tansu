@@ -1,0 +1,98 @@
+{
+  "name": "tansu-plugin-__PLUGIN_ID__",
+  "version": "0.1.0",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "migrations",
+    "locales",
+    "ui",
+    "config.schema.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "test": "vitest run",
+    "validate": "tansu plugin validate ."
+  },
+  "dependencies": {
+    "@tansuhq/sdk": "__TANSU_VERSION__",
+    "drizzle-orm": "1.0.0-rc.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tansuhq/cli": "__TANSU_VERSION__",
+    "@tansuhq/ui": "__TANSU_VERSION__",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "__PLUGIN_ID__",
+    "kind": "domain",
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "migrations": "migrations",
+    "configSchema": "config.schema.json",
+    "locales": "locales",
+    "ui": {
+      "sdk": "^__TANSU_VERSION__",
+      "css": "dist/pages/pages.css",
+      "pages": [
+        {
+          "id": "notes",
+          "title": "__PLUGIN_ID__:pages.notes",
+          "spec": "ui/notes.page.json"
+        },
+        {
+          "id": "about",
+          "title": "__PLUGIN_ID__:pages.about",
+          "module": "dist/pages/about.js"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "count",
+          "title": "__PLUGIN_ID__:kpi.count",
+          "spec": "ui/count.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "notes",
+          "icon": "target",
+          "weight": 50
+        },
+        {
+          "page": "about",
+          "icon": "globe",
+          "weight": 51
+        }
+      ]
+    }
+  }
+}

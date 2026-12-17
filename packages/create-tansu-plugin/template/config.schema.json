@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 100,
+      "x-tansu-label": "__PLUGIN_ID__:settings.limit",
+      "x-tansu-help": "__PLUGIN_ID__:settings.limitHelp",
+      "x-tansu-role": "admin"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Notes",
+  "pages": {
+    "notes": "Notes",
+    "about": "About"
+  },
+  "kpi": {
+    "count": "Notes"
+  },
+  "table": {
+    "title": "Latest notes",
+    "text": "Note",
+    "createdOn": "Written on"
+  },
+  "form": {
+    "title": "Write a note",
+    "text": "Note",
+    "add": "Add",
+    "textInvalid": "A note is 1 to 280 characters."
+  },
+  "settings": {
+    "limit": "Notes shown",
+    "limitHelp": "How many of the latest notes the table shows."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "__PLUGIN_ID__:kpi.count",
+  "data": {
+    "path": "kpi/count"
+  },
+  "format": "number"
+}

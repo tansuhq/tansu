@@ -29,6 +29,9 @@
       "path": "packages/cli"
     },
     {
+      "path": "packages/create-tansu-plugin"
+    },
+    {
       "path": "plugins/greeting-provider"
     },
     {

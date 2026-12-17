@@ -38,7 +38,7 @@ Installing a plugin has no screen yet: an administrator calls `POST /api/_tansu/
 
 - [Architecture overview](docs/architecture/overview.md)
 - [Architecture decisions](docs/adr/README.md)
-- [Plugin API](docs/plugin-api.md) and [contracts](docs/contracts/v1.md)
+- [Writing a plugin](docs/plugin-guide.md), the [plugin API](docs/plugin-api.md) and [contracts](docs/contracts/v1.md)
 - [Security model](docs/security-model.md)
 - [Operations](docs/operations.md): configuration and environment variables
 - [Roadmap](docs/roadmap.md)

@@ -1,0 +1,65 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "__PLUGIN_ID__:pages.notes",
+  "blocks": [
+    {
+      "block": "ui/count.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 4
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "form",
+        "title": "__PLUGIN_ID__:form.title",
+        "fields": [
+          {
+            "name": "text",
+            "label": "__PLUGIN_ID__:form.text",
+            "input": "text",
+            "required": true,
+            "maxLength": 280
+          }
+        ],
+        "submit": {
+          "method": "POST",
+          "path": "notes",
+          "label": "__PLUGIN_ID__:form.add"
+        }
+      },
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 8
+      }
+    },
+    {
+      "block": {
+        "spec": 1,
+        "type": "table",
+        "title": "__PLUGIN_ID__:table.title",
+        "data": {
+          "path": "table/notes"
+        },
+        "columns": [
+          {
+            "field": "text",
+            "label": "__PLUGIN_ID__:table.text"
+          },
+          {
+            "field": "createdOn",
+            "label": "__PLUGIN_ID__:table.createdOn",
+            "format": "date"
+          }
+        ]
+      },
+      "span": {
+        "sm": 12
+      }
+    }
+  ]
+}
