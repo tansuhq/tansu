@@ -1,7 +1,7 @@
 # 0028. Custom pages ship their own scoped stylesheet
 
-- Status: proposed
-- Source: issue #59, slice M2-25 (#95)
+- Status: accepted
+- Source: issue #59, slice M2-25 (#95); option 1 accepted by the maintainer on 2026-12-17
 - Date: 2026-12-17
 
 ## Context
@@ -47,7 +47,7 @@ The spike used a per-page scope; the recommendation below scopes per plugin, whi
 
 **Option 3, components only.** Nothing to build: forbid utilities in pages.
 
-## Decision (recommended)
+## Decision
 
 Option 1, with these details:
 
