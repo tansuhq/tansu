@@ -1,5 +1,5 @@
 import { type ApiEnv, type Database, readPreference, requireRole, writePreference } from "@tansuhq/core";
-import { HomeLayoutSchema, NavPrefsSchema } from "@tansuhq/ui/spec";
+import { HomeLayoutSchema, NavPrefsSchema, ThemePrefSchema } from "@tansuhq/ui/spec";
 import type { Hono } from "hono";
 
 // A user's own preferences (M2-17): GET and PUT
@@ -19,6 +19,7 @@ type Schema = {
 export const PREFERENCES: Readonly<Record<string, Schema>> = Object.freeze({
   home: HomeLayoutSchema,
   nav: NavPrefsSchema,
+  theme: ThemePrefSchema,
 });
 
 // requireRole has run on every route here: there is a user.

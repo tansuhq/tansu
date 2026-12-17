@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followColourScheme, type ModeQuery } from "../src/color-scheme.ts";
+import { followColourScheme, type ModeQuery, modeFor } from "../src/color-scheme.ts";
 
 function fakeQuery(matches: boolean) {
   const listeners = new Set<(event: { matches: boolean }) => void>();
@@ -52,5 +52,23 @@ describe("followColourScheme", () => {
     fire(true);
     expect(root.dataset.mode).toBe("light");
     expect(listeners.size).toBe(0);
+  });
+});
+
+describe("modeFor", () => {
+  it("takes the system's mode when the theme has it, else light, else the theme's own", () => {
+    expect(modeFor(true, ["light", "dark"])).toBe("dark");
+    expect(modeFor(false, ["light", "dark"])).toBe("light");
+    expect(modeFor(true, ["light"])).toBe("light");
+    expect(modeFor(false, ["dark"])).toBe("dark");
+    expect(modeFor(true, [])).toBe("light");
+  });
+
+  it("keeps a light-only theme light when the system turns dark", () => {
+    const root = fakeRoot();
+    const { query, fire } = fakeQuery(false);
+    followColourScheme(root, query, () => ["light"]);
+    fire(true);
+    expect(root.dataset.mode).toBe("light");
   });
 });

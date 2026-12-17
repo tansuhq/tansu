@@ -2,10 +2,11 @@ import { type MouseEvent, type ReactNode, useContext, useEffect, useReducer, use
 import { useTranslation } from "react-i18next";
 import type { SessionUser } from "../auth/client.ts";
 import { FormatContext } from "../blocks/context.ts";
-import type { CatalogInstance } from "../catalog.ts";
+import type { CatalogInstance, CatalogTheme } from "../catalog.ts";
 import type { NavNode } from "../nav.ts";
 import { followLink } from "../routes.ts";
 import { AccountSection } from "./AccountSection.tsx";
+import { AppearanceSection } from "./AppearanceSection.tsx";
 import {
   formEvents,
   type SettingsAction,
@@ -163,7 +164,10 @@ export function SettingsPage({
   settings,
   instance,
   nav = [],
+  themes,
 }: {
+  /** The installed themes, for Appearance. */
+  themes?: readonly CatalogTheme[] | undefined;
   section?: Section;
   /** The sidebar's tree before the user's own order, for Sidebar. */
   nav?: readonly NavNode[];
@@ -197,9 +201,8 @@ export function SettingsPage({
         {choice.section === "users" ? <UsersSection self={self ?? 0} /> : null}
         {choice.section === "sidebar" ? <SidebarSection nodes={nav} /> : null}
         {choice.section === "account" ? <AccountSection username={username ?? ""} /> : null}
-        {choice.section === "appearance" || choice.section === "backups" ? (
-          <p className="text-text-muted">{t("settings.later")}</p>
-        ) : null}
+        {choice.section === "appearance" ? <AppearanceSection themes={themes} /> : null}
+        {choice.section === "backups" ? <p className="text-text-muted">{t("settings.later")}</p> : null}
       </>
     );
   return (

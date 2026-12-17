@@ -73,6 +73,22 @@ describe("preferences", () => {
     expect(await read.json()).toEqual({ value: nav });
   });
 
+  it("store each user's theme under theme, and refuse an id that is not one", async () => {
+    const server = await start();
+    const vic = await session(server, "vic", "viewer");
+    const put = (value: unknown) =>
+      server.app.request("/api/_tansu/me/preferences/theme", {
+        method: "PUT",
+        headers: vic.headers,
+        body: JSON.stringify({ value }),
+      });
+    expect((await put({ version: 1, theme: "harbour" })).status).toBe(200);
+    const read = await server.app.request("/api/_tansu/me/preferences/theme", { headers: vic.headers });
+    expect(await read.json()).toEqual({ value: { version: 1, theme: "harbour" } });
+    expect((await put({ version: 1, theme: "../x" })).status).toBe(400);
+    expect((await put({ version: 1, theme: "harbour", css: "x" })).status).toBe(400);
+  });
+
   it("refuse an invalid layout and an unknown key", async () => {
     const server = await start();
     const vic = await session(server, "vic", "viewer");
@@ -87,7 +103,9 @@ describe("preferences", () => {
     expect((await put("home", JSON.stringify({ value: { version: 1 } }))).status).toBe(400);
     const unknown = await put("config", JSON.stringify({ value: {} }));
     expect(unknown.status).toBe(404);
-    expect((await server.app.request("/api/_tansu/me/preferences/theme", { headers: vic.headers })).status).toBe(404);
+    expect((await server.app.request("/api/_tansu/me/preferences/language", { headers: vic.headers })).status).toBe(
+      404,
+    );
     expect((await server.app.request("/api/_tansu/me/preferences/toString", { headers: vic.headers })).status).toBe(
       404,
     );

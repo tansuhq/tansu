@@ -303,6 +303,12 @@
         "failed": "The last check could not reach the release list. It tries again every day.",
         "pending": "Not checked yet."
       }
+    },
+    "appearance": {
+      "theme": "Theme",
+      "default": "Tansu (built in)",
+      "only": "No other theme is installed. An admin can install theme plugins from Settings → Plugins.",
+      "failed": "The theme could not be saved: {{message}}"
     }
   },
   "page": {

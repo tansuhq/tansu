@@ -31,6 +31,8 @@ export type CatalogWidget = {
   size: { w: number; h: number };
   spec: BlockSpec;
 };
+/** An installed theme plugin (M2-19): its stylesheet and the modes it declares. The shell's own theme is not listed. */
+export type CatalogTheme = { id: string; title: string; css: string; modes: ("light" | "dark")[] };
 export type DisabledItem = { plugin: string; kind: "page" | "widget"; id: string; reason: string };
 /** What the shell needs to format values and show in Settings → Instance. */
 export type CatalogInstance = Pick<Instance, "baseCurrency" | "currencyExponent" | "numberLocale" | "timeZone">;
@@ -48,6 +50,8 @@ export type UiCatalog = {
   pages: CatalogPage[];
   widgets: CatalogWidget[];
   nav: CatalogNavEntry[];
+  /** The installed themes every user may choose from, in load order. */
+  themes: CatalogTheme[];
   /** Plugins with settings this user may see, for Settings → Plugins; `title` is the plugin's name key. */
   settings: { plugin: string; title: string }[];
   /** Admins only: pages and widgets whose spec failed validation at boot. */
@@ -74,6 +78,7 @@ export function uiCatalog(
     pages: [],
     widgets: [],
     nav: [],
+    themes: [],
     settings: [],
   };
   const disabled: DisabledItem[] = [];
@@ -85,6 +90,14 @@ export function uiCatalog(
       (schema.ok ? Object.keys(visibleConfigSchema(schema.schema, role).properties).length > 0 : role === "admin")
     )
       catalog.settings.push({ plugin: plugin as string, title: `${plugin}:name` });
+    const theme = manifest?.kind === "theme" ? manifest.theme : undefined;
+    if (state === "ready" && plugin && theme)
+      catalog.themes.push({
+        id: plugin,
+        title: `${plugin}:name`,
+        css: pluginAssetUrl(plugin, version ?? "", theme.css),
+        modes: [...theme.modes],
+      });
     const ui = manifest?.ui;
     if (state !== "ready" || !plugin || !ui) continue;
     const visible = new Map<string, string>();

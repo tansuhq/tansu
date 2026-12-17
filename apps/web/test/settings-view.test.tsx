@@ -105,9 +105,12 @@ const sectionLinks = (html: string) =>
   [...html.matchAll(/<a [^>]*href="(\/settings\/[a-z]+)"/g)].map((match) => match[1]);
 
 describe("SettingsPage", () => {
-  it("opens Account for a viewer, with who is signed in and the passkeys loading", async () => {
-    const html = await page({ username: "vic" });
-    expect(sectionLinks(html)).toEqual(["/settings/account", "/settings/sidebar"]);
+  it("opens Appearance first for a viewer, and Account with who is signed in and the passkeys loading", async () => {
+    const first = await page({ username: "vic" });
+    expect(sectionLinks(first)).toEqual(["/settings/appearance", "/settings/account", "/settings/sidebar"]);
+    expect(first).toMatch(/<h2[^>]*>Appearance<\/h2>/);
+    expect(first).toContain("Tansu (built in)");
+    const html = await page({ username: "vic", section: "account" });
     expect(html).toMatch(/<h2[^>]*>Account<\/h2>/);
     expect(html).toContain("Signed in as vic.");
     expect(html).toMatch(/<h3[^>]*>Passkeys<\/h3>/);
@@ -132,19 +135,22 @@ describe("SettingsPage", () => {
 
   it("opens the asked section, with a placeholder for those later slices fill", async () => {
     expect(await page({ userRole: "admin", section: "users" })).toContain('aria-busy="true"');
-    for (const section of ["appearance", "backups"] as const) {
-      const html = await page({ userRole: "admin", section });
-      expect(html).toMatch(new RegExp(`<a href="/settings/${section}" aria-current="page"`));
-      expect(html).toContain("Coming in a later version.");
-    }
+    const backups = await page({ userRole: "admin", section: "backups" });
+    expect(backups).toMatch(/<a href="\/settings\/backups" aria-current="page"/);
+    expect(backups).toContain("Coming in a later version.");
     const plugins = await page({ userRole: "admin", section: "plugins" });
     expect(plugins).toContain("No plugin has settings you can change.");
   });
 
-  it("gives an editor Plugins and Account, and refuses the admin's sections", async () => {
+  it("gives an editor Plugins, Appearance and Account, and refuses the admin's sections", async () => {
     const settings = [{ plugin: "goals", title: "goals:name" }];
     const html = await page({ userRole: "editor", settings });
-    expect(sectionLinks(html)).toEqual(["/settings/plugins", "/settings/account", "/settings/sidebar"]);
+    expect(sectionLinks(html)).toEqual([
+      "/settings/plugins",
+      "/settings/appearance",
+      "/settings/account",
+      "/settings/sidebar",
+    ]);
     expect(html).toMatch(/<a href="\/settings\/plugins\/goals"[^>]*>Savings goals<\/a>/);
     const refused = await page({ userRole: "editor", settings, section: "backups" });
     expect(refused).toContain('role="alert"');

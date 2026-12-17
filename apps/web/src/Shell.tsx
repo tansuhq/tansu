@@ -11,6 +11,7 @@ import { parseRoute } from "./routes.ts";
 import { Sidebar } from "./Sidebar.tsx";
 import { SafeModeBanner } from "./safe-mode/SafeModeBanner.tsx";
 import { PluginSettingsPage, SettingsPage } from "./settings/SettingsPages.tsx";
+import { resolveTheme, showTheme, themeChoices, themePref, useThemePref } from "./theme.ts";
 
 /** Who is signed in, and the way out. */
 export function Account({ user, signOut }: { user: SessionUser; signOut: () => void }) {
@@ -49,8 +50,13 @@ export function Shell({
   // Each signed-in user's own sidebar: read again when the user changes.
   const userId = user?.id;
   useEffect(() => {
-    if (userId !== undefined) void navPrefs.load();
+    if (userId === undefined) return;
+    void navPrefs.load();
+    void themePref.load();
   }, [userId]);
+  // The user's theme, applied whenever the choice or the installed themes change.
+  const theme = resolveTheme(useThemePref().prefs, themeChoices(catalog.themes));
+  useEffect(() => void showTheme(theme), [theme]);
   const built = buildNav(catalog.nav, (key) => t(key), i18n.language);
   const nodes = arrangeNav(built, prefs).shown;
   const format = {
@@ -78,6 +84,7 @@ export function Shell({
               settings={catalog.settings}
               instance={catalog.instance}
               nav={built}
+              themes={catalog.themes}
             />
           ) : null}
           {route.name === "plugin-settings" ? (

@@ -15,6 +15,8 @@ export type CatalogWidget = {
   size: { w: number; h: number };
   spec: BlockSpec;
 };
+/** An installed theme plugin: its stylesheet's URL and the colour modes it declares. */
+export type CatalogTheme = { id: string; title: string; css: string; modes: readonly ("light" | "dark")[] };
 export type CatalogInstance = {
   baseCurrency: string;
   currencyExponent: number;
@@ -28,6 +30,8 @@ export type Catalog = {
   nav: NavEntry[];
   /** Plugins with settings this user may see. */
   settings: { plugin: string; title: string }[];
+  /** The installed theme plugins; absent from an older server. */
+  themes?: CatalogTheme[];
   disabled?: { plugin: string; kind: "page" | "widget"; id: string; reason: string }[];
 };
 
@@ -60,6 +64,8 @@ export function namespacesOf(catalog: Catalog): string[] {
     ...catalog.nav.flatMap((entry) => (entry.group ? [entry.group] : [])),
     // A plugin with settings and no page still names itself in Settings.
     ...catalog.settings.map((entry) => entry.title),
+    // Each installed theme is named in Settings → Appearance.
+    ...(catalog.themes ?? []).map((theme) => theme.title),
   ];
   const namespaces = new Set<string>();
   for (const key of keys) {

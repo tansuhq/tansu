@@ -60,15 +60,16 @@ describe("themeColours", () => {
 });
 
 describe("modeOf", () => {
-  it("is the root's data-mode, or blank", () => {
-    expect(modeOf({ dataset: { mode: "dark" } })).toBe("dark");
-    expect(modeOf({ dataset: {} })).toBe("");
-    expect(modeOf(null)).toBe("");
+  it("is the root's data-mode and data-theme, blank when missing", () => {
+    expect(modeOf({ dataset: { mode: "dark" } })).toBe("dark/");
+    expect(modeOf({ dataset: { mode: "light", theme: "harbour" } })).toBe("light/harbour");
+    expect(modeOf({ dataset: {} })).toBe("/");
+    expect(modeOf(null)).toBe("/");
   });
 });
 
 describe("watchMode", () => {
-  it("observes data-mode on the root, and stops", () => {
+  it("observes data-mode and data-theme on the root, and stops", () => {
     const seen: unknown[] = [];
     class FakeObserver {
       constructor(readonly callback: () => void) {
@@ -86,7 +87,12 @@ describe("watchMode", () => {
     const root = {} as Node;
     const stop = watchMode(root, () => heard++, FakeObserver as unknown as typeof MutationObserver);
     stop();
-    expect(seen).toEqual(["created", root, { attributes: true, attributeFilter: ["data-mode"] }, "stopped"]);
+    expect(seen).toEqual([
+      "created",
+      root,
+      { attributes: true, attributeFilter: ["data-mode", "data-theme"] },
+      "stopped",
+    ]);
     expect(heard).toBe(1);
   });
 
