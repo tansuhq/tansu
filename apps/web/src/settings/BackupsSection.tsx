@@ -12,6 +12,16 @@ import {
   startBackups,
 } from "./backups.ts";
 import { formatWhen } from "./jobs.ts";
+import {
+  canRestore,
+  DATABASE_HREF,
+  RESTORE_START,
+  type RestoreEvents,
+  type RestoreState,
+  restoreEvents,
+  restoreHandlers,
+  restoreReducer,
+} from "./restore.ts";
 
 const CONTROL = "h-control border-hairline bg-surface px-2 text-base text-text";
 const BUTTON =
@@ -131,9 +141,72 @@ export function BackupsView({
   );
 }
 
+const DANGER =
+  "h-control border border-bad px-4 text-bad pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
+
+/** Download the database, or replace it with an uploaded one, as data in and events out. */
+export function RestoreView({ state, events }: { state: RestoreState; events: RestoreEvents }) {
+  const { t } = useTranslation();
+  const on = restoreHandlers(events);
+  return (
+    <>
+      <h3 className="text-base">{t("settings.restore.title")}</h3>
+      <p className="max-w-xl text-text-muted">{t("settings.restore.download")}</p>
+      <p>
+        <a href={DATABASE_HREF} download className="underline">
+          {t("settings.restore.downloadLink")}
+        </a>
+      </p>
+      {state.done ? (
+        <p role="status" className="max-w-xl">
+          {t("settings.restore.done", { backup: state.done.backup })}
+        </p>
+      ) : (
+        <form noValidate onSubmit={on.submit} className="flex max-w-xl flex-col items-start gap-grid">
+          <p className="text-text-muted">{t("settings.restore.intro")}</p>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-text-muted">{t("settings.restore.file")}</span>
+            <input
+              type="file"
+              name="restore-file"
+              accept=".sqlite,.db,application/vnd.sqlite3"
+              onChange={on.pick}
+              disabled={state.busy}
+            />
+          </label>
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              name="restore-confirm"
+              checked={state.confirmed}
+              onChange={on.confirm}
+              disabled={state.busy || !state.file}
+            />
+            <span>{t("settings.restore.confirm")}</span>
+          </label>
+          <button type="submit" disabled={!canRestore(state)} className={DANGER}>
+            {t(state.busy ? "settings.restore.sending" : "settings.restore.submit")}
+          </button>
+          {state.code ? (
+            <p role="alert" className="text-sm text-bad">
+              {t(`settings.restore.errors.${state.code}`, { defaultValue: t("auth.failed") })}
+            </p>
+          ) : null}
+        </form>
+      )}
+    </>
+  );
+}
+
 /** Loads the backups and wires the section. */
 export function BackupsSection({ instance }: { instance: CatalogInstance }) {
   const [state, dispatch] = useReducer(backupsReducer, { phase: "loading" });
+  const [restore, dispatchRestore] = useReducer(restoreReducer, RESTORE_START);
   useEffect(() => startBackups(browserFetch, dispatch), []);
-  return <BackupsView state={state} events={backupsEvents(state, dispatch, browserFetch)} instance={instance} />;
+  return (
+    <>
+      <BackupsView state={state} events={backupsEvents(state, dispatch, browserFetch)} instance={instance} />
+      <RestoreView state={restore} events={restoreEvents(restore, dispatchRestore, browserFetch)} />
+    </>
+  );
 }

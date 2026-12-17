@@ -59,6 +59,36 @@ describe("writeGuard", () => {
   });
 });
 
+describe("writeGuard with an upload route", () => {
+  const upload = { path: "/upload", type: "application/vnd.sqlite3", maxBytes: 10 };
+  function app() {
+    const a = new Hono();
+    a.use(writeGuard([upload]));
+    a.post("/upload", (c) => c.json({ ok: true }));
+    a.post("/x", (c) => c.json({ ok: true }));
+    return a;
+  }
+  const file = { "Content-Type": "application/vnd.sqlite3" };
+
+  it("accepts the route's own type there, and JSON as before", async () => {
+    expect((await app().request("/upload", { method: "POST", headers: file, body: "x" })).status).toBe(200);
+    expect((await app().request("/upload", { method: "POST", headers: json, body: "{}" })).status).toBe(200);
+  });
+
+  it("refuses that type elsewhere, other types there, and a cross-site upload", async () => {
+    expect((await app().request("/x", { method: "POST", headers: file, body: "x" })).status).toBe(415);
+    const form = { "Content-Type": "multipart/form-data; boundary=x" };
+    expect((await app().request("/upload", { method: "POST", headers: form, body: "x" })).status).toBe(415);
+    expect((await app().request("/upload", { method: "POST", body: "x" })).status).toBe(415);
+    const cross = await app().request("/upload", {
+      method: "POST",
+      headers: { ...file, "Sec-Fetch-Site": "cross-site" },
+      body: "x",
+    });
+    expect(cross.status).toBe(403);
+  });
+});
+
 describe("requireRole", () => {
   function app(user: ApiEnv["Variables"]["user"]) {
     const a = new Hono<ApiEnv>();

@@ -39,6 +39,7 @@ import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { switchRoutes } from "./plugin-switches.ts";
 import { type Npm, npmRunner, readPendingChange, readSafeModeRecord } from "./plugin-tree.ts";
 import { preferenceRoutes } from "./preferences.ts";
+import { applyPendingRestore, clearStaging, DATABASE_FILE, RESTORE_UPLOAD, restoreRoutes } from "./restore.ts";
 import { safeModeRoutes, safeModeStatus } from "./safe-mode.ts";
 import { readSpecs } from "./specs.ts";
 import { uiRoutes } from "./ui-catalog.ts";
@@ -150,7 +151,11 @@ export async function boot({
   const sink = logSink({ level: logLevel, write: log });
   listen(app);
   mkdirSync(dataDir, { recursive: true });
-  const database = openDatabase(join(dataDir, "tansu.sqlite"));
+  clearStaging(dataDir);
+  // A restore the admin uploaded replaces the database before anything opens it.
+  if (applyPendingRestore(dataDir))
+    sink(JSON.stringify({ level: "info", message: "database restored from an upload" }));
+  const database = openDatabase(join(dataDir, DATABASE_FILE));
   const backupDir = join(dataDir, "backups");
   let host: Awaited<ReturnType<typeof loadPlugins>> | undefined;
   let api: ReturnType<typeof createApi>;
@@ -184,6 +189,7 @@ export async function boot({
       db: database.db,
       hasher,
       log: sink,
+      uploads: [RESTORE_UPLOAD],
       // No restart: plugins, the catalog and the shell see the new settings at once.
       onSetup: (settings) => {
         current = instanceOf(settings);
@@ -327,6 +333,26 @@ export async function boot({
     );
     safeModeRoutes(api, safeModeStatus(safeMode, safeMode ? readSafeModeRecord(join(dataDir, "plugins")) : null));
     switchRoutes(api, { db: database.db, plugins: () => plugins.plugins, installer, restart, log: sink });
+    const coreMigrations = readMigrations(coreMigrationsDir());
+    restoreRoutes(api, {
+      database,
+      dataDir,
+      sets: () => [
+        { owner: CORE_MIGRATIONS_OWNER, migrations: coreMigrations },
+        ...plugins.plugins.flatMap((plugin) => {
+          const dir = location.get(plugin.packageName);
+          const migrations = plugin.manifest?.migrations;
+          const found = discovered.find((candidate) => candidate.location === dir);
+          return plugin.state === "ready" && plugin.pluginId && migrations && found
+            ? [{ owner: plugin.pluginId, migrations: found.readMigrations(migrations) }]
+            : [];
+        }),
+      ],
+      backup: () => database.backup(backupDir),
+      installer,
+      restart,
+      log: sink,
+    });
     leftoverRoutes(api, {
       db: database.db,
       loaded: () => new Set(plugins.plugins.flatMap((plugin) => (plugin.pluginId ? [plugin.pluginId] : []))),

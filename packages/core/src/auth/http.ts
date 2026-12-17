@@ -2,7 +2,7 @@ import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { Database } from "../database.ts";
-import { apiErrors, errorBody } from "../http-errors.ts";
+import { apiErrors, errorBody, type Upload } from "../http-errors.ts";
 import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
 import { acceptInvite, inviteRole } from "./admin.ts";
 import { userAdminRoutes, userError } from "./admin-http.ts";
@@ -35,14 +35,15 @@ const fail = (c: Context, status: 400 | 401 | 403 | 409 | 415 | 429, code: strin
  * `Sec-Fetch-Site`, come from the same origin. Together with SameSite=Lax
  * cookies this rejects cross-site form posts and simple requests.
  */
-export function writeGuard(): MiddlewareHandler {
+export function writeGuard(uploads: readonly Upload[] = []): MiddlewareHandler {
+  const fileTypes = new Map(uploads.map((upload) => [upload.path, upload.type]));
   return async (c, next) => {
     if (["GET", "HEAD", "OPTIONS"].includes(c.req.method)) return next();
     const site = c.req.header("Sec-Fetch-Site");
     if (site !== undefined && site !== "same-origin")
       return fail(c, 403, "cross_site", "writes must come from the same origin");
     const type = (c.req.header("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase();
-    if (type !== "application/json")
+    if (type !== "application/json" && (type === undefined || fileTypes.get(c.req.path) !== type))
       return fail(c, 415, "unsupported_media_type", "writes must send Content-Type: application/json");
     return next();
   };
@@ -80,6 +81,8 @@ export type AuthOptions = {
   log?: (line: string) => void;
   /** Called once setup has stored the instance settings, so the running instance can use them. */
   onSetup?: (instance: InstanceSettings) => void | Promise<void>;
+  /** Routes that take a file as their raw body (full paths, `/api/...`). */
+  uploads?: readonly Upload[];
   now?: () => Date;
 };
 
@@ -98,6 +101,7 @@ export function createApi({
   clientAddress,
   onSetup,
   log,
+  uploads = [],
   now = () => new Date(),
 }: AuthOptions): Hono<ApiEnv> {
   const cookie = sessionCookieName(secure);
@@ -114,8 +118,8 @@ export function createApi({
   let decoy: Promise<string> | undefined;
 
   const api = new Hono<ApiEnv>().basePath("/api");
-  apiErrors(api, log);
-  api.use(writeGuard());
+  apiErrors(api, log, uploads);
+  api.use(writeGuard(uploads));
   const trusted = trustedHeader
     ? {
         header: trustedHeader.header.toLowerCase(),

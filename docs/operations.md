@@ -76,3 +76,16 @@ Retention runs after every scheduled or manual backup and after a schedule chang
 Settings → Backups (admin only) sets the time and `keep`, which are stored as the core's setting `backups`. It also lists the backups and downloads any of them. The routes are `GET /api/_tansu/backups` (`{ backups, schedule }`), `PUT /api/_tansu/backups/schedule` with `{ "time": "HH:MM", "keep": n }` (422 `validation` with `fields`), and `GET /api/_tansu/backups/<name>`, which streams the file as an attachment.
 
 Backups stay on the same volume as the database (AR-9). Copy `/data/backups` to another disk too, for example with the host's own backup tool. A backup holds everything the database holds, including plugin secrets (AR-10).
+
+## Download and restore the database
+
+Settings → Backups → Download the database (`GET /api/_tansu/database`, admin only) streams a fresh `VACUUM INTO` copy of the whole database, staged in `<TANSU_DATA_DIR>/tmp` and deleted once sent.
+
+Restore replaces every piece of data, users included, with an uploaded file. In Settings → Backups the admin picks the file and ticks a confirmation; the page then sends it as the raw body of `POST /api/_tansu/restore` with `Content-Type: application/vnd.sqlite3`, up to 256 MiB. The server:
+
+1. takes the installer's one-change slot (409 `change_pending` while a plugin change waits for its restart);
+2. stages the upload in `<TANSU_DATA_DIR>/tmp` and checks it: SQLite's header (422 `not_sqlite`), `PRAGMA integrity_check` (422 `corrupt`), a `_tansu_migrations` table with the core's rows (422 `not_tansu`), and no migration that this version lacks (422 `newer_schema`) or ships with other contents (422 `incompatible`), for the core and every loaded plugin. An older file is accepted: its missing migrations apply at the next boot. Rows of plugins this instance does not run are accepted and listed as `unknownPlugins`; their tables stay unused;
+3. takes a `change` backup of the current database (500 `backup_failed` stops here);
+4. moves the upload to `<TANSU_DATA_DIR>/.restore.sqlite`, answers 202 `{ restarting, backup, unknownPlugins, pending }` and restarts.
+
+The next boot renames `.restore.sqlite` over `tansu.sqlite`, removing the old WAL, before it opens the database. Sessions come from the restored file, so the admin signs in again with an account it holds. To undo a restore, restore the backup the 202 named.
