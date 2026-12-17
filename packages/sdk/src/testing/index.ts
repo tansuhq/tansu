@@ -4,6 +4,7 @@ export {
   type Harness,
   type HarnessOptions,
   type HarnessRequestInit,
+  type ScheduledJob,
   TEST_INSTANCE,
   TEST_NOW,
   TEST_USER,

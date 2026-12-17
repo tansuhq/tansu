@@ -12,7 +12,10 @@ export type Role = "admin" | "editor" | "viewer";
 export type RouteUser = { id: number; role: Role };
 export type RouteEnv = { Variables: { user: RouteUser } };
 
-export type Cadence = "hourly" | "daily" | "weekly" | { cron: string };
+import type { Cadence } from "./cadence.ts";
+
+export type { Cadence };
+/** A scheduled job's handler: `now` is the run's start, `signal` aborts when the server stops. */
 export type Job = (run: { signal: AbortSignal; now: Date }) => void | Promise<void>;
 
 export type ContractChanged = { contractId: string; months?: string[] };
@@ -64,7 +67,8 @@ export interface HostApi {
   provide(contractId: string, implementation: Record<string, (...args: never[]) => unknown>): void;
   ingest(contractId: string, handler: (batch: unknown) => IngestResult | Promise<IngestResult>): void;
   routes(mount: (app: Hono<RouteEnv>) => void): void;
-  schedule(cadence: Cadence, job: Job): void;
+  /** Runs `job` on `cadence` in the instance's time zone; `name` (kebab-case, unique in the plugin) keys its stored state. */
+  schedule(name: string, cadence: Cadence, job: Job): void;
   mcpTool<Input extends z.ZodType>(tool: McpTool<Input>): void;
   on<E extends keyof HostEvents>(event: E, listener: (payload: HostEvents[E]) => void | Promise<void>): void;
 

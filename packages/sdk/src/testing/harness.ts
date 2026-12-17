@@ -5,10 +5,10 @@ import { CONTRACTS, type ContractDefinition, validatingClient } from "@tansuhq/c
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { Hono, type MiddlewareHandler } from "hono";
 import semver from "semver";
+import { type CheckedCadence, checkCadence, checkJobName, nextRun } from "../cadence.ts";
 import { type ConfigSchema, checkConfigSchema } from "../config-schema.ts";
 import { validateConfig } from "../config-values.ts";
 import type {
-  Cadence,
   ContractChanged,
   HostApi,
   HostEvents,
@@ -88,13 +88,18 @@ export type Harness = {
   emitted: ContractChanged[];
   /** Every line the plugin logged, parsed. */
   logs: Record<string, unknown>[];
-  schedules: { cadence: Cadence; job: Job }[];
+  /** The plugin's jobs, with their cadences checked as the server checks them. */
+  schedules: ScheduledJob[];
   mcpTools: McpTool[];
-  /** Runs the plugin's `index`-th scheduled job at the clock's time. */
-  runJob(index?: number): Promise<void>;
+  /** Runs the job named `name` at the clock's time, as the server's scheduler would. */
+  runJob(name: string): Promise<void>;
+  /** When the server would next run `name`, from the clock's time, in the instance's time zone. */
+  nextRun(name: string): Date;
   /** Aborts `api.signal` and closes the database. */
   close(): void;
 };
+
+export type ScheduledJob = { name: string; cadence: CheckedCadence; job: Job };
 
 async function readManifest(dir: string): Promise<PluginManifest> {
   let packageJson: { tansu?: unknown; engines?: { tansu?: unknown } };
@@ -190,7 +195,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
   let open = true;
   let set = false;
   const routes: ((app: Hono<RouteEnv>) => void)[] = [];
-  const schedules: { cadence: Cadence; job: Job }[] = [];
+  const schedules: ScheduledJob[] = [];
   const mcpTools: McpTool[] = [];
   const listeners: { [E in keyof HostEvents]: ((payload: HostEvents[E]) => unknown)[] } = {
     "contract.changed": [],
@@ -208,6 +213,13 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
   const declares = (list: "provides" | "requires" | "optional", contractId: string) =>
     (manifest[list] ?? []).includes(contractId);
 
+  const scheduled = (name: string) => {
+    const job = schedules.find((s) => s.name === name);
+    if (!job)
+      throw new Error(`${id}: no job ${name}; it scheduled ${schedules.map((s) => s.name).join(", ") || "none"}`);
+    return job;
+  };
+
   const api: HostApi = {
     provide: during("provide", (contractId, implementation) => {
       if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
@@ -218,7 +230,12 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       provided.set(contractId, { ingest: handler as (input: never) => unknown });
     }),
     routes: during("routes", (mount) => routes.push(mount)),
-    schedule: during("schedule", (cadence, job) => schedules.push({ cadence, job })),
+    schedule: during("schedule", (name, cadence, job) => {
+      checkJobName(name);
+      if (schedules.some((s) => s.name === name)) throw new Error(`${id}: job ${name} is scheduled twice`);
+      if (typeof job !== "function") throw new TypeError(`${id}: job ${name} has no handler`);
+      schedules.push({ name, cadence: checkCadence(cadence), job });
+    }),
     mcpTool: during("mcpTool", (tool) => mcpTools.push(tool as McpTool)),
     on: during("on", (event, listener) => {
       if (!(event in listeners)) throw new Error(`${id}: unknown event ${String(event)}`);
@@ -341,11 +358,10 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     logs,
     schedules,
     mcpTools,
-    async runJob(index = 0) {
-      const scheduled = schedules[index];
-      if (!scheduled) throw new Error(`${id}: no job ${index}; it scheduled ${schedules.length}`);
-      await scheduled.job({ signal: controller.signal, now: new Date(now) });
+    async runJob(name) {
+      await scheduled(name).job({ signal: controller.signal, now: new Date(now) });
     },
+    nextRun: (name) => nextRun(scheduled(name).cadence, now, instance.timeZone),
     close() {
       controller.abort();
       client.close();

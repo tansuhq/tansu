@@ -30,7 +30,7 @@ export default definePlugin({
     api.on("config.changed", ({ config }) => {
       api.logger.info("config changed", { keys: Object.keys(config).length });
     });
-    api.schedule("daily", async ({ now }) => {
+    api.schedule("daily-log", { every: "day", at: "06:00" }, async ({ now }) => {
       api.logger.info("daily run", { at: now.toISOString() });
     });
     api.routes((app) => {

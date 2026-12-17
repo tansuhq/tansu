@@ -34,6 +34,11 @@ export default definePlugin({
     const SOURCE = "https://example.org/names/1";
     const hello = (name: string) => (api.contracts.get("greeting@1") as SingleClient<Greeting>).hello({ name });
 
+    // A job the admin can watch run: it only logs how many greetings were served.
+    api.schedule("tally", { every: "hour" }, () => {
+      api.logger.info("greetings served", { served });
+    });
+
     api.routes((app) => {
       app.get("/message", async (c) => {
         try {

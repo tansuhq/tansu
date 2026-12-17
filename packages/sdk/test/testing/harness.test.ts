@@ -121,11 +121,30 @@ describe("createHarness", () => {
     ]);
     await harness.dispatch("config.changed", { config: { harbour: "Northcove" } });
     expect(harness.api.config).toEqual({ harbour: "Northcove" });
-    expect(harness.schedules.map((schedule) => schedule.cadence)).toEqual(["daily"]);
-    await harness.runJob(0);
+    expect(harness.schedules.map(({ name, cadence }) => ({ name, cadence }))).toEqual([
+      { name: "daily-log", cadence: { every: "day", at: "06:00" } },
+    ]);
+    await harness.runJob("daily-log");
     expect(harness.logs.map((line) => line.message)).toEqual(["config changed", "daily run"]);
     expect(harness.logs[1]).toMatchObject({ level: "info", plugin: "tide-log", at: TEST_NOW });
-    await expect(harness.runJob(3)).rejects.toThrow(/no job 3/);
+    await expect(harness.runJob("weekly-log")).rejects.toThrow(/no job weekly-log; it scheduled daily-log/);
+    harness.close();
+  });
+
+  it("tells when a job would next run, from its fixed clock and the instance's time zone", async () => {
+    const harness = await createHarness({
+      dir,
+      plugin: tideLog,
+      contracts,
+      providers: tides,
+      now: "2030-03-30T12:00:00Z",
+      instance: { timeZone: "Europe/Rome" },
+    });
+    // 31 March 2030 is the change to summer time in Rome: 06:00 is 04:00 UTC.
+    harness.clock.set("2030-03-30T12:00:00Z");
+    expect(harness.nextRun("daily-log").toISOString()).toBe("2030-03-31T04:00:00.000Z");
+    harness.clock.advance(86_400_000);
+    expect(harness.nextRun("daily-log").toISOString()).toBe("2030-04-01T04:00:00.000Z");
     harness.close();
   });
 
@@ -174,6 +193,31 @@ describe("createHarness", () => {
       /did not finish within 20 ms/,
     );
     await expect(createHarness({ dir: join(dir, ".."), plugin: tideLog })).rejects.toThrow(/package\.json/);
+    const scheduling = (schedule: (api: Parameters<Parameters<typeof definePlugin>[0]["setup"]>[0]) => void) =>
+      createHarness({
+        dir,
+        contracts,
+        providers: tides,
+        plugin: definePlugin({
+          setup(api) {
+            api.provide("tide-log@1", { count: () => ({ count: 0 }) });
+            schedule(api);
+          },
+        }),
+      });
+    await expect(scheduling((api) => api.schedule("Daily", { every: "hour" }, () => {}))).rejects.toThrow(/kebab-case/);
+    await expect(
+      scheduling((api) => api.schedule("daily", { every: "day", at: "6:00" } as never, () => {})),
+    ).rejects.toThrow(/HH:MM/);
+    await expect(
+      scheduling((api) => {
+        api.schedule("tick", { every: "hour" }, () => {});
+        api.schedule("tick", { every: "hour", minute: 30 }, () => {});
+      }),
+    ).rejects.toThrow(/tick is scheduled twice/);
+    await expect(scheduling((api) => api.schedule("tick", { every: "hour" }, undefined as never))).rejects.toThrow(
+      /no handler/,
+    );
   });
 
   it("closes registration after setup and keeps services that need a later slice off", async () => {
