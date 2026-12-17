@@ -1,6 +1,7 @@
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import type { Hono } from "hono";
 import type { z } from "zod";
+import type { HttpFetch } from "./http.ts";
 
 // The host API a plugin's setup receives (docs/plugin-api.md, Host API).
 // Types only: the core implements them (M1-13 onwards). Every member is
@@ -78,7 +79,8 @@ export interface HostApi {
   readonly config: Readonly<Record<string, unknown>>;
   readonly contracts: ContractClients;
   emit(event: "contract.changed", payload: ContractChanged): void;
-  readonly http: { fetch: typeof fetch };
+  /** `fetch` with a timeout, a body limit and no cookies; see `createHttpClient`. */
+  readonly http: { fetch: HttpFetch };
   readonly logger: Logger;
   readonly i18n: { t(key: string, params?: Record<string, string | number>): string };
   readonly instance: Instance;

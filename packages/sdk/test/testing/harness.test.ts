@@ -242,10 +242,28 @@ describe("createHarness", () => {
     expect(harness.api.signal.aborted).toBe(true);
   });
 
-  it("passes a fetch double through to api.http.fetch", async () => {
-    const fetch = async () => new Response("ok");
-    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides, fetch });
-    expect(await (await harness.api.http.fetch("https://example.invalid")).text()).toBe("ok");
+  it("passes a fetch double through to api.http.fetch, under the server's rules", async () => {
+    const seen: Request[] = [];
+    const fetch = async (request: Request | string | URL) => {
+      seen.push(request as Request);
+      return new Response("ok", { headers: { "set-cookie": "s=1" } });
+    };
+    const harness = await createHarness({
+      dir,
+      plugin: tideLog,
+      contracts,
+      providers: tides,
+      fetch: fetch as typeof globalThis.fetch,
+    });
+    const response = await harness.api.http.fetch("https://example.invalid/x?q=1", { headers: { cookie: "a=b" } });
+    expect(await response.text()).toBe("ok");
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(seen[0]?.headers.get("user-agent")).toBe("Tansu");
+    expect(seen[0]?.headers.get("cookie")).toBeNull();
+    expect(harness.logs.at(-1)).toMatchObject({ message: "http request", host: "example.invalid", status: 200 });
+    await expect(
+      harness.api.http.fetch("https://example.invalid", { maxBytes: 1 }).then((r) => r.text()),
+    ).rejects.toThrow(/larger than 1 bytes/);
     harness.close();
   });
 
