@@ -25,8 +25,13 @@ describe("loadSettings and saveSettings", () => {
       return Response.json({ schema, config: { target: 100 } });
     }, "a b");
     expect(calls).toEqual(["/api/_tansu/plugins/a%20b/config"]);
-    expect(loaded).toEqual({ ok: true, schema, config: { target: 100 } });
-    expect(await loadSettings(async () => Response.json({ schema }), "x")).toEqual({ ok: true, schema, config: {} });
+    expect(loaded).toEqual({ ok: true, schema, config: { target: 100 }, secrets: {} });
+    expect(await loadSettings(async () => Response.json({ schema }), "x")).toEqual({
+      ok: true,
+      schema,
+      config: {},
+      secrets: {},
+    });
   });
 
   it("pass a refusal's message on", async () => {
@@ -51,10 +56,11 @@ describe("loadSettings and saveSettings", () => {
     );
     expect(sent?.method).toBe("PUT");
     expect(sent?.body).toBe('{"target":1}');
-    expect(ok).toEqual({ ok: true, config: { target: 1 } });
+    expect(ok).toEqual({ ok: true, config: { target: 1 }, secrets: {} });
     expect(await saveSettings(async () => new Response(null, { status: 200 }), "x", { on: true })).toEqual({
       ok: true,
       config: { on: true },
+      secrets: {},
     });
     const invalid = async () =>
       Response.json({ error: { code: "validation", fields: { target: "validation.required" } } }, { status: 422 });
@@ -72,11 +78,11 @@ describe("loadSettings and saveSettings", () => {
 describe("settingsReducer", () => {
   const loaded = settingsReducer(
     { phase: "loading" },
-    { type: "loaded", result: { ok: true, schema, config: { target: 250 } }, exponent: 2 },
+    { type: "loaded", result: { ok: true, schema, config: { target: 250 }, secrets: {} }, exponent: 2 },
   );
 
   it("goes from loading to editing, or to failed", () => {
-    expect(loaded).toEqual({ phase: "editing", schema, values: { target: "2.5", on: false }, errors: {} });
+    expect(loaded).toEqual({ phase: "editing", schema, values: { target: "2.5", on: false }, secrets: {}, errors: {} });
     expect(
       settingsReducer({ phase: "loading" }, { type: "loaded", result: { ok: false, message: "no" }, exponent: 2 }),
     ).toEqual({
@@ -100,7 +106,11 @@ describe("settingsReducer", () => {
     expect(saving.phase).toBe("saving");
     expect(settingsReducer(saving, { type: "submit" })).toBe(saving);
     expect(
-      settingsReducer(saving, { type: "saved", result: { ok: true, config: { target: 300 } }, exponent: 2 }),
+      settingsReducer(saving, {
+        type: "saved",
+        result: { ok: true, config: { target: 300 }, secrets: {} },
+        exponent: 2,
+      }),
     ).toMatchObject({
       phase: "saved",
       values: { target: "3" },
@@ -126,7 +136,9 @@ describe("settingsReducer", () => {
       errors: { target: "validation.type" },
     });
     expect(settingsReducer(loaded, { type: "invalid", fields: {} })).toBe(loaded);
-    expect(settingsReducer(loaded, { type: "saved", result: { ok: true, config: {} }, exponent: 2 })).toBe(loaded);
+    expect(settingsReducer(loaded, { type: "saved", result: { ok: true, config: {}, secrets: {} }, exponent: 2 })).toBe(
+      loaded,
+    );
   });
 });
 
@@ -135,6 +147,7 @@ describe("submitSettings", () => {
     phase: "saving",
     schema,
     values,
+    secrets: {},
     errors: {},
   });
 
@@ -147,7 +160,9 @@ describe("submitSettings", () => {
       2,
       (a) => actions.push(a),
     );
-    expect(actions).toEqual([{ type: "saved", result: { ok: true, config: { target: 150, on: true } }, exponent: 2 }]);
+    expect(actions).toEqual([
+      { type: "saved", result: { ok: true, config: { target: 150, on: true }, secrets: {} }, exponent: 2 },
+    ]);
   });
 
   it("stops at a field that does not parse, and turns a network failure into a message", async () => {
@@ -199,7 +214,7 @@ describe("startSettings and formEvents", () => {
     expect(actions).toHaveLength(2);
     expect(actions).toEqual(
       expect.arrayContaining([
-        { type: "loaded", result: { ok: true, schema, config: {} }, exponent: 2 },
+        { type: "loaded", result: { ok: true, schema, config: {}, secrets: {} }, exponent: 2 },
         { type: "loaded", result: { ok: false, message: "offline" }, exponent: 2 },
       ]),
     );

@@ -41,8 +41,43 @@ const editing = (overrides: Partial<SettingsState & { phase: "editing" }> = {}):
   phase: "editing",
   schema,
   values: toForm(schema, { target: 1250, mode: "slow", on: true, tags: ["a", "b"] }, 2),
+  secrets: {},
   errors: {},
   ...overrides,
+});
+
+describe("PluginSettingsView with a secret", () => {
+  const secretSchema: ConfigSchema = {
+    type: "object",
+    required: ["apiKey"],
+    properties: { apiKey: { type: "string", "x-tansu-secret": true } },
+  };
+  const state = (set: boolean): SettingsState => ({
+    phase: "editing",
+    schema: secretSchema,
+    values: { apiKey: "" },
+    secrets: { apiKey: set },
+    errors: {},
+  });
+
+  it("says a stored secret is kept when left empty, and offers to remove it", async () => {
+    const html = await render(state(true));
+    const input = html.match(/<input[^>]*name="apiKey"[^>]*>/)?.[0] ?? "";
+    expect(input).toContain('type="password"');
+    expect(input).toContain('autoComplete="new-password"');
+    expect(input).toContain('placeholder="Saved. Leave empty to keep it."');
+    expect(input).not.toContain("required");
+    expect(html).toContain('name="apiKey:clear"');
+    expect(html).toContain("Remove the saved value");
+  });
+
+  it("asks for a value when none is stored", async () => {
+    const html = await render(state(false));
+    const input = html.match(/<input[^>]*name="apiKey"[^>]*>/)?.[0] ?? "";
+    expect(input).toContain('placeholder="Not set"');
+    expect(input).toContain('required=""');
+    expect(html).not.toContain("apiKey:clear");
+  });
 });
 
 describe("PluginSettingsView", () => {

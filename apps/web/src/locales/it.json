@@ -380,6 +380,11 @@
         "payload_too_large": "Il file supera i 64 MiB.",
         "offline": "Il server non risponde."
       }
+    },
+    "secret": {
+      "set": "Salvato. Lascia vuoto per tenerlo.",
+      "notSet": "Non impostato",
+      "clear": "Rimuovi il valore salvato"
     }
   },
   "page": {

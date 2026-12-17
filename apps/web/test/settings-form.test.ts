@@ -1,6 +1,6 @@
 import type { ConfigSchema } from "@tansuhq/sdk";
 import { describe, expect, it } from "vitest";
-import { fieldsOf, fromForm, toForm } from "../src/settings/form.ts";
+import { checkedChange, clearKey, fieldsOf, fromForm, toForm } from "../src/settings/form.ts";
 
 const schema: ConfigSchema = {
   type: "object",
@@ -119,6 +119,40 @@ describe("toForm and fromForm", () => {
     expect(fromForm(schema, { target: "a lot", sizes: "1\nmany", "link.weight": "heavy" }, 2)).toEqual({
       ok: false,
       fields: { target: "validation.type", sizes: "validation.type", "link.weight": "validation.type" },
+    });
+  });
+});
+
+describe("secret fields", () => {
+  const secretSchema: ConfigSchema = {
+    type: "object",
+    required: ["apiKey"],
+    properties: { apiKey: { type: "string", "x-tansu-secret": true }, name: { type: "string" } },
+  };
+
+  it("are password inputs that say whether a value is stored", () => {
+    expect(fieldsOf(secretSchema, t, "", { apiKey: true })[0]).toMatchObject({
+      path: "apiKey",
+      input: "password",
+      secret: { set: true },
+    });
+    expect(fieldsOf(secretSchema, t)[0]).toMatchObject({ secret: { set: false } });
+    expect(fieldsOf(secretSchema, t)[1]).not.toHaveProperty("secret");
+  });
+
+  it("start empty, keep the stored value when left empty, and send null to clear it", () => {
+    expect(toForm(secretSchema, { apiKey: "never sent to the browser", name: "x" }, 2)).toEqual({
+      apiKey: "",
+      name: "x",
+    });
+    expect(fromForm(secretSchema, { apiKey: "", name: "x" }, 2)).toEqual({ ok: true, config: { name: "x" } });
+    expect(fromForm(secretSchema, { apiKey: " new key ", name: "" }, 2)).toEqual({
+      ok: true,
+      config: { apiKey: " new key " },
+    });
+    expect(fromForm(secretSchema, { apiKey: "typed", "apiKey:clear": true }, 2)).toEqual({
+      ok: true,
+      config: { apiKey: null },
     });
   });
 });
