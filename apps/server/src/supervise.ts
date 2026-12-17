@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfigOrExit } from "./config.ts";
-import { npmRunner, pendingChangeIn } from "./plugin-tree.ts";
+import { npmRunner, pendingChangeIn, safeModeIn } from "./plugin-tree.ts";
 import { superviseServer } from "./supervisor.ts";
 
 // The container's entry point: the supervisor, with the server as its child.
@@ -12,6 +12,7 @@ const supervisor = superviseServer({
   args: [fileURLToPath(new URL("./main.js", import.meta.url))],
   readyUrl: `http://127.0.0.1:${config.port}/ready`,
   pluginChange: pendingChangeIn(join(config.dataDir, "plugins"), npmRunner()),
+  safeMode: safeModeIn(join(config.dataDir, "plugins")),
   log: (line) => console.error(line),
 });
 

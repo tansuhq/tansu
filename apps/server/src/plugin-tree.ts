@@ -182,3 +182,55 @@ export function pendingChangeIn(dir: string, npm: Npm) {
     clear: () => clearPendingChange(dir),
   };
 }
+
+// Safe mode's record (docs/plugin-api.md, Safe mode): written by the
+// supervisor, read by the server it starts with TANSU_SAFE_MODE=1.
+
+export const SAFE_MODE_FILE = ".safe-mode.json";
+
+/** How many of the server's last output lines the record keeps, and how long each may be. */
+export const SAFE_MODE_LOG_LINES = 50;
+export const SAFE_MODE_LINE_LENGTH = 1000;
+
+/** Why safe mode started: the plugin change the server could not boot with, and its last output. */
+export type SafeModeRecord = {
+  package: string;
+  version: string;
+  action: "install" | "uninstall";
+  at: string;
+  log: string[];
+};
+
+export function writeSafeModeRecord(dir: string, record: SafeModeRecord): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, SAFE_MODE_FILE), `${JSON.stringify(record, null, 2)}\n`);
+}
+
+export function readSafeModeRecord(dir: string): SafeModeRecord | null {
+  try {
+    const value = JSON.parse(readFileSync(join(dir, SAFE_MODE_FILE), "utf8")) as Record<string, unknown>;
+    const { package: name, version, at, log } = value;
+    if (typeof name !== "string" || typeof version !== "string" || typeof at !== "string") return null;
+    return {
+      package: name,
+      version,
+      action: value.action === "uninstall" ? "uninstall" : "install",
+      at,
+      log: Array.isArray(log) ? log.filter((line): line is string => typeof line === "string") : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearSafeModeRecord(dir: string): void {
+  rmSync(join(dir, SAFE_MODE_FILE), { force: true });
+}
+
+/** The supervisor's side of the record in `dir`. */
+export function safeModeIn(dir: string) {
+  return {
+    enter: (record: SafeModeRecord) => writeSafeModeRecord(dir, record),
+    leave: () => clearSafeModeRecord(dir),
+  };
+}

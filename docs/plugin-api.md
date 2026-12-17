@@ -288,13 +288,15 @@ Otherwise it drops the tables and deletes the plugin's migration records, settin
 
 ## Safe mode
 
-If the server does not reach `/ready` after a plugin change, the supervisor retries once, then restores the previous lockfile with an offline `npm ci` and boots again. When the server reaches `/ready`, the change is confirmed and the marker removed. If the boot after the rollback also fails, it starts in **safe mode** (until M2, it keeps restarting with back-off):
+If the server does not reach `/ready` after a plugin change, the supervisor retries once, then restores the previous lockfile with an offline `npm ci` and boots again. When the server reaches `/ready`, the change is confirmed and the marker removed. If the boot after the rollback also fails, the supervisor writes `<data>/plugins/.safe-mode.json` (the change from the marker and the server's last 50 output lines, each cut to 1000 characters) and starts the server in **safe mode**, with `TANSU_SAFE_MODE=1`:
 
-- every third-party plugin is disabled; the core and the standard plugins load;
-- a banner shows the admin the plugin named in the pending change and its last log lines;
-- Settings → Plugins offers to uninstall or disable it, then restart normally.
+- every third-party plugin is recorded as disabled with the reason `not loaded in safe mode`, before any of its code runs; the core and the standard plugins load. A standard plugin whose `requires` only a third-party plugin provided is disabled too, with the reason `requires <contract>, whose provider safe mode skipped`, instead of failing the boot;
+- the shell shows admins a banner with the plugin named in the change and the last lines, from `GET /api/_tansu/safe-mode` (admin only). Each JSON line goes through the logger's redaction again (rule 29) before it leaves the server;
+- Settings → Plugins offers to disable or uninstall it. Either asks for a restart (exit code 75), and the supervisor then starts the server normally and deletes the record.
 
-An admin can also force safe mode with `TANSU_SAFE_MODE=1`, for a plugin that breaks the server some time after its install.
+A safe-mode server that fails to boot keeps backing off, still in safe mode. Without a pending change there is no rollback and no automatic safe mode: the supervisor keeps backing off.
+
+An admin can also force safe mode with `TANSU_SAFE_MODE=1` ([operations](operations.md)), for a plugin that breaks the server some time after its install. The banner then names no change, and safe mode lasts until the variable is unset.
 
 ## Versioning
 

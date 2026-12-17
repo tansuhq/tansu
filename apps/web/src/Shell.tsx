@@ -9,6 +9,7 @@ import { navPrefs, useNavPrefs } from "./nav-prefs.ts";
 import { NotFoundPage, PluginPage } from "./pages/index.tsx";
 import { parseRoute } from "./routes.ts";
 import { Sidebar } from "./Sidebar.tsx";
+import { SafeModeBanner } from "./safe-mode/SafeModeBanner.tsx";
 import { PluginSettingsPage, SettingsPage } from "./settings/SettingsPages.tsx";
 
 /** Who is signed in, and the way out. */
@@ -67,6 +68,7 @@ export function Shell({
           {user && signOut ? <Account user={user} signOut={signOut} /> : null}
         </aside>
         <main className="min-w-0 flex-1 p-card">
+          <SafeModeBanner admin={user?.role === "admin"} />
           {route.name === "home" ? <HomePage catalog={catalog} /> : null}
           {route.name === "settings" || route.name === "settings-section" ? (
             <SettingsPage

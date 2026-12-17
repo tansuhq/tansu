@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { SAFE_MODE_LOG_LINES } from "../src/plugin-tree.ts";
 import { type PluginChange, RESTART_EXIT_CODE, type Supervisor, superviseServer } from "../src/supervisor.ts";
 
 const FAKE = fileURLToPath(new URL("./fixtures/fake-server.mjs", import.meta.url));
@@ -194,6 +195,58 @@ describe("superviseServer", () => {
       await until(() => lines.filter((l) => l.includes("restarting in")).length >= 3);
       expect(pending.calls).toEqual(["rollback"]);
       expect(pending.marker()).toMatchObject({ rolledBack: true });
+    });
+
+    function safeStore() {
+      const calls: unknown[] = [];
+      return {
+        calls,
+        options: (log: string): Options => ({
+          ...change().options(log),
+          safeMode: { enter: (record) => calls.push(record), leave: () => calls.push("leave") },
+          now: () => new Date("2026-01-02T03:04:05Z"),
+          forward: () => {},
+        }),
+      };
+    }
+
+    it("starts in safe mode when the boot after the rollback fails too, with the culprit and the last lines", async () => {
+      const store = safeStore();
+      const { supervisor, lines, events } = await start("safe-mode", store.options);
+      await until(() => supervisor.state === "ready");
+      expect(events()).toEqual(["start", "start", "rollback", "start", "start safe"]);
+      expect(lines).toContain("supervisor: server exited with code 1 after the rollback too; starting in safe mode");
+      expect(lines).toContain("supervisor: server ready in safe mode");
+      expect(store.calls).toHaveLength(1);
+      const record = store.calls[0] as { log: string[] };
+      expect(record).toMatchObject({
+        package: "tansu-plugin-fixture",
+        version: "1.0.0",
+        action: "install",
+        at: "2026-01-02T03:04:05.000Z",
+      });
+      // Three boots of three lines each, the long one cut.
+      expect(record.log).toHaveLength(9);
+      expect(record.log[0]).toBe("server: listening");
+      expect(record.log[2]).toHaveLength(1000);
+    });
+
+    it("leaves safe mode when the server asks for a restart", async () => {
+      const store = safeStore();
+      const { supervisor, lines, events } = await start("safe-mode-leave", store.options);
+      await until(() => events().at(-1) === "start" && events().includes("left") && supervisor.state === "ready");
+      expect(events().slice(-3)).toEqual(["start safe", "left", "start"]);
+      expect(store.calls.at(-1)).toBe("leave");
+      expect(lines).toContain("supervisor: leaving safe mode");
+    });
+
+    it("keeps the last lines only", async () => {
+      const store = safeStore();
+      const { supervisor } = await start("chatty", store.options);
+      await until(() => supervisor.state === "ready");
+      const record = store.calls[0] as { log: string[] };
+      expect(record.log).toHaveLength(SAFE_MODE_LOG_LINES);
+      expect(record.log.at(-1)).toBe("line 199");
     });
 
     it("backs off when the rollback itself fails", async () => {

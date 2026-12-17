@@ -22,6 +22,7 @@ describe("parseConfig", () => {
         logLevel: "info",
         npmRegistry: "https://registry.npmjs.org/",
         trustedHeader: null,
+        safeMode: false,
       },
       warnings: [],
     });
@@ -44,6 +45,7 @@ describe("parseConfig", () => {
         logLevel: "debug",
         npmRegistry: "http://verdaccio:4873/npm/",
         trustedHeader: null,
+        safeMode: false,
       },
       warnings: [],
     });
@@ -200,5 +202,18 @@ describe("the trusted-header mode", () => {
     expect(errorsOf({ TANSU_TRUSTED_HEADER: "Remote User", TANSU_TRUSTED_PROXIES: "::1" })).toEqual([
       "TANSU_TRUSTED_HEADER: must be an HTTP header name: letters, digits and hyphens",
     ]);
+  });
+});
+
+describe("safe mode", () => {
+  it("is off by default, on with 1, and refuses anything else", () => {
+    expect(parseConfig({})).toMatchObject({ ok: true, config: { safeMode: false } });
+    expect(parseConfig({ TANSU_SAFE_MODE: "1" })).toMatchObject({ ok: true, config: { safeMode: true } });
+    expect(parseConfig({ TANSU_SAFE_MODE: "0" })).toMatchObject({ ok: true, config: { safeMode: false } });
+    expect(parseConfig({ TANSU_SAFE_MODE: "yes" })).toEqual({
+      ok: false,
+      errors: ["TANSU_SAFE_MODE: must be 0 or 1"],
+      warnings: [],
+    });
   });
 });

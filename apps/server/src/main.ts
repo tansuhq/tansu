@@ -26,6 +26,7 @@ boot({
   npmRegistry: config.npmRegistry,
   verified: readVerified(verifiedFile, (line) => console.error(line)),
   // The 202 is on its way; the supervisor starts the server again at once.
+  safeMode: config.safeMode,
   restart: () => setTimeout(() => process.exit(RESTART_EXIT_CODE), 250),
   listen: (app) => {
     serve({ fetch: app.fetch, port: config.port }, ({ port }) => console.error(`server: listening on port ${port}`));

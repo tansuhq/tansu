@@ -1,11 +1,12 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { SAFE_MODE_LINE_LENGTH, SAFE_MODE_LOG_LINES, type SafeModeRecord } from "./plugin-tree.ts";
 
 // The supervisor (ADR 0022): a small parent that runs the server as a child,
 // waits for /ready, restarts it with capped exponential back-off, and on
 // SIGTERM/SIGINT forwards the signal and kills after a grace period. It
 // loads no plugin code, so a plugin that crashes the server cannot take it
 // down. Every failure goes through `afterFailure`, where the plugin-change
-// rollback lives and safe mode (M2-09) will plug in.
+// rollback and safe mode live.
 
 /** The exit code with which the server asks to be started again at once, after a plugin change. */
 export const RESTART_EXIT_CODE = 75;
@@ -13,11 +14,19 @@ export const RESTART_EXIT_CODE = 75;
 /** The pending plugin change, as the supervisor sees it (ADR 0022). */
 export type PluginChange = {
   /** The pending change, or null; `rolledBack` once the previous plugins were restored. */
-  read(): { package: string; version: string; rolledBack: boolean } | null;
+  read(): { package: string; version: string; rolledBack: boolean; action?: "install" | "uninstall" } | null;
   /** Restores the snapshot taken before the change and marks the change rolled back. */
   rollback(): Promise<void>;
   /** Forgets the change: the server reached /ready with it. */
   clear(): void;
+};
+
+/** Where safe mode's record goes (docs/plugin-api.md, Safe mode). */
+export type SafeModeStore = {
+  /** Records the change the server could not boot with, and the server's last output lines. */
+  enter(record: SafeModeRecord): void;
+  /** Forgets the record: the server asked for a normal restart. */
+  leave(): void;
 };
 
 export type SupervisorState = "starting" | "ready" | "backoff" | "stopping" | "stopped";
@@ -35,6 +44,15 @@ export type SupervisorOptions = {
   graceMs?: number;
   /** Where a pending plugin change is read and rolled back; none means no rollback. */
   pluginChange?: PluginChange;
+  /**
+   * Safe mode: when the boot after a rollback fails too, the record goes
+   * here and the server starts with TANSU_SAFE_MODE=1 until it asks for a
+   * restart. None means the supervisor keeps backing off.
+   */
+  safeMode?: SafeModeStore;
+  /** Where the server's output goes; the supervisor's own stdout and stderr by default. */
+  forward?: (stream: "stdout" | "stderr", chunk: Buffer) => void;
+  now?: () => Date;
   log: (line: string) => void;
 };
 
@@ -58,6 +76,9 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
     backoff = { initialMs: 1000, maxMs: 30_000 },
     graceMs = 5000,
     pluginChange,
+    safeMode,
+    forward = (stream, chunk) => process[stream].write(chunk),
+    now = () => new Date(),
     log,
   } = options;
 
@@ -67,6 +88,10 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
   // Failed boots in a row since the last plugin change.
   let changeFailures = 0;
   let restartTimer: NodeJS.Timeout | undefined;
+  // Whether the server runs in safe mode, until it asks for a restart.
+  let safe = false;
+  // The server's last output lines, across launches.
+  const kept: string[] = [];
   let resolveStopped: () => void = () => {};
   const stopped = new Promise<void>((resolve) => {
     resolveStopped = resolve;
@@ -88,6 +113,19 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
   function afterFailure(reason: string) {
     if (state === "stopping" || state === "stopped") return;
     const change = pluginChange?.read();
+    if (safeMode && change?.rolledBack && !safe) {
+      safe = true;
+      log(`supervisor: ${reason} after the rollback too; starting in safe mode`);
+      safeMode.enter({
+        package: change.package,
+        version: change.version,
+        action: change.action ?? "install",
+        at: now().toISOString(),
+        log: kept.slice(-SAFE_MODE_LOG_LINES),
+      });
+      launch();
+      return;
+    }
     if (pluginChange && change && !change.rolledBack && ++changeFailures >= 2) {
       changeFailures = 0;
       state = "backoff";
@@ -132,7 +170,7 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
         log("supervisor: server ready");
         if (pluginChange?.read()) {
           pluginChange.clear();
-          log("supervisor: plugin change confirmed");
+          log(safe ? "supervisor: server ready in safe mode" : "supervisor: plugin change confirmed");
         }
         return;
       }
@@ -142,8 +180,21 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
 
   function launch() {
     state = "starting";
-    const target = spawn(command, args, { env, stdio: "inherit" });
+    const target = spawn(command, args, {
+      env: safe ? { ...env, TANSU_SAFE_MODE: "1" } : env,
+      stdio: ["inherit", "pipe", "pipe"],
+    });
     child = target;
+    for (const stream of ["stdout", "stderr"] as const) {
+      let partial = "";
+      target[stream]?.on("data", (chunk: Buffer) => {
+        forward(stream, chunk);
+        const lines = (partial + chunk.toString("utf8")).split("\n");
+        partial = (lines.pop() ?? "").slice(0, SAFE_MODE_LINE_LENGTH);
+        for (const line of lines) if (line.trim()) kept.push(line.slice(0, SAFE_MODE_LINE_LENGTH));
+        kept.splice(0, Math.max(0, kept.length - SAFE_MODE_LOG_LINES));
+      });
+    }
     let reported = false;
     const settle = (reason: string) => {
       if (reported) return;
@@ -155,6 +206,11 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
         log("supervisor: server asked for a restart");
         failures = 0;
         changeFailures = 0;
+        if (safe) {
+          safe = false;
+          safeMode?.leave();
+          log("supervisor: leaving safe mode");
+        }
         launch();
       } else afterFailure(reason);
     };

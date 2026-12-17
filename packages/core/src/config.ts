@@ -22,6 +22,8 @@ export type Config = {
    * sets to the username, lower case, and the CIDRs it may come from; null when off.
    */
   trustedHeader: { header: string; proxies: string[] } | null;
+  /** Safe mode (docs/plugin-api.md): the core and the standard plugins only. */
+  safeMode: boolean;
 };
 
 export type Environment = Record<string, string | undefined>;
@@ -103,6 +105,11 @@ const VARIABLES = {
     message: "must be a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges",
     fallback: null,
   },
+  TANSU_SAFE_MODE: {
+    schema: z.enum(["0", "1"]).transform((value) => value === "1"),
+    message: "must be 0 or 1",
+    fallback: false,
+  },
 } as const;
 
 type Name = keyof typeof VARIABLES;
@@ -173,6 +180,7 @@ export function parseConfig(env: Environment): ConfigResult {
       logLevel: values.TANSU_LOG_LEVEL as LogLevel,
       npmRegistry: values.TANSU_NPM_REGISTRY as string,
       trustedHeader: header !== null && proxies !== null ? { header, proxies } : null,
+      safeMode: values.TANSU_SAFE_MODE as boolean,
     },
     warnings,
   };

@@ -13,6 +13,9 @@ const DISABLED_KEY = "disabled";
 /** The reason the loader records for a plugin an admin disabled. */
 export const ADMIN_DISABLED_REASON = "disabled by an admin";
 
+/** The reason the loader records for a third-party plugin in safe mode (docs/plugin-api.md, Safe mode). */
+export const SAFE_MODE_REASON = "not loaded in safe mode";
+
 /** The ids of the plugins an admin disabled. */
 export async function readDisabledPlugins(db: Database): Promise<Set<string>> {
   const rows = await db.select({ owner: settings.owner }).from(settings).where(eq(settings.key, DISABLED_KEY)).all();
