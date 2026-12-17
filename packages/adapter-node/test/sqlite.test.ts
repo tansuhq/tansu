@@ -78,7 +78,8 @@ describe("backup", () => {
     const dir = join(dirname(file), "backups", "nested");
     const path = await database.backup(dir);
     expect(dirname(path)).toBe(dir);
-    expect(basename(path)).toMatch(/^tansu-\d{8}T\d{9}Z-[0-9a-f]{8}\.sqlite$/);
+    expect(basename(path)).toMatch(/^tansu-change-\d{8}T\d{9}Z-[0-9a-f]{8}\.sqlite$/);
+    expect(basename(await database.backup(dir, "scheduled"))).toMatch(/^tansu-scheduled-/);
 
     const copy = new DatabaseSync(path, { readOnly: true });
     try {

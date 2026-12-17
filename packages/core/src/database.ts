@@ -1,4 +1,5 @@
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
+import type { BackupKind } from "./backups.ts";
 
 /**
  * The database as the core sees it: Drizzle's asynchronous SQLite API,
@@ -17,9 +18,10 @@ export interface DatabaseAdapter {
   exec(script: string): Promise<void>;
   /**
    * Writes a consistent snapshot of the whole database into `dir` (created
-   * if missing) under a name no earlier snapshot used, and returns its path.
+   * if missing) under a name no earlier snapshot used, `backupFileName` of
+   * `kind` ("change" when omitted), and returns its path.
    */
-  backup(dir: string): Promise<string>;
+  backup(dir: string, kind?: BackupKind): Promise<string>;
   /** Closes the connection; the adapter cannot be used afterwards. */
   close(): Promise<void>;
 }

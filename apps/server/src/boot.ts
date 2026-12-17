@@ -19,6 +19,7 @@ import {
   loadPlugins,
   logSink,
   type PasswordHasher,
+  readBackupSchedule,
   readDisabledPlugins,
   readInstanceSettings,
   readPluginConfigs,
@@ -29,13 +30,14 @@ import {
 } from "@tansuhq/core";
 import type { Instance } from "@tansuhq/sdk";
 import type { Hono } from "hono";
+import { BACKUP_JOB, backupRoutes, createBackupService } from "./backups.ts";
 import { createServer } from "./http.ts";
 import { createInstaller, installRoutes } from "./install.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
 import { pluginAssets } from "./plugin-assets.ts";
 import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { switchRoutes } from "./plugin-switches.ts";
-import { type Npm, npmRunner, readSafeModeRecord } from "./plugin-tree.ts";
+import { type Npm, npmRunner, readPendingChange, readSafeModeRecord } from "./plugin-tree.ts";
 import { preferenceRoutes } from "./preferences.ts";
 import { safeModeRoutes, safeModeStatus } from "./safe-mode.ts";
 import { readSpecs } from "./specs.ts";
@@ -214,6 +216,13 @@ export async function boot({
       await writeUpdateCheck(database.db, check);
     };
     updateRoutes(api, { db: database.db, enabled: updateCheck, current: version });
+    const backups = createBackupService({
+      database,
+      dir: backupDir,
+      changePending: () => readPendingChange(join(dataDir, "plugins")) !== null,
+      log: sink,
+    });
+    const backupSchedule = await readBackupSchedule(database.db);
     scheduler = createScheduler({
       db: database.db,
       jobs: host.plugins
@@ -231,12 +240,22 @@ export async function boot({
           updateCheck
             ? [{ pluginId: "tansu", name: "update-check", cadence: { every: "day", at: "04:00" }, job: checkUpdates }]
             : [],
-        ),
+        )
+        .concat([
+          {
+            ...BACKUP_JOB,
+            cadence: { every: "day", at: backupSchedule.time },
+            job: async () => {
+              await backups.take("scheduled");
+            },
+          },
+        ]),
       now: () => new Date(),
       timeZone: () => current.timeZone,
       log: sink,
     });
     jobRoutes(api, scheduler);
+    backupRoutes(api, { db: database.db, dir: backupDir, service: backups, scheduler });
     const location = new Map(discovered.map((plugin) => [plugin.packageJson.name, plugin.location]));
     const sources = host.plugins.flatMap((plugin) => {
       const dir = location.get(plugin.packageName);

@@ -312,6 +312,33 @@
       "default": "Tansu (integrata)",
       "only": "Non ci sono altre theme installate. Un admin può installare plugin di theme da Impostazioni → Plugin.",
       "failed": "Non è stato possibile salvare la theme: {{message}}"
+    },
+    "backups": {
+      "intro": "Tansu copia il suo database ogni giorno e tiene le copie più recenti. Fa una copia anche prima di ogni modifica ai plugin e di ogni aggiornamento del database. I backup restano nella cartella dei dati: copiali anche altrove.",
+      "time": "Backup giornaliero alle",
+      "keep": "Backup giornalieri da tenere",
+      "save": "Salva pianificazione",
+      "take": "Fai un backup ora",
+      "schedule_one": "Ogni giorno alle {{time}} ({{zone}}), tenendo l'ultimo backup giornaliero.",
+      "schedule_many": "Ogni giorno alle {{time}} ({{zone}}), tenendo gli ultimi {{count}} backup giornalieri.",
+      "schedule_other": "Ogni giorno alle {{time}} ({{zone}}), tenendo gli ultimi {{count}} backup giornalieri.",
+      "saved": "Pianificazione salvata.",
+      "taken": "Backup fatto.",
+      "list": "Backup",
+      "none": "Ancora nessun backup.",
+      "at": "Fatto il",
+      "kindLabel": "Tipo",
+      "size": "Dimensione",
+      "download": "Scarica",
+      "kind": {
+        "scheduled": "Giornaliero",
+        "manual": "Manuale",
+        "change": "Prima di una modifica"
+      },
+      "errors": {
+        "validation": "Inserisci un orario HH:MM e un numero da 1 a 365.",
+        "offline": "Il server non risponde."
+      }
     }
   },
   "page": {
