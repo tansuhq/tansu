@@ -36,8 +36,8 @@ export type Catalog = {
   pages: CatalogPage[];
   widgets: CatalogWidget[];
   nav: NavEntry[];
-  /** Plugins with settings this user may see. */
-  settings: { plugin: string; title: string }[];
+  /** Plugins with settings this user may see; `review` (admins only): stored values no longer fit the schema. */
+  settings: { plugin: string; title: string; review?: true }[];
   /** The installed theme plugins; absent from an older server. */
   themes?: CatalogTheme[];
   disabled?: { plugin: string; kind: "page" | "widget"; id: string; reason: string }[];

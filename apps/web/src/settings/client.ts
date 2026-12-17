@@ -12,9 +12,11 @@ export const configUrl = (plugin: string) => `/api/_tansu/plugins/${encodeURICom
 type Problem = { error?: { code?: string; message?: string; fields?: Record<string, string> } };
 
 type Secrets = Record<string, boolean>;
+/** Stored fields the plugin's current schema refuses (path → i18n key): they read as defaults until a save. */
+type Review = Record<string, string>;
 
 export type Loaded =
-  | { ok: true; schema: ConfigSchema; config: Record<string, unknown>; secrets: Secrets }
+  | { ok: true; schema: ConfigSchema; config: Record<string, unknown>; secrets: Secrets; review: Review }
   | { ok: false; message: string };
 
 export async function loadSettings(fetch: Fetch, plugin: string): Promise<Loaded> {
@@ -26,14 +28,21 @@ export async function loadSettings(fetch: Fetch, plugin: string): Promise<Loaded
     schema?: ConfigSchema;
     config?: Record<string, unknown>;
     secrets?: Secrets;
+    invalid?: Review;
   };
   if (response.ok && body.schema)
-    return { ok: true, schema: body.schema, config: body.config ?? {}, secrets: body.secrets ?? {} };
+    return {
+      ok: true,
+      schema: body.schema,
+      config: body.config ?? {},
+      secrets: body.secrets ?? {},
+      review: body.invalid ?? {},
+    };
   return { ok: false, message: body.error?.message ?? `settings: ${response.status}` };
 }
 
 export type Saved =
-  | { ok: true; config: Record<string, unknown>; secrets: Secrets }
+  | { ok: true; config: Record<string, unknown>; secrets: Secrets; review: Review }
   | { ok: false; fields: Record<string, string> }
   | { ok: false; message: string };
 
@@ -47,8 +56,10 @@ export async function saveSettings(fetch: Fetch, plugin: string, config: Record<
   const body = (await response.json().catch(() => ({}))) as Problem & {
     config?: Record<string, unknown>;
     secrets?: Secrets;
+    invalid?: Review;
   };
-  if (response.ok) return { ok: true, config: body.config ?? config, secrets: body.secrets ?? {} };
+  if (response.ok)
+    return { ok: true, config: body.config ?? config, secrets: body.secrets ?? {}, review: body.invalid ?? {} };
   if (response.status === 422 && body.error?.fields) return { ok: false, fields: body.error.fields };
   return { ok: false, message: body.error?.message ?? `settings: ${response.status}` };
 }
@@ -62,6 +73,8 @@ export type SettingsState =
       values: FormValues;
       /** Which write-only fields have a stored value. */
       secrets: Secrets;
+      /** What the server found invalid in the stored settings; shown until a save clears it. */
+      review: Review;
       errors: Record<string, string>;
       message?: string;
     };
@@ -82,7 +95,9 @@ export function settingsReducer(state: SettingsState, action: SettingsAction): S
             schema: action.result.schema,
             values: toForm(action.result.schema, action.result.config, action.exponent),
             secrets: action.result.secrets,
-            errors: {},
+            review: action.result.review,
+            // Each invalid field shows its reason in place, as after a refused save.
+            errors: { ...action.result.review },
           }
         : { phase: "failed", message: action.result.message };
     case "change": {
@@ -103,12 +118,18 @@ export function settingsReducer(state: SettingsState, action: SettingsAction): S
           phase: "saved",
           values: toForm(state.schema, result.config, action.exponent),
           secrets: result.secrets,
-          errors: {},
+          review: result.review,
+          errors: { ...result.review },
         };
       if ("fields" in result) return { ...state, phase: "editing", errors: result.fields };
       return { ...state, phase: "editing", errors: {}, message: result.message };
     }
   }
+}
+
+/** The reviewed fields the form has no input for: the plugin's update removed them. */
+export function removedFields(schema: ConfigSchema, review: Review): string[] {
+  return Object.keys(review).filter((path) => !((path.split(".")[0] ?? "") in schema.properties));
 }
 
 /** Converts the form and saves it; a field that does not parse never leaves the browser. */

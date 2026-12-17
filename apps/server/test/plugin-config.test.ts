@@ -2,10 +2,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineContract } from "@tansuhq/contracts";
-import { createUser, type PasswordHasher, type Role } from "@tansuhq/core";
+import { createUser, type PasswordHasher, type Role, readPluginConfig } from "@tansuhq/core";
+import type { ConfigSchema } from "@tansuhq/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { type Booted, boot } from "../src/boot.ts";
+import { effectiveConfig, visibleInvalid } from "../src/plugin-config.ts";
+import type { UiCatalog } from "../src/ui-catalog.ts";
 
 // Plugin settings end to end (M1-22): a fixture plugin with a
 // config.schema.json, booted with the real server.
@@ -98,6 +101,10 @@ afterEach(async () => {
 
 async function session(server: Booted, role: Role) {
   await createUser(server.database.db, hasher, { username: role, password: "fifteen characters", role });
+  return signIn(server, role);
+}
+
+async function signIn(server: Booted, role: Role) {
   const response = await server.app.request("/api/_tansu/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -185,7 +192,7 @@ describe("plugin secrets", () => {
 
     const saved = await put(server, admin, { target: 5, apiKey: KEY });
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ config: { target: 5 }, secrets: { apiKey: true } });
+    expect(await saved.json()).toEqual({ config: { target: 5 }, secrets: { apiKey: true }, invalid: {} });
     expect(seen()?.at(-1)).toEqual({ target: 5, apiKey: KEY });
     const read = await (await server.app.request("/api/_tansu/plugins/watcher/config", { headers: admin })).json();
     expect(read).toMatchObject({ config: { target: 5 }, secrets: { apiKey: true } });
@@ -195,6 +202,7 @@ describe("plugin secrets", () => {
     expect(await (await put(server, admin, { target: 6 })).json()).toEqual({
       config: { target: 6 },
       secrets: { apiKey: true },
+      invalid: {},
     });
     expect(seen()?.at(-1)).toEqual({ target: 6, apiKey: KEY });
     const refused = await put(server, admin, { target: -1, apiKey: OTHER });
@@ -208,6 +216,7 @@ describe("plugin secrets", () => {
     expect(await (await put(server, admin, { target: 6, apiKey: null })).json()).toEqual({
       config: { target: 6 },
       secrets: { apiKey: false },
+      invalid: {},
     });
     expect(seen()?.at(-1)).toEqual({ target: 6 });
     await put(server, admin, { target: 7, apiKey: OTHER });
@@ -274,6 +283,7 @@ describe("plugin settings", () => {
       },
       config: { mode: "fast" },
       secrets: {},
+      invalid: {},
     });
     expect((await put(server, viewer, { mode: "slow" })).status).toBe(403);
     const editor = await session(server, "editor");
@@ -283,7 +293,7 @@ describe("plugin settings", () => {
     expect(await refused.json()).toMatchObject({ error: { code: "forbidden", fields: ["target"] } });
     const saved = await put(server, editor, { mode: "slow" });
     expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({ config: { mode: "slow" }, secrets: {} });
+    expect(await saved.json()).toEqual({ config: { mode: "slow" }, secrets: {}, invalid: {} });
     expect(seen()?.at(-1)).toEqual({ target: 5, mode: "slow" });
     const invalid = await put(server, editor, { mode: "never" });
     expect(await invalid.json()).toMatchObject({
@@ -305,6 +315,71 @@ describe("plugin settings", () => {
     booted.splice(booted.indexOf(first), 1);
     await l.boot();
     expect(seen()).toEqual([{ target: 7 }]);
+  });
+
+  it("read as defaults after an upgrade renames, retypes and removes fields, until a save", async () => {
+    const l = layout();
+    const v1 = {
+      manifest: { configSchema: "config.schema.json" },
+      entry: WATCHER,
+      files: { "config.schema.json": SCHEMA },
+    };
+    l.standard("watcher", v1);
+    const first = await l.boot();
+    expect((await put(first, await session(first, "admin"), { target: 7, mode: "fast" })).status).toBe(200);
+    await first.close();
+    booted.splice(booted.indexOf(first), 1);
+    // The upgrade: target becomes a choice, mode is renamed speed, and both have defaults.
+    l.standard("watcher", {
+      ...v1,
+      files: {
+        "config.schema.json": JSON.stringify({
+          type: "object",
+          additionalProperties: false,
+          required: ["speed"],
+          properties: {
+            target: { type: "string", enum: ["low", "high"], default: "low" },
+            speed: { type: "string", enum: ["fast", "slow"], default: "slow", "x-tansu-role": "editor" },
+            note: { type: "string", "x-tansu-role": "editor" },
+          },
+        }),
+      },
+    });
+    const lines: string[] = [];
+    const server = await l.boot({ log: (line) => lines.push(line) });
+    expect(seen()).toEqual([{ target: "low", speed: "slow" }]);
+    expect(await readPluginConfig(server.database.db, "watcher")).toEqual({ target: 7, mode: "fast" });
+    expect(lines.map((line) => JSON.parse(line))).toContainEqual(
+      expect.objectContaining({ level: "warn", plugin: "watcher", fields: ["mode", "speed", "target"] }),
+    );
+    const admin = await signIn(server, "admin");
+    const editor = await session(server, "editor");
+    const get = async (cookie: Record<string, string>) =>
+      (await server.app.request("/api/_tansu/plugins/watcher/config", { headers: cookie })).json();
+    const reviewed = async (cookie: Record<string, string>) =>
+      ((await (await server.app.request("/api/_tansu/ui", { headers: cookie })).json()) as UiCatalog).settings;
+    expect(await get(admin)).toMatchObject({
+      config: { target: "low", speed: "slow" },
+      invalid: { mode: "validation.unknown", target: "validation.type", speed: "validation.required" },
+    });
+    // An editor reads only about the fields it sees; only an admin's catalog flags the plugin.
+    expect(await get(editor)).toMatchObject({ config: { speed: "slow" }, invalid: { speed: "validation.required" } });
+    expect(await reviewed(admin)).toEqual([{ plugin: "watcher", title: "watcher:name", review: true }]);
+    expect(await reviewed(editor)).toEqual([{ plugin: "watcher", title: "watcher:name" }]);
+
+    // The editor's save fixes speed and drops mode; target stays invalid, hidden from the editor.
+    const partial = await put(server, editor, { speed: "fast" });
+    expect(await partial.json()).toEqual({ config: { speed: "fast" }, secrets: {}, invalid: {} });
+    expect(await readPluginConfig(server.database.db, "watcher")).toEqual({ target: 7, speed: "fast" });
+    expect(seen()?.at(-1)).toEqual({ target: "low", speed: "fast" });
+    expect(await reviewed(admin)).toEqual([{ plugin: "watcher", title: "watcher:name", review: true }]);
+
+    // The admin's save clears the list.
+    expect((await put(server, admin, { target: "high", speed: "fast" })).status).toBe(200);
+    expect(await readPluginConfig(server.database.db, "watcher")).toEqual({ target: "high", speed: "fast" });
+    expect(seen()?.at(-1)).toEqual({ target: "high", speed: "fast" });
+    expect(await get(admin)).toMatchObject({ invalid: {} });
+    expect(await reviewed(admin)).toEqual([{ plugin: "watcher", title: "watcher:name" }]);
   });
 
   it("log a config.changed listener that throws, and still save", async () => {
@@ -352,5 +427,45 @@ describe("plugin settings", () => {
     expect(((await response.json()) as { error: { message: string } }).error.message).toBe(
       "config.schema.json: not valid JSON",
     );
+  });
+});
+
+describe("effectiveConfig", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      plain: { type: "integer" },
+      fallback: { type: "integer", minimum: 1, default: 3 },
+      link: { type: "object", properties: { url: { type: "string", format: "uri" }, label: { type: "string" } } },
+    },
+  } as ConfigSchema;
+
+  it("keeps valid fields, defaults or drops invalid ones, and drops removed ones, listing each", () => {
+    const stored = { plain: "1", fallback: 0, link: { url: "not a url", label: "kept?" }, gone: true };
+    expect(effectiveConfig(schema, stored)).toEqual({
+      config: { fallback: 3 },
+      invalid: {
+        gone: "validation.unknown",
+        plain: "validation.type",
+        fallback: "validation.tooSmall",
+        "link.url": "validation.format",
+      },
+    });
+    expect(stored).toEqual({ plain: "1", fallback: 0, link: { url: "not a url", label: "kept?" }, gone: true });
+  });
+
+  it("changes nothing in valid settings", () => {
+    const stored = { plain: 1, link: { url: "https://example.org/", label: "x" } };
+    expect(effectiveConfig(schema, stored)).toEqual({ config: stored, invalid: {} });
+  });
+
+  it("tells a role only about the fields it sees, and an admin about removed ones", () => {
+    const invalid = { gone: "validation.unknown", plain: "validation.type", "link.url": "validation.format" };
+    const visible = { ...schema, properties: { plain: schema.properties.plain } } as ConfigSchema;
+    expect(visibleInvalid(invalid, schema, visible, false)).toEqual({ plain: "validation.type" });
+    expect(visibleInvalid(invalid, schema, visible, true)).toEqual({
+      gone: "validation.unknown",
+      plain: "validation.type",
+    });
   });
 });

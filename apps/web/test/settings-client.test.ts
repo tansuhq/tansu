@@ -4,6 +4,7 @@ import {
   configUrl,
   formEvents,
   loadSettings,
+  removedFields,
   type SettingsAction,
   type SettingsState,
   saveSettings,
@@ -25,12 +26,13 @@ describe("loadSettings and saveSettings", () => {
       return Response.json({ schema, config: { target: 100 } });
     }, "a b");
     expect(calls).toEqual(["/api/_tansu/plugins/a%20b/config"]);
-    expect(loaded).toEqual({ ok: true, schema, config: { target: 100 }, secrets: {} });
+    expect(loaded).toEqual({ ok: true, schema, config: { target: 100 }, secrets: {}, review: {} });
     expect(await loadSettings(async () => Response.json({ schema }), "x")).toEqual({
       ok: true,
       schema,
       config: {},
       secrets: {},
+      review: {},
     });
   });
 
@@ -56,11 +58,12 @@ describe("loadSettings and saveSettings", () => {
     );
     expect(sent?.method).toBe("PUT");
     expect(sent?.body).toBe('{"target":1}');
-    expect(ok).toEqual({ ok: true, config: { target: 1 }, secrets: {} });
+    expect(ok).toEqual({ ok: true, config: { target: 1 }, secrets: {}, review: {} });
     expect(await saveSettings(async () => new Response(null, { status: 200 }), "x", { on: true })).toEqual({
       ok: true,
       config: { on: true },
       secrets: {},
+      review: {},
     });
     const invalid = async () =>
       Response.json({ error: { code: "validation", fields: { target: "validation.required" } } }, { status: 422 });
@@ -78,11 +81,18 @@ describe("loadSettings and saveSettings", () => {
 describe("settingsReducer", () => {
   const loaded = settingsReducer(
     { phase: "loading" },
-    { type: "loaded", result: { ok: true, schema, config: { target: 250 }, secrets: {} }, exponent: 2 },
+    { type: "loaded", result: { ok: true, schema, config: { target: 250 }, secrets: {}, review: {} }, exponent: 2 },
   );
 
   it("goes from loading to editing, or to failed", () => {
-    expect(loaded).toEqual({ phase: "editing", schema, values: { target: "2.5", on: false }, secrets: {}, errors: {} });
+    expect(loaded).toEqual({
+      phase: "editing",
+      schema,
+      values: { target: "2.5", on: false },
+      secrets: {},
+      review: {},
+      errors: {},
+    });
     expect(
       settingsReducer({ phase: "loading" }, { type: "loaded", result: { ok: false, message: "no" }, exponent: 2 }),
     ).toEqual({
@@ -108,7 +118,7 @@ describe("settingsReducer", () => {
     expect(
       settingsReducer(saving, {
         type: "saved",
-        result: { ok: true, config: { target: 300 }, secrets: {} },
+        result: { ok: true, config: { target: 300 }, secrets: {}, review: {} },
         exponent: 2,
       }),
     ).toMatchObject({
@@ -136,9 +146,39 @@ describe("settingsReducer", () => {
       errors: { target: "validation.type" },
     });
     expect(settingsReducer(loaded, { type: "invalid", fields: {} })).toBe(loaded);
-    expect(settingsReducer(loaded, { type: "saved", result: { ok: true, config: {}, secrets: {} }, exponent: 2 })).toBe(
-      loaded,
-    );
+    expect(
+      settingsReducer(loaded, {
+        type: "saved",
+        result: { ok: true, config: {}, secrets: {}, review: {} },
+        exponent: 2,
+      }),
+    ).toBe(loaded);
+  });
+});
+
+describe("settings an upgrade made invalid", () => {
+  it("are read from the server, shown as field errors, and replaced by what a save reports", async () => {
+    const body = {
+      schema,
+      config: {},
+      secrets: {},
+      invalid: { target: "validation.type", gone: "validation.unknown" },
+    };
+    const result = await loadSettings(async () => Response.json(body), "x");
+    expect(result).toMatchObject({ ok: true, review: body.invalid });
+    const loaded = settingsReducer({ phase: "loading" }, { type: "loaded", result, exponent: 2 });
+    expect(loaded).toMatchObject({ review: body.invalid, errors: body.invalid });
+    expect(removedFields(schema, body.invalid)).toEqual(["gone"]);
+    const saved = settingsReducer(settingsReducer(loaded, { type: "submit" }), {
+      type: "saved",
+      result: await saveSettings(
+        async () => Response.json({ config: { target: 1 }, secrets: {}, invalid: {} }),
+        "x",
+        {},
+      ),
+      exponent: 2,
+    });
+    expect(saved).toMatchObject({ phase: "saved", review: {}, errors: {} });
   });
 });
 
@@ -148,6 +188,7 @@ describe("submitSettings", () => {
     schema,
     values,
     secrets: {},
+    review: {},
     errors: {},
   });
 
@@ -161,7 +202,7 @@ describe("submitSettings", () => {
       (a) => actions.push(a),
     );
     expect(actions).toEqual([
-      { type: "saved", result: { ok: true, config: { target: 150, on: true }, secrets: {} }, exponent: 2 },
+      { type: "saved", result: { ok: true, config: { target: 150, on: true }, secrets: {}, review: {} }, exponent: 2 },
     ]);
   });
 
@@ -214,7 +255,7 @@ describe("startSettings and formEvents", () => {
     expect(actions).toHaveLength(2);
     expect(actions).toEqual(
       expect.arrayContaining([
-        { type: "loaded", result: { ok: true, schema, config: {}, secrets: {} }, exponent: 2 },
+        { type: "loaded", result: { ok: true, schema, config: {}, secrets: {}, review: {} }, exponent: 2 },
         { type: "loaded", result: { ok: false, message: "offline" }, exponent: 2 },
       ]),
     );

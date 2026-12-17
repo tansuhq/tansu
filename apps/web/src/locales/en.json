@@ -381,6 +381,11 @@
       "set": "Saved. Leave empty to keep it.",
       "notSet": "Not set",
       "clear": "Remove the saved value"
+    },
+    "review": {
+      "badge": "Check after the update",
+      "notice": "The plugin's update no longer accepts some stored settings. The plugin uses their default, or nothing, until you save this form. Nothing has been deleted.",
+      "removed": "No longer used, removed at the next save: {{fields}}"
     }
   },
   "page": {
