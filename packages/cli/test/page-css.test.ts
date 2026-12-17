@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { compile } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
 import { describe, expect, it } from "vitest";
-import { checkPageCss } from "../src/page-css.ts";
+import { checkPageCss, stripComments } from "../src/page-css.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
 const S = '[data-tansu-plugin="demo"]';
@@ -60,6 +60,17 @@ ${S} .b{color:#ff0000} ${S} .c{border-color:rgb(1 2 3)} ${S} .d{background-color
       `${S} .c: border-color uses the literal colour rgb(; use a token`,
       `${S} .d: background-color uses the literal colour red; use a token`,
     ]);
+  });
+});
+
+describe("stripComments", () => {
+  it("drops every comment, an unclosed one to the end, and stays fast on hostile input", () => {
+    expect(stripComments("a/* x */b/**/c/* open")).toBe("abc");
+    expect(stripComments("no comments")).toBe("no comments");
+    const hostile = `/*${"a/*".repeat(50_000)}`;
+    const started = performance.now();
+    expect(stripComments(hostile)).toBe("");
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
 

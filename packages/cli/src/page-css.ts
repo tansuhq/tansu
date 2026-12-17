@@ -26,9 +26,23 @@ function skipString(text: string, i: number): number {
   return j + 1;
 }
 
+/** `text` without its comments; an unclosed one runs to the end. Linear, with no pattern to backtrack. */
+export function stripComments(text: string): string {
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf("/*", from);
+    if (open === -1) return out + text.slice(from);
+    out += text.slice(from, open);
+    const close = text.indexOf("*/", open + 2);
+    if (close === -1) return out;
+    from = close + 2;
+  }
+}
+
 /** A tolerant parse into rules and declarations; enough for compiled Tailwind output. */
 function parse(text: string): Rule {
-  const source = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  const source = stripComments(text);
   let i = 0;
   const block = (prelude: string): Rule => {
     const rule: Rule = { prelude, declarations: [], children: [] };
