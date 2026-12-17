@@ -18,6 +18,7 @@ import {
   loadPlugins,
   logSink,
   type PasswordHasher,
+  readDisabledPlugins,
   readInstanceSettings,
   readPluginConfigs,
   runMigrations,
@@ -29,6 +30,7 @@ import { createInstaller, installRoutes } from "./install.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
 import { pluginAssets } from "./plugin-assets.ts";
 import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
+import { switchRoutes } from "./plugin-switches.ts";
 import { type Npm, npmRunner } from "./plugin-tree.ts";
 import { preferenceRoutes } from "./preferences.ts";
 import { readSpecs } from "./specs.ts";
@@ -138,6 +140,8 @@ export async function boot({
     });
     // The admin's choice from setup, once there is one.
     let current = instanceOf((await readInstanceSettings(database.db)) ?? instance);
+    // The admin's switches as this boot found them; a change restarts.
+    const disabled = await readDisabledPlugins(database.db);
     const discovered = discoverPlugins({ standardDir: standardPluginsDir, installedDir: join(dataDir, "plugins") });
     host = await loadPlugins({
       adapter: database,
@@ -148,6 +152,7 @@ export async function boot({
       backupDir,
       log: sink,
       configs: await readPluginConfigs(database.db),
+      disabled,
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
       ...(contracts ? { contracts } : {}),
     });
@@ -258,8 +263,10 @@ export async function boot({
         source,
         state,
         reason,
+        disabledByAdmin: pluginId !== null && disabled.has(pluginId),
       })),
     );
+    switchRoutes(api, { db: database.db, plugins: () => plugins.plugins, installer, restart, log: sink });
     leftoverRoutes(api, {
       db: database.db,
       loaded: () => new Set(plugins.plugins.flatMap((plugin) => (plugin.pluginId ? [plugin.pluginId] : []))),

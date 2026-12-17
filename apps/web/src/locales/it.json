@@ -217,8 +217,8 @@
       }
     },
     "manage": {
-      "installed": "Plugin installati",
-      "noneInstalled": "Nessun plugin installato dal registry.",
+      "installed": "Plugin",
+      "noneInstalled": "Nessun plugin caricato.",
       "disabled": "Disattivato: {{reason}}",
       "uninstall": "Disinstalla",
       "leftovers": "Lasciati dai plugin disinstallati",
@@ -247,8 +247,21 @@
         "change_pending": "Un'altra modifica ai plugin è in corso o attende un riavvio.",
         "rolled_back": "Il server non è partito senza il plugin, quindi è stato rimesso. Il motivo è nel log del server.",
         "timeout": "Il server non è tornato dopo tre minuti. Controlla il log del server.",
-        "network": "Tansu non è raggiungibile. Controlla la connessione e riprova."
-      }
+        "network": "Tansu non è raggiungibile. Controlla la connessione e riprova.",
+        "required": "Altri plugin hanno bisogno di questo. Disattiva prima quelli.",
+        "not_applied": "Il server è ripartito ma il plugin non è cambiato. Controlla il log del server."
+      },
+      "standard": "Standard",
+      "switchedOff": "Disattivato da un admin",
+      "disable": "Disattiva",
+      "enable": "Riattiva",
+      "disableTitle": "Disattiva {{name}}",
+      "disableText": "Il plugin resta installato con i suoi dati e il server riparte senza. Pagine, widget e contratti spariscono finché non lo riattivi.",
+      "enableTitle": "Riattiva {{name}}",
+      "enableText": "Il server riparte e carica di nuovo il plugin, con i dati che aveva lasciato.",
+      "switching": "Salvataggio…",
+      "disabledDone": "{{name}} è disattivato.",
+      "enabledDone": "{{name}} è riattivato."
     },
     "sidebar": {
       "help": "Spunta cosa mostra la barra laterale e scegli l'ordine. Home e Impostazioni restano sempre. Le modifiche si salvano subito.",

@@ -28,9 +28,11 @@ const ERROR_CODES = new Set([
   "rolled_back",
   "timeout",
   "network",
+  "required",
+  "not_applied",
 ]);
 
-/** The installed third-party plugins and what uninstalled ones left, as data in. */
+/** Every loaded plugin with its switch, Uninstall for third-party ones, and what uninstalled ones left, as data in. */
 export function ManagePluginsView({
   state,
   dispatch = () => {},
@@ -47,27 +49,43 @@ export function ManagePluginsView({
         {t("auth.failed")}
       </p>
     );
-  const { installed, leftovers } = state.data;
+  const { plugins, leftovers } = state.data;
   const size = new Intl.NumberFormat(i18n.language, { style: "unit", unit: "kilobyte", maximumFractionDigits: 0 });
   return (
     <>
       <h3 className="text-base">{t("settings.manage.installed")}</h3>
-      {installed.length === 0 ? (
+      {plugins.length === 0 ? (
         <p className="text-text-muted">{t("settings.manage.noneInstalled")}</p>
       ) : (
         <ul className="flex max-w-2xl flex-col gap-1">
-          {installed.map((plugin) => (
+          {plugins.map((plugin) => (
             <li key={plugin.package} className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-medium">{plugin.package}</span>
               <span className="text-sm text-text-muted">{plugin.version}</span>
-              {plugin.state === "disabled" ? (
+              {plugin.source === "standard" ? (
+                <span className="text-sm text-text-muted">{t("settings.manage.standard")}</span>
+              ) : null}
+              {plugin.disabledByAdmin ? (
+                <span className="text-sm text-text-muted">{t("settings.manage.switchedOff")}</span>
+              ) : plugin.state === "disabled" ? (
                 <span className="text-sm text-bad">
                   {t("settings.manage.disabled", { reason: plugin.reason ?? "" })}
                 </span>
               ) : null}
-              <button type="button" className={ACTION} onClick={() => dispatch({ type: "askUninstall", plugin })}>
-                {t("settings.manage.uninstall")}
-              </button>
+              {plugin.pluginId ? (
+                <button
+                  type="button"
+                  className={ACTION}
+                  onClick={() => dispatch({ type: "askSwitch", plugin, disable: !plugin.disabledByAdmin })}
+                >
+                  {t(plugin.disabledByAdmin ? "settings.manage.enable" : "settings.manage.disable")}
+                </button>
+              ) : null}
+              {plugin.source === "installed" ? (
+                <button type="button" className={ACTION} onClick={() => dispatch({ type: "askUninstall", plugin })}>
+                  {t("settings.manage.uninstall")}
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -107,7 +125,19 @@ export function ManagePluginsView({
   );
 }
 
-/** The confirmation and progress of an uninstall or a purge. */
+const DONE = {
+  uninstalled: "settings.manage.uninstalled",
+  purged: "settings.manage.purged",
+  disabled: "settings.manage.disabledDone",
+  enabled: "settings.manage.enabledDone",
+} as const;
+
+const confirmLabel = (state: RemoveState) => {
+  if (state.phase === "confirmSwitch") return state.disable ? "settings.manage.disable" : "settings.manage.enable";
+  return state.phase === "confirmUninstall" ? "settings.manage.uninstall" : "settings.manage.purge";
+};
+
+/** The confirmation and progress of an uninstall, a purge or a switch. */
 export function RemoveDialogView({
   state,
   dispatch,
@@ -136,6 +166,17 @@ export function RemoveDialogView({
           {t(state.phase === "uninstalling" ? "settings.manage.uninstalling" : "settings.install.restarting")}
         </p>
       );
+  } else if (state.phase === "confirmSwitch" || state.phase === "switching" || state.phase === "switchRestarting") {
+    const verb = state.disable ? "disable" : "enable";
+    title = t(`settings.manage.${verb}Title`, { name: state.plugin.package });
+    body =
+      state.phase === "confirmSwitch" ? (
+        <p>{t(`settings.manage.${verb}Text`)}</p>
+      ) : (
+        <p role="status" aria-busy="true">
+          {t(state.phase === "switching" ? "settings.manage.switching" : "settings.install.restarting")}
+        </p>
+      );
   } else if (state.phase === "confirmPurge" || state.phase === "purging") {
     title = t("settings.manage.purgeTitle", { name: state.leftover.package ?? state.leftover.pluginId });
     body =
@@ -151,9 +192,7 @@ export function RemoveDialogView({
         </p>
       );
   } else if (state.phase === "done") {
-    title = t(state.what === "uninstalled" ? "settings.manage.uninstalled" : "settings.manage.purged", {
-      name: state.name,
-    });
+    title = t(DONE[state.what], { name: state.name });
     actions = (
       <button type="button" className={BUTTON} onClick={onReload}>
         {t("settings.install.reload")}
@@ -170,12 +209,16 @@ export function RemoveDialogView({
       </>
     );
   }
-  if (state.phase === "confirmUninstall" || state.phase === "confirmPurge")
+  if (state.phase === "confirmUninstall" || state.phase === "confirmPurge" || state.phase === "confirmSwitch")
     actions = (
       <>
         {actions}
-        <button type="button" className={DANGER} onClick={() => dispatch({ type: "confirm" })}>
-          {t(state.phase === "confirmUninstall" ? "settings.manage.uninstall" : "settings.manage.purge")}
+        <button
+          type="button"
+          className={state.phase === "confirmSwitch" && !state.disable ? BUTTON : DANGER}
+          onClick={() => dispatch({ type: "confirm" })}
+        >
+          {t(confirmLabel(state))}
         </button>
       </>
     );

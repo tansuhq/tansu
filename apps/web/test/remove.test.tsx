@@ -26,6 +26,7 @@ const plugin: LoadedPlugin = {
   source: "installed",
   state: "ready",
   reason: null,
+  disabledByAdmin: false,
 };
 const leftover: Leftover = {
   pluginId: "notes",
@@ -77,6 +78,29 @@ describe("removeReducer", () => {
     expect(run([{ type: "close" }], run([{ type: "askPurge", leftover }]))).toEqual({ phase: "idle" });
   });
 
+  it("disables or enables after confirmation, through the restart", () => {
+    const restarting = run([{ type: "askSwitch", plugin, disable: true }, { type: "confirm" }, { type: "accepted" }]);
+    expect(restarting).toEqual({ phase: "switchRestarting", plugin, disable: true });
+    expect(run([{ type: "close" }], restarting)).toBe(restarting);
+    expect(run([{ type: "restarted", plugin: { ...plugin, disabledByAdmin: true } }], restarting)).toEqual({
+      phase: "done",
+      what: "disabled",
+      name: "notes",
+    });
+    expect(run([{ type: "restarted", plugin }], restarting)).toMatchObject({ phase: "failed", code: "not_applied" });
+    expect(run([{ type: "timeout" }], restarting)).toMatchObject({ code: "timeout" });
+    const enabling = run([
+      { type: "askSwitch", plugin: { ...plugin, pluginId: null }, disable: false },
+      { type: "confirm" },
+    ]);
+    expect(run([{ type: "switched" }], enabling)).toEqual({
+      phase: "done",
+      what: "enabled",
+      name: "tansu-plugin-notes",
+    });
+    expect(run([{ type: "refused", code: "required", detail: "x" }], enabling)).toMatchObject({ code: "required" });
+  });
+
   it("ignores actions that do not fit the phase", () => {
     const idle: RemoveState = { phase: "idle" };
     for (const action of [
@@ -86,11 +110,13 @@ describe("removeReducer", () => {
       { type: "refused", code: "x", detail: null },
       { type: "restarted", plugin: null },
       { type: "timeout" },
+      { type: "switched" },
     ] as RemoveAction[])
       expect(removeReducer(idle, action)).toBe(idle);
     const asking = run([{ type: "askUninstall", plugin }]);
     expect(removeReducer(asking, { type: "askPurge", leftover })).toBe(asking);
     expect(removeReducer(asking, { type: "askUninstall", plugin })).toBe(asking);
+    expect(removeReducer(asking, { type: "askSwitch", plugin, disable: true })).toBe(asking);
   });
 });
 
@@ -112,6 +138,33 @@ describe("removeStep", () => {
       plugin: null,
     });
     expect(removeStep({ phase: "idle" }, restart.fetch)).toBeNull();
+  });
+
+  it("posts the switch, and waits for the new process to show it", async () => {
+    const disable = fetchOf(json({ restarting: true }, 202));
+    expect(await removeStep({ phase: "switching", plugin, disable: true }, disable.fetch)).toEqual({
+      type: "accepted",
+    });
+    expect(disable.calls[0]?.url).toBe("/api/_tansu/plugins/disable");
+    expect(JSON.parse(String(disable.calls[0]?.init?.body))).toEqual({ pluginId: "notes" });
+    const unchanged = fetchOf(json({ restarting: false }));
+    expect(await removeStep({ phase: "switching", plugin, disable: false }, unchanged.fetch)).toEqual({
+      type: "switched",
+    });
+    expect(unchanged.calls[0]?.url).toBe("/api/_tansu/plugins/enable");
+    const refused = fetchOf(json({ error: { code: "required", message: "dial needs it" } }, 409));
+    expect(await removeStep({ phase: "switching", plugin, disable: true }, refused.fetch)).toMatchObject({
+      code: "required",
+      detail: "dial needs it",
+    });
+    expect(
+      await removeStep({ phase: "switching", plugin, disable: true }, fetchOf(new TypeError("x")).fetch),
+    ).toMatchObject({ code: "network" });
+    const off = { ...plugin, disabledByAdmin: true };
+    const restart = fetchOf(json({ plugins: [plugin] }), json({ plugins: [off] }));
+    expect(
+      await removeStep({ phase: "switchRestarting", plugin, disable: true }, restart.fetch, { sleep: async () => {} }),
+    ).toEqual({ type: "restarted", plugin: off });
   });
 
   it("turns refusals and network failures into codes", async () => {
@@ -136,7 +189,7 @@ describe("removeStep", () => {
 });
 
 describe("startPluginsData", () => {
-  it("reads the installed plugins and the leftovers, and fails on either refusal", async () => {
+  it("reads every loaded plugin and the leftovers, and fails on either refusal", async () => {
     const states: PluginsDataState[] = [];
     const push = (state: PluginsDataState) => states.push(state);
     const standard = { ...plugin, package: "@tansuhq/plugin-x", source: "standard" as const };
@@ -146,20 +199,32 @@ describe("startPluginsData", () => {
     startPluginsData(fetchOf(json({ plugins: [] }), json({ leftovers: [] })).fetch, push)();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(states).toHaveLength(3);
-    expect(states).toContainEqual({ phase: "ready", data: { installed: [plugin], leftovers: [leftover] } });
+    expect(states).toContainEqual({ phase: "ready", data: { plugins: [plugin, standard], leftovers: [leftover] } });
     expect(states.filter((state) => state.phase === "failed")).toHaveLength(2);
   });
 });
 
 describe("ManagePluginsView", () => {
-  it("lists installed plugins with Uninstall, and leftovers with their tables and Delete data", async () => {
+  it("lists plugins with their switch, Uninstall for installed ones, and leftovers with Delete data", async () => {
     const disabled = { ...plugin, package: "tansu-plugin-off", state: "disabled" as const, reason: "setup threw" };
+    const off = { ...plugin, package: "tansu-plugin-asleep", state: "disabled" as const, disabledByAdmin: true };
+    const standard = { ...plugin, package: "@tansuhq/plugin-core-thing", source: "standard" as const };
+    const nameless = { ...disabled, package: "(unnamed #0) /x", pluginId: null };
     const html = await render(
-      <ManagePluginsView state={{ phase: "ready", data: { installed: [plugin, disabled], leftovers: [leftover] } }} />,
+      <ManagePluginsView
+        state={{
+          phase: "ready",
+          data: { plugins: [plugin, disabled, off, standard, nameless], leftovers: [leftover] },
+        }}
+      />,
     );
     expect(html).toContain("tansu-plugin-notes");
     expect(html).toContain("Disabled: setup threw");
-    expect(html.match(/>Uninstall</g)).toHaveLength(2);
+    expect(html).toContain("Disabled by an admin");
+    expect(html).toContain(">Standard<");
+    expect(html.match(/>Uninstall</g)).toHaveLength(4);
+    expect(html.match(/>Disable</g)).toHaveLength(3);
+    expect(html.match(/>Enable</g)).toHaveLength(1);
     expect(html).toContain("notes_entries: 1 row, 8 kB");
     expect(html).toContain("notes_tags: 3 rows, —");
     expect(html).toContain("Its settings are kept too.");
@@ -167,10 +232,8 @@ describe("ManagePluginsView", () => {
   });
 
   it("says when nothing is installed or left, while loading, on failure, and in Italian", async () => {
-    const empty = await render(
-      <ManagePluginsView state={{ phase: "ready", data: { installed: [], leftovers: [] } }} />,
-    );
-    expect(empty).toContain("No plugin is installed from the registry.");
+    const empty = await render(<ManagePluginsView state={{ phase: "ready", data: { plugins: [], leftovers: [] } }} />);
+    expect(empty).toContain("No plugin is loaded.");
     expect(empty).not.toContain("Left behind");
     expect(await render(<ManagePluginsView state={{ phase: "loading" }} />)).toContain('aria-busy="true"');
     expect(await render(<ManagePluginsView state={{ phase: "failed" }} />)).toContain('role="alert"');
@@ -178,7 +241,7 @@ describe("ManagePluginsView", () => {
       <ManagePluginsView
         state={{
           phase: "ready",
-          data: { installed: [], leftovers: [{ ...leftover, package: null, settings: false }] },
+          data: { plugins: [], leftovers: [{ ...leftover, package: null, settings: false }] },
         }}
       />,
       "it",
@@ -200,6 +263,14 @@ describe("RemoveDialogView", () => {
     expect(purge).toContain("Delete the data of tansu-plugin-notes");
     expect(purge).toContain("notes_entries, notes_tags");
     expect(await view({ phase: "confirmPurge", leftover: { ...leftover, package: null, tables: [] } })).toContain("—");
+    const disable = await view({ phase: "confirmSwitch", plugin, disable: true });
+    expect(disable).toContain("Disable tansu-plugin-notes");
+    expect(disable).toContain("stays installed with its data");
+    expect(disable).toContain("text-bad");
+    const enable = await view({ phase: "confirmSwitch", plugin, disable: false });
+    expect(enable).toContain("Enable tansu-plugin-notes");
+    expect(enable).toContain("loads the plugin again");
+    expect(enable).not.toContain("text-bad");
   });
 
   it("shows progress without a close button, then the result", async () => {
@@ -211,6 +282,13 @@ describe("RemoveDialogView", () => {
     expect(await view({ phase: "purging", leftover })).toContain("then deleting");
     expect(await view({ phase: "done", what: "uninstalled", name: "x" })).toContain("x is uninstalled.");
     expect(await view({ phase: "done", what: "purged", name: "notes" })).toContain("The data of notes is deleted.");
+    expect(await view({ phase: "switching", plugin, disable: true })).toContain("Saving");
+    expect(await view({ phase: "switchRestarting", plugin, disable: false })).toContain("Restarting the server");
+    expect(await view({ phase: "done", what: "disabled", name: "notes" })).toContain("notes is disabled.");
+    expect(await view({ phase: "done", what: "enabled", name: "notes" })).toContain("notes is enabled.");
+    expect(await view({ phase: "failed", code: "required", detail: "dial needs it" })).toContain(
+      "Other plugins need this one",
+    );
     const failed = await view({ phase: "failed", code: "standard_plugin", detail: "ships with Tansu" });
     expect(failed).toContain("cannot be uninstalled");
     expect(failed).toContain("ships with Tansu");

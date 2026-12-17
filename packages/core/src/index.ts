@@ -188,6 +188,12 @@ export {
 } from "./plugins/scheduler.ts";
 export { plugins } from "./plugins/schema.ts";
 export {
+  ADMIN_DISABLED_REASON,
+  dependentsOf,
+  readDisabledPlugins,
+  writeDisabledPlugin,
+} from "./plugins/switches.ts";
+export {
   type FieldErrors,
   type PluginConfig,
   readPluginConfig,

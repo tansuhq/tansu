@@ -10,6 +10,7 @@ import { ContractBroker, type ContractChoices } from "./contracts.ts";
 import type { DiscoveredPlugin } from "./discovered.ts";
 import { createHostApi, type Registrations } from "./host-api.ts";
 import { plugins as pluginsTable } from "./schema.ts";
+import { ADMIN_DISABLED_REASON } from "./switches.ts";
 
 // Boot steps 3 to 5 of docs/architecture/overview.md for every discovered
 // plugin: validate, migrate, set up. A third-party failure disables that
@@ -73,6 +74,8 @@ export type LoadOptions = {
   choices?: ContractChoices;
   /** Each plugin's stored settings, by plugin id; `{}` for one without. */
   configs?: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
+  /** The plugin ids an admin disabled: skipped before any of their code runs, standard ones included. */
+  disabled?: ReadonlySet<string>;
 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -109,6 +112,15 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     if (candidate.pluginId) broker.forget(candidate.pluginId);
     log(JSON.stringify({ level: "warn", message: "plugin disabled", package: candidate.packageName, reason }));
   };
+  // An admin's switch, and what it takes with it, never fails the boot:
+  // the admin could not turn it back on from a server that does not start.
+  const switchedOff = new Set<Candidate>();
+  const switchOff = (candidate: Candidate, reason: string) => {
+    candidate.state = "disabled";
+    candidate.reason = reason;
+    switchedOff.add(candidate);
+    log(JSON.stringify({ level: "info", message: "plugin disabled", package: candidate.packageName, reason }));
+  };
   const live = () => candidates.filter((c) => c.state === "ready");
 
   // Step 3: validate, without running plugin code.
@@ -129,6 +141,10 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     }
     candidate.manifest = parsed.data;
     candidate.pluginId = parsed.data.id;
+    if (options.disabled?.has(parsed.data.id)) {
+      switchOff(candidate, ADMIN_DISABLED_REASON);
+      continue;
+    }
     const range = (pkg.engines as Record<string, unknown> | undefined)?.tansu;
     if (typeof range !== "string" || semver.validRange(range) === null) {
       disable(candidate, "engines.tansu is missing or not a semver range");
@@ -259,7 +275,9 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     for (const candidate of live()) {
       const missing = (candidate.manifest?.requires ?? []).find((id) => broker.providers(id).length === 0);
       if (missing) {
-        disable(candidate, `requires ${missing}, which no ready plugin provides`);
+        const switched = [...switchedOff].some((c) => c.manifest?.provides?.includes(missing));
+        if (switched) switchOff(candidate, `requires ${missing}, whose provider an admin disabled`);
+        else disable(candidate, `requires ${missing}, which no ready plugin provides`);
         changed = true;
       }
     }
