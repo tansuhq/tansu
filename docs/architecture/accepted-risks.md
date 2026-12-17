@@ -8,7 +8,7 @@ Entry numbers are stable. An allowlisted dependency-audit advisory gets an entry
 
 - **Risk.** An installed plugin can read and write the whole database, make any network request the process can, and read `/data`. In the browser, a custom page runs with the shell's privileges. A malicious or compromised plugin, or a compromised dependency of one, exposes the household's finances.
 - **Why accepted.** Isolation on the expected hardware costs memory per plugin or breaks npm compatibility ([ADR 0004](../adr/0004-trust-model.md)). The admin who installs a plugin is the person whose data it touches.
-- **Limits.** Admin-only installs; the dialog says plainly what a plugin can do; unverified plugins carry a warning; no lifecycle scripts, no native code, exact versions with integrity hashes; a backup before every change; the CSP still blocks inline and cross-origin script.
+- **Limits.** Admin-only installs; the server runs under Node's permission model, so plugin code cannot start processes, load native addons or touch files outside the app and `/data` ([ADR 0029](../adr/0029-server-permission-profile.md)); the dialog says plainly what a plugin can do; unverified plugins carry a warning; no lifecycle scripts, no native code, exact versions with integrity hashes; a backup before every change; the CSP still blocks inline and cross-origin script.
 - **Trigger.** A malicious package published under the `tansu-plugin` keyword; a compromised package in an ecosystem that installs plugins the same way (Homebridge's, for one); or the Node permission model gaining per-module scoping.
 
 ## AR-2. The database layer rests on two release candidates
@@ -22,7 +22,7 @@ Entry numbers are stable. An allowlisted dependency-audit advisory gets an entry
 
 - **Risk.** npm and its 118 bundled packages are attack surface in the production image, and npm runs with network access during an install.
 - **Why accepted.** Runtime installs from the UI are a settled decision ([ADR 0002](../adr/0002-plugin-install.md)); npm already resolves, verifies integrity and caches ([ADR 0022](../adr/0022-runtime-plugin-install.md)). It is about 7% of the image.
-- **Limits.** npm runs only when an admin acts, as the unprivileged `node` user, with `--ignore-scripts`; the result is scanned for native code; the lockfile pins integrity; rollback works offline.
+- **Limits.** npm runs only when an admin acts, in the supervisor and never in the server, as the unprivileged `node` user, with `--ignore-scripts`, and only the installer's three exact calls ([ADR 0029](../adr/0029-server-permission-profile.md)); the result is scanned for native code; the lockfile pins integrity; rollback works offline.
 - **Trigger.** A published npm vulnerability reachable through `npm install --ignore-scripts` from a registry package.
 
 ## AR-4. CI builds gitleaks and actionlint from source with the runner's Go

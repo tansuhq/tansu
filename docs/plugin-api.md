@@ -258,7 +258,7 @@ The install itself is `POST /api/_tansu/plugins/install` (admin only) with `{"na
 | 500 | `backup_failed`, `rollback_failed` | The backup failed (rolled back), or the rollback itself failed. |
 | 502 | `registry_unreachable`, `registry_error`, `install_failed` | The registry could not be read, or npm failed (rolled back). |
 
-On disk, under `<data>/plugins`: `.previous/` holds the snapshot, `.pending.json` the change the next boot must confirm, `.npm-cache/` the cache the offline rollback uses. The server asks for the restart by exiting with code 75; run without the supervisor, it simply stops.
+On disk, under `<data>/plugins`: `.previous/` holds the snapshot, `.pending.json` the change the next boot must confirm, `.npm-cache/` the cache the offline rollback uses. npm itself runs in the supervisor, which the server asks over its IPC channel: the server may not start processes ([ADR 0029](adr/0029-server-permission-profile.md)). The server asks for the restart by exiting with code 75; run without the supervisor, it simply stops.
 
 **Uninstall** removes the package and keeps the plugin's tables and settings, so a reinstall finds its data. Settings lists leftover tables with their size.
 

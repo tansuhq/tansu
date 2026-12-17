@@ -50,6 +50,8 @@ export type SupervisorOptions = {
    * restart. None means the supervisor keeps backing off.
    */
   safeMode?: SafeModeStore;
+  /** Called with each server process once spawned, as the npm broker's place to listen on its IPC channel. */
+  onChild?: (child: ChildProcess) => void;
   /** Where the server's output goes; the supervisor's own stdout and stderr by default. */
   forward?: (stream: "stdout" | "stderr", chunk: Buffer) => void;
   now?: () => Date;
@@ -77,6 +79,7 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
     graceMs = 5000,
     pluginChange,
     safeMode,
+    onChild,
     forward = (stream, chunk) => process[stream].write(chunk),
     now = () => new Date(),
     log,
@@ -182,9 +185,10 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
     state = "starting";
     const target = spawn(command, args, {
       env: safe ? { ...env, TANSU_SAFE_MODE: "1" } : env,
-      stdio: ["inherit", "pipe", "pipe"],
+      stdio: ["inherit", "pipe", "pipe", "ipc"],
     });
     child = target;
+    onChild?.(target);
     for (const stream of ["stdout", "stderr"] as const) {
       let partial = "";
       target[stream]?.on("data", (chunk: Buffer) => {

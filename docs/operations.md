@@ -28,7 +28,7 @@ An empty value counts as unset: `TANSU_PORT=` in a compose file means the defaul
 | Variable | Default | Accepted values |
 |---|---|---|
 | `TANSU_PORT` | `7070` | A whole number from 1 to 65535: the port the server listens on. |
-| `TANSU_DATA_DIR` | `/data` | An absolute path: the directory that holds the database, installed plugins and backups. |
+| `TANSU_DATA_DIR` | `/data` | An absolute path: the directory that holds the database, installed plugins and backups. The server may write only here ([ADR 0029](adr/0029-server-permission-profile.md)), so it must be a directory of its own: never `/`, the app directory or a parent of it. |
 | `TANSU_PUBLIC_URL` | unset | The address users reach Tansu at, `http` or `https`, with an optional path and no credentials, query or fragment (`https://tansu.example.org`). A trailing slash is dropped. When it is `https`, session cookies are `Secure` ([security model](security-model.md)). Passkeys need it, with `https` and a domain name (or `http://localhost`): its host is the passkeys' relying party, so changing the host later makes the registered passkeys unusable. |
 | `TANSU_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `TANSU_NPM_REGISTRY` | `https://registry.npmjs.org/` | The npm registry plugins install from, `http` or `https`, with an optional path and no credentials, query or fragment (`http://verdaccio:4873/`). A trailing slash is added. The install pipeline and the catalog read package metadata from it, and installs pass it to npm ([plugin API](plugin-api.md#install-upgrade-and-removal)). Behind a proxy, set the usual `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`: the server and npm both follow them. |
