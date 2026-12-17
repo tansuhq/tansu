@@ -63,6 +63,16 @@ describe("createHostApi", () => {
     expect(() => api.schedule("Bad", { every: "hour" }, () => {})).toThrow(/kebab-case/);
     expect(() => api.schedule("weekly", { every: "week" } as never, () => {})).toThrow(/"hour", "day" or "month"/);
     expect(() => api.schedule("none", { every: "hour" }, null as never)).toThrow(/no handler/);
+    const exporter = () => [];
+    const importer = () => ({ inserted: 0, updated: 0, skipped: 0 });
+    api.exportData(exporter);
+    api.importData(importer);
+    expect(() => api.exportData(exporter)).toThrow(/exportData is registered twice/);
+    expect(() => api.importData(importer)).toThrow(/importData is registered twice/);
+    expect(() => api.exportData(null as never)).toThrow(/needs a handler/);
+    expect(() => api.importData(null as never)).toThrow(/needs a handler/);
+    expect(registrations.exporter).toBe(exporter);
+    expect(registrations.importer).toBe(importer);
     api.on("config.changed", () => {});
     api.provide("demo-data@1", { read: () => 1 });
     api.ingest("demo.ingest@1", () => ({ inserted: 0, updated: 0, skipped: 0 }));

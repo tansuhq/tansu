@@ -218,6 +218,19 @@ describe("createHarness", () => {
     await expect(scheduling((api) => api.schedule("tick", { every: "hour" }, undefined as never))).rejects.toThrow(
       /no handler/,
     );
+    for (const method of ["exportData", "importData"] as const) {
+      await expect(scheduling((api) => api[method](undefined as never))).rejects.toThrow(/needs a handler/);
+      await expect(
+        scheduling((api) => {
+          api[method](() => [] as never);
+          api[method](() => [] as never);
+        }),
+      ).rejects.toThrow(/registered twice/);
+    }
+    const quiet = await scheduling(() => {});
+    await expect(quiet.runExport()).rejects.toThrow(/registered no exportData/);
+    await expect(quiet.runImport({})).rejects.toThrow(/registered no importData/);
+    quiet.close();
   });
 
   it("closes registration after setup and keeps services that need a later slice off", async () => {

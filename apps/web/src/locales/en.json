@@ -357,6 +357,24 @@
         "backup_failed": "The backup of the current database failed, so nothing changed.",
         "offline": "The server could not be reached."
       }
+    },
+    "export": {
+      "title": "Export data",
+      "intro": "A zip with each plugin's data as CSV or JSON files, for a spreadsheet or another program. It also holds one JSON file per plugin that the plugin can import again.",
+      "download": "Download the export",
+      "importIntro": "Import one plugin's JSON file from an export. The plugin decides what it adds or updates; Tansu takes a backup first.",
+      "file": "Plugin export (.json)",
+      "submit": "Import",
+      "sending": "Importing…",
+      "done": "Imported into {{plugin}}: {{inserted}} added, {{updated}} updated, {{skipped}} skipped.",
+      "errors": {
+        "validation": "This file is not a plugin export.",
+        "not_importable": "No running plugin takes this file.",
+        "import_failed": "The plugin could not import the file. The backup taken before it is kept.",
+        "backup_failed": "The backup before the import failed, so nothing changed.",
+        "payload_too_large": "The file is larger than 64 MiB.",
+        "offline": "The server could not be reached."
+      }
     }
   },
   "page": {

@@ -14,6 +14,7 @@ export type RouteUser = { id: number; role: Role };
 export type RouteEnv = { Variables: { user: RouteUser } };
 
 import type { Cadence } from "./cadence.ts";
+import type { ExportHandler, ImportHandler } from "./data-export.ts";
 
 export type { Cadence };
 /** A scheduled job's handler: `now` is the run's start, `signal` aborts when the server stops. */
@@ -71,6 +72,10 @@ export interface HostApi {
   /** Runs `job` on `cadence` in the instance's time zone; `name` (kebab-case, unique in the plugin) keys its stored state. */
   schedule(name: string, cadence: Cadence, job: Job): void;
   mcpTool<Input extends z.ZodType>(tool: McpTool<Input>): void;
+  /** Hands the instance's data export this plugin's tables, each as CSV or JSON; once per plugin. */
+  exportData(handler: ExportHandler): void;
+  /** Takes back this plugin's JSON export, as the admin uploads it; once per plugin. */
+  importData(handler: ImportHandler): void;
   on<E extends keyof HostEvents>(event: E, listener: (payload: HostEvents[E]) => void | Promise<void>): void;
 
   // Services.

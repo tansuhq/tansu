@@ -140,6 +140,8 @@ An admin can **disable** a plugin without uninstalling it, standard plugins incl
 | `api.ingest(contractId, handler)` | Accept an ingestion contract (`expenses.ingest@1`). The handler receives a validated batch and returns the counts ([contracts](contracts/v1.md#ingestion-contracts)). |
 | `api.routes((app) => …)` | Mount a Hono sub-app at `/api/p/<id>/`. |
 | `api.schedule(name, cadence, job)` | Run `job({ signal, now })` on a cadence in the instance's time zone: `{ every: "hour", minute? }`, `{ every: "day", at: "HH:MM" }` or `{ every: "month", day, at }`. See [Scheduled jobs](#scheduled-jobs). |
+| `api.exportData(handler)` | Hand the instance's data export this plugin's tables, once per plugin. See [Export and import](#export-and-import). |
+| `api.importData(handler)` | Take back this plugin's JSON export, once per plugin. See [Export and import](#export-and-import). |
 | `api.mcpTool(tool)` | Contribute a read-only MCP tool. The core prefixes its name with the plugin id (`query` from `expenses` becomes `expenses_query`) and validates its input with the tool's zod schema. |
 | `api.on(event, listener)` | Subscribe to `contract.changed` (from any plugin) or `config.changed` (this plugin's settings only). |
 
@@ -178,6 +180,19 @@ The core runs the jobs of every ready plugin once the server answers:
 - A run missed while the server was down runs once at boot, not once per missed slot. A job seen for the first time has missed nothing.
 - A job that throws is logged with its plugin and name, and its outcome is stored as failed; the scheduler and other jobs carry on.
 - The admin sees each job's cadence, last run, outcome and next run (`GET /api/_tansu/jobs`).
+
+## Export and import
+
+`api.exportData(handler)` registers the plugin's part of the instance's export. The handler gets `{ signal }` and returns a list of tables, each either `{ name, format: "csv", rows }`, with flat rows of strings, numbers, booleans or `null`, or `{ name, format: "json", data }` for anything nested. A name is 1 to 64 of `a-z`, `0-9`, `_` and `-`, unique in the plugin. Money stays in minor units as an integer, as stored.
+
+Settings → Backups → Download the export (`GET /api/_tansu/export`, admin only) runs every ready plugin's handler, each with 60 seconds, and answers a zip:
+
+- `<plugin id>/<table>.csv`: RFC 4180, CRLF line ends, a header with every key in the order the rows first use them. A string that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so a spreadsheet shows it as text instead of running it (CSV injection); numbers are written as they are.
+- `<plugin id>/<table>.json`: the table's `data`.
+- `<plugin id>.json`: `{ format: "tansu-plugin-export", version: 1, plugin, pluginVersion, exportedAt, tables }`, the file the plugin's import takes back.
+- `errors.json`, only when a handler threw or ran out of time: `[{ plugin, error }]` with the error's name. The other plugins' files are still there.
+
+`api.importData(handler)` takes that JSON file back. The admin uploads it in Settings → Backups (`POST /api/_tansu/import`, JSON up to 64 MiB). The core checks its shape (422 `validation` with `fields`), finds the running plugin it names (404 `not_importable` when there is none or it registered no import), takes a backup (500 `backup_failed`), and calls the handler with the checked file and `{ signal }`. The handler decides what to add, update or skip, and returns `{ inserted, updated, skipped }`; a throw or another result is a 500 `import_failed`, with the backup kept. The answer is `{ plugin, result, backup }`.
 
 ## Routes
 
@@ -327,6 +342,6 @@ const response = await harness.request("/goals"); // /api/p/<id>/goals, as an ad
 harness.close();
 ```
 
-The harness follows the core's rules without importing it (the SDK is MIT, the core AGPL): contracts must be known, every `requires` needs a fake, every `provides` must be registered during setup, contract calls validate input and output and fail with the same `ContractError` (code `invalid_input`, `invalid_output` or `provider_failed`) as on a server, routes get the default role rules, settings (`config` and `config.changed`) are checked against `config.schema.json` as the server checks them before storing, and a package without a valid `engines.tansu` is refused as the loader refuses it. A test in `apps/server` runs one fixture through the harness and the real loader and fails on any difference. It also gives a test what a server keeps to itself: `sql` for raw queries, `clock.set` and `clock.advance`, `provided(contractId)` for the plugin's own implementation, `dispatch` for events, `emitted`, `logs`, `runJob(name)` to run a job at the clock's time and `nextRun(name)` for when a server would run it next. `api.schedule` checks names and cadences as the core does. `api.http.fetch` applies the server's rules around the `fetch` a test passes, and rejects when it passes none; `api.i18n.t` returns the key.
+The harness follows the core's rules without importing it (the SDK is MIT, the core AGPL): contracts must be known, every `requires` needs a fake, every `provides` must be registered during setup, contract calls validate input and output and fail with the same `ContractError` (code `invalid_input`, `invalid_output` or `provider_failed`) as on a server, routes get the default role rules, settings (`config` and `config.changed`) are checked against `config.schema.json` as the server checks them before storing, and a package without a valid `engines.tansu` is refused as the loader refuses it. A test in `apps/server` runs one fixture through the harness and the real loader and fails on any difference. It also gives a test what a server keeps to itself: `sql` for raw queries, `clock.set` and `clock.advance`, `provided(contractId)` for the plugin's own implementation, `dispatch` for events, `emitted`, `logs`, `runJob(name)` to run a job at the clock's time, `nextRun(name)` for when a server would run it next, and `runExport()` and `runImport(data)`, which check tables and files as the server does. `api.schedule` checks names and cadences as the core does. `api.http.fetch` applies the server's rules around the `fetch` a test passes, and rejects when it passes none; `api.i18n.t` returns the key.
 
 `checkTableOwnership(dir)` is rule 19 as a function: it reads the plugin's migrations and the sources under `src/`, and returns every table, index, view or trigger name without the plugin's prefix. `verify` runs it for every standard plugin. It reads names, not data flow: a name built at run time escapes it.
