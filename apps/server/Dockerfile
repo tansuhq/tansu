@@ -6,7 +6,7 @@
 # Build from the repository root: docker build -f apps/server/Dockerfile .
 
 # ---- build: install with dev dependencies, build every workspace ----------
-FROM mirror.gcr.io/library/node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM mirror.gcr.io/library/node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 COPY . .
 # The committed lockfile pins every integrity hash; no dependency runs a
@@ -18,7 +18,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund \
  && find packages plugins -name '*.tsbuildinfo' -delete
 
 # ---- runtime ---------------------------------------------------------------
-FROM mirror.gcr.io/library/node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+FROM mirror.gcr.io/library/node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 ENV NODE_ENV=production \
     TANSU_DATA_DIR=/data
 WORKDIR /app
