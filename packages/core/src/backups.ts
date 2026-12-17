@@ -1,0 +1,113 @@
+import { and, eq } from "drizzle-orm";
+import type { Database } from "./database.ts";
+import { settings } from "./settings/schema.ts";
+import { CORE_SETTINGS_OWNER } from "./setup.ts";
+
+// Backups (M2-10, ADR 0006): `VACUUM INTO` snapshots in <data>/backups, of
+// three kinds told apart by name. Scheduled ones run daily at the admin's
+// time and keep the admin's count; manual and pre-change ones (install,
+// uninstall, migration, purge) keep the newest KEEP_OTHER each. Pruning
+// never removes the newest backup, nor a pre-change one while a plugin
+// change waits for its restart. The file system half is the platform's.
+
+export const BACKUP_KINDS = ["scheduled", "manual", "change"] as const;
+export type BackupKind = (typeof BACKUP_KINDS)[number];
+
+/** A backup file as the admin sees it. */
+export type BackupFile = { name: string; kind: BackupKind; at: string; bytes: number };
+
+/** How many manual and how many pre-change backups are kept. */
+export const KEEP_OTHER = 10;
+
+// 20261215T193012345Z: sortable, and safe in a file name on every platform.
+const stamp = (at: Date) => at.toISOString().replace(/[-:.]/g, "");
+const NAME = /^tansu-(?:(scheduled|manual|change)-)?(\d{8}T\d{9}Z)-([0-9a-f]{8})\.sqlite$/;
+
+/** The file name of a new backup; `suffix` (8 hex digits) keeps two at one instant apart. */
+export function backupFileName(kind: BackupKind, at: Date, suffix: string): string {
+  return `tansu-${kind}-${stamp(at)}-${suffix}.sqlite`;
+}
+
+/**
+ * The kind and time a backup file's name records, or null for a name no
+ * backup has. Names from before M2-10 carry no kind: they were all taken
+ * before a change.
+ */
+export function parseBackupName(name: string): { kind: BackupKind; at: string } | null {
+  const match = NAME.exec(name);
+  if (!match) return null;
+  const [, kind = "change", s = ""] = match;
+  const at = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}.${s.slice(15, 18)}Z`;
+  return Number.isNaN(Date.parse(at)) ? null : { kind: kind as BackupKind, at };
+}
+
+/** The admin's schedule: a daily time in the instance's time zone, and how many scheduled backups stay. */
+export type BackupSchedule = { time: string; keep: number };
+
+export const DEFAULT_BACKUP_SCHEDULE: BackupSchedule = { time: "03:00", keep: 7 };
+export const MAX_KEEP = 365;
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const SCHEDULE_KEY = "backups";
+
+/** Checks a schedule from a request: field errors, or the schedule. */
+export function checkBackupSchedule(
+  value: unknown,
+): { ok: true; schedule: BackupSchedule } | { ok: false; fields: Partial<Record<keyof BackupSchedule, string>> } {
+  const { time, keep } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  const fields: Partial<Record<keyof BackupSchedule, string>> = {};
+  if (typeof time !== "string" || !TIME.test(time)) fields.time = "invalid";
+  if (typeof keep !== "number" || !Number.isInteger(keep) || keep < 1 || keep > MAX_KEEP) fields.keep = "invalid";
+  if (Object.keys(fields).length) return { ok: false, fields };
+  return { ok: true, schedule: { time: time as string, keep: keep as number } };
+}
+
+/** The stored schedule; the default when there is none or it no longer checks (as M2-26 reads settings). */
+export async function readBackupSchedule(db: Database): Promise<BackupSchedule> {
+  const row = await db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(and(eq(settings.owner, CORE_SETTINGS_OWNER), eq(settings.key, SCHEDULE_KEY)))
+    .get();
+  // _tansu_settings holds valid JSON only (a CHECK constraint).
+  const checked = row ? checkBackupSchedule(JSON.parse(row.value)) : null;
+  return checked?.ok ? checked.schedule : DEFAULT_BACKUP_SCHEDULE;
+}
+
+export async function writeBackupSchedule(db: Database, schedule: BackupSchedule, at: Date): Promise<void> {
+  const value = JSON.stringify(schedule);
+  const updatedAt = at.toISOString();
+  await db
+    .insert(settings)
+    .values({ owner: CORE_SETTINGS_OWNER, key: SCHEDULE_KEY, value, updatedAt })
+    .onConflictDoUpdate({ target: [settings.owner, settings.key], set: { value, updatedAt } });
+}
+
+/** Newest first; the name breaks a tie, so the order is stable. */
+export const newestFirst = (a: BackupFile, b: BackupFile) => b.at.localeCompare(a.at) || b.name.localeCompare(a.name);
+
+/**
+ * The backups to delete: beyond `keep` scheduled ones and KEEP_OTHER of each
+ * other kind, never the newest of all, and no pre-change backup while
+ * `changePending`.
+ */
+export function backupsToPrune(
+  files: readonly BackupFile[],
+  keep: number,
+  options: { changePending: boolean },
+): string[] {
+  const sorted = [...files].sort(newestFirst);
+  const newest = sorted[0]?.name;
+  const limit: Record<BackupKind, number> = {
+    scheduled: keep,
+    manual: KEEP_OTHER,
+    change: options.changePending ? Number.POSITIVE_INFINITY : KEEP_OTHER,
+  };
+  const seen: Record<BackupKind, number> = { scheduled: 0, manual: 0, change: 0 };
+  const prune: string[] = [];
+  for (const file of sorted) {
+    seen[file.kind]++;
+    if (seen[file.kind] > limit[file.kind] && file.name !== newest) prune.push(file.name);
+  }
+  return prune;
+}

@@ -1,0 +1,139 @@
+import { useEffect, useReducer } from "react";
+import { useTranslation } from "react-i18next";
+import type { CatalogInstance } from "../catalog.ts";
+import {
+  type BackupsEvents,
+  type BackupsState,
+  backupHref,
+  backupsEvents,
+  backupsHandlers,
+  backupsReducer,
+  formatSize,
+  startBackups,
+} from "./backups.ts";
+import { formatWhen } from "./jobs.ts";
+
+const CONTROL = "h-control border-hairline bg-surface px-2 text-base text-text";
+const BUTTON =
+  "h-control border-hairline px-3 text-text pressable hover:bg-surface-sunken active:opacity-80 disabled:opacity-50";
+const PRIMARY =
+  "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
+
+const browserFetch = (url: string, init?: RequestInit) => globalThis.fetch(url, init);
+
+/** Settings → Backups, as data in and events out. */
+export function BackupsView({
+  state,
+  events,
+  instance,
+}: {
+  state: BackupsState;
+  events: BackupsEvents;
+  instance: CatalogInstance;
+}) {
+  const { t, i18n } = useTranslation();
+  if (state.phase === "loading")
+    return <div aria-busy="true" className="h-control w-1/2 animate-pulse bg-surface-sunken" />;
+  if (state.phase === "failed")
+    return (
+      <p role="alert" className="text-bad">
+        {t("auth.failed")}
+      </p>
+    );
+  const on = backupsHandlers(events);
+  const fields = state.fields ?? {};
+  return (
+    <>
+      <p className="max-w-xl text-text-muted">{t("settings.backups.intro")}</p>
+      <form noValidate onSubmit={on.save} className="flex flex-wrap items-end gap-grid">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm text-text-muted">{t("settings.backups.time")}</span>
+          <input
+            type="time"
+            name="backup-time"
+            value={state.draft.time}
+            onChange={on.time}
+            disabled={state.busy}
+            aria-invalid={fields.time ? true : undefined}
+            className={CONTROL}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm text-text-muted">{t("settings.backups.keep")}</span>
+          <input
+            type="number"
+            name="backup-keep"
+            min={1}
+            max={365}
+            value={state.draft.keep}
+            onChange={on.keep}
+            disabled={state.busy}
+            aria-invalid={fields.keep ? true : undefined}
+            className={`${CONTROL} w-24`}
+          />
+        </label>
+        <button type="submit" disabled={state.busy} className={PRIMARY}>
+          {t("settings.backups.save")}
+        </button>
+        <button type="button" disabled={state.busy} onClick={events.onTake} className={BUTTON}>
+          {t("settings.backups.take")}
+        </button>
+      </form>
+      <p className="text-sm text-text-muted">
+        {t("settings.backups.schedule", {
+          time: state.schedule.time,
+          zone: instance.timeZone,
+          count: state.schedule.keep,
+        })}
+      </p>
+      {state.code ? (
+        <p role="alert" className="text-sm text-bad">
+          {t(`settings.backups.errors.${state.code}`, { defaultValue: t("auth.failed") })}
+        </p>
+      ) : null}
+      {state.done ? (
+        <p role="status" className="text-sm text-text-muted">
+          {t(`settings.backups.${state.done}`)}
+        </p>
+      ) : null}
+      <h3 className="text-base">{t("settings.backups.list")}</h3>
+      {state.backups.length === 0 ? (
+        <p className="text-text-muted">{t("settings.backups.none")}</p>
+      ) : (
+        <table className="w-full max-w-2xl text-left">
+          <thead className="text-sm text-text-muted">
+            <tr>
+              <th className="py-1 font-normal">{t("settings.backups.at")}</th>
+              <th className="py-1 font-normal">{t("settings.backups.kindLabel")}</th>
+              <th className="py-1 text-right font-normal">{t("settings.backups.size")}</th>
+              <th className="py-1">
+                <span className="sr-only">{t("settings.backups.download")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {state.backups.map((backup) => (
+              <tr key={backup.name} className="border-hairline border-t">
+                <td className="py-1">{formatWhen(backup.at, instance.numberLocale, instance.timeZone)}</td>
+                <td className="py-1">{t(`settings.backups.kind.${backup.kind}`)}</td>
+                <td className="py-1 text-right tabular-nums">{formatSize(backup.bytes, i18n.language)}</td>
+                <td className="py-1 text-right">
+                  <a href={backupHref(backup.name)} download={backup.name} className="underline">
+                    {t("settings.backups.download")}
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+/** Loads the backups and wires the section. */
+export function BackupsSection({ instance }: { instance: CatalogInstance }) {
+  const [state, dispatch] = useReducer(backupsReducer, { phase: "loading" });
+  useEffect(() => startBackups(browserFetch, dispatch), []);
+  return <BackupsView state={state} events={backupsEvents(state, dispatch, browserFetch)} instance={instance} />;
+}

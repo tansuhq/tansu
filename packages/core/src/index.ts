@@ -126,6 +126,22 @@ export {
 export { transaction } from "./transaction.ts";
 /** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
 export const CORE_MIGRATIONS_OWNER = "_tansu";
+export {
+  BACKUP_KINDS,
+  type BackupFile,
+  type BackupKind,
+  type BackupSchedule,
+  backupFileName,
+  backupsToPrune,
+  checkBackupSchedule,
+  DEFAULT_BACKUP_SCHEDULE,
+  KEEP_OTHER,
+  MAX_KEEP,
+  newestFirst,
+  parseBackupName,
+  readBackupSchedule,
+  writeBackupSchedule,
+} from "./backups.ts";
 export { createLogger, isSensitiveKey, logSink, REDACTED, redact, type StructuredLogger } from "./logger.ts";
 export {
   CATALOG_TTL_MS,

@@ -293,6 +293,30 @@ describe("the scheduler", () => {
   });
 });
 
+describe("setCadence", () => {
+  it("moves one job to its new cadence and leaves an unknown one alone", async () => {
+    const db = await database();
+    const clock = fakeTime("2026-06-01T10:30:00Z");
+    const { runs, job } = recorder();
+    const { scheduler } = setup(
+      db,
+      clock,
+      [{ pluginId: "tansu", name: "backup", cadence: { every: "day", at: "03:00" }, job }],
+      { timeZone: () => "UTC" },
+    );
+    await scheduler.start();
+    expect((await scheduler.list())[0]?.nextRunAt).toBe("2026-06-02T03:00:00.000Z");
+    await scheduler.setCadence("tansu", "backup", { every: "day", at: "11:00" });
+    await scheduler.setCadence("tansu", "nothing", { every: "day", at: "12:00" });
+    expect((await scheduler.list()).map((j) => [j.name, j.nextRunAt, j.cadence])).toEqual([
+      ["backup", "2026-06-01T11:00:00.000Z", { every: "day", at: "11:00" }],
+    ]);
+    await clock.advance("2026-06-01T11:30:00Z");
+    await scheduler.idle();
+    expect(runs).toEqual(["2026-06-01T11:00:00.000Z"]);
+  });
+});
+
 describe("GET /api/_tansu/jobs", () => {
   const hasher: PasswordHasher = {
     hash: async (password) => `plain:${password}`,
@@ -323,6 +347,7 @@ describe("GET /api/_tansu/jobs", () => {
     const { jobs } = (await response.json()) as { jobs: { plugin: string; name: string; cadence: unknown }[] };
     expect(jobs.map(({ plugin, name, cadence }) => ({ plugin, name, cadence }))).toEqual([
       { plugin: "greeting-consumer", name: "tally", cadence: { every: "hour", minute: 0 } },
+      { plugin: "tansu", name: "backup", cadence: { every: "day", at: "03:00" } },
     ]);
   });
 });

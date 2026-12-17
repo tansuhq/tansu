@@ -309,6 +309,32 @@
       "default": "Tansu (built in)",
       "only": "No other theme is installed. An admin can install theme plugins from Settings → Plugins.",
       "failed": "The theme could not be saved: {{message}}"
+    },
+    "backups": {
+      "intro": "Tansu copies its database every day and keeps the newest copies. It also takes a copy before every plugin change and database upgrade. Backups stay in the data folder: copy them somewhere else too.",
+      "time": "Daily backup at",
+      "keep": "Daily backups to keep",
+      "save": "Save schedule",
+      "take": "Back up now",
+      "schedule_one": "Every day at {{time}} ({{zone}}), keeping the newest daily backup.",
+      "schedule_other": "Every day at {{time}} ({{zone}}), keeping the newest {{count}} daily backups.",
+      "saved": "Schedule saved.",
+      "taken": "Backup taken.",
+      "list": "Backups",
+      "none": "No backups yet.",
+      "at": "Taken",
+      "kindLabel": "Kind",
+      "size": "Size",
+      "download": "Download",
+      "kind": {
+        "scheduled": "Daily",
+        "manual": "Manual",
+        "change": "Before a change"
+      },
+      "errors": {
+        "validation": "Enter a time as HH:MM and a number from 1 to 365.",
+        "offline": "The server could not be reached."
+      }
     }
   },
   "page": {

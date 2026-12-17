@@ -49,6 +49,8 @@ export type Scheduler = {
   start(): Promise<void>;
   /** Clears the timer and aborts the jobs that are running. */
   stop(): void;
+  /** Gives one job a new cadence and computes its next run; unknown jobs are ignored. */
+  setCadence(pluginId: string, name: string, cadence: CheckedCadence): Promise<void>;
   /** Computes every next run again, after the instance's time zone changed. */
   reschedule(): Promise<void>;
   /** Runs every job that is due, then arms the timer for the next. */
@@ -154,6 +156,15 @@ export function createScheduler(options: {
       if (timer !== null) timers.clear(timer);
       timer = null;
       for (const entry of entries) entry.controller?.abort();
+    },
+
+    async setCadence(pluginId, name, cadence) {
+      const entry = entries.find((e) => e.pluginId === pluginId && e.name === name);
+      if (!entry) return;
+      entry.cadence = cadence;
+      entry.next = nextRun(cadence, now(), timeZone());
+      await store(entry, { nextRunAt: entry.next.toISOString() });
+      arm();
     },
 
     async reschedule() {

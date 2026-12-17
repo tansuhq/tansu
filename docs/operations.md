@@ -62,3 +62,17 @@ With `TANSU_UPDATE_CHECK` on (the default), the server runs a daily job at 04:00
 ```
 
 The request is a plain `GET` with no query string, no cookie, no instance id and `User-Agent: tansu`, without a version; the comparison with this version happens on the server. The host of that file still sees the instance's IP address, as for any request. A failed fetch is logged as a warning and shown in Settings → Instance; it is tried again the next day. The job also appears in Settings → Plugins → Scheduled jobs, under `tansu`.
+
+## Backups
+
+Every backup is a `VACUUM INTO` copy of the database in `<TANSU_DATA_DIR>/backups`, named `tansu-<kind>-<UTC time>-<random>.sqlite`. There are three kinds:
+
+- `scheduled`: a daily job, at 03:00 in the instance's time zone by default. It appears in Settings → Plugins → Scheduled jobs as `tansu/backup`.
+- `manual`: Settings → Backups → Back up now, or `POST /api/_tansu/backups`.
+- `change`: taken before every plugin install, uninstall or purge, and before pending migrations run. A file named without a kind, from an older version, counts as `change`.
+
+Retention runs after every scheduled or manual backup and after a schedule change. It keeps the newest `keep` scheduled backups (7 by default, 1 to 365) and the newest 10 of each other kind. While a plugin change waits for its restart, every `change` backup stays, since the supervisor may still need it. The newest backup of all is never deleted.
+
+Settings → Backups (admin only) sets the time and `keep`, which are stored as the core's setting `backups`. It also lists the backups and downloads any of them. The routes are `GET /api/_tansu/backups` (`{ backups, schedule }`), `PUT /api/_tansu/backups/schedule` with `{ "time": "HH:MM", "keep": n }` (422 `validation` with `fields`), and `GET /api/_tansu/backups/<name>`, which streams the file as an attachment.
+
+Backups stay on the same volume as the database (AR-9). Copy `/data/backups` to another disk too, for example with the host's own backup tool. A backup holds everything the database holds, including plugin secrets (AR-10).
