@@ -114,11 +114,11 @@ describe("the SDK harness and the real loader", () => {
     const loader = plugin.registrations;
     expect({
       provides: h.manifest.provides?.filter((id) => h.provided(id) !== undefined),
-      schedules: h.schedules.map((s) => s.cadence),
+      schedules: h.schedules.map(({ name, cadence }) => ({ name, cadence })),
       mcpTools: h.mcpTools.map((tool) => tool.name),
     }).toEqual({
       provides: loader?.providers.map((p) => p.contractId),
-      schedules: loader?.schedules.map((s) => s.cadence),
+      schedules: loader?.schedules.map(({ name, cadence }) => ({ name, cadence })),
       mcpTools: loader?.mcpTools.map((tool) => tool.name),
     });
   });

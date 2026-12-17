@@ -177,6 +177,15 @@ export {
   PluginLoadError,
   SETUP_TIMEOUT_MS,
 } from "./plugins/loader.ts";
+export {
+  createScheduler,
+  type JobState,
+  jobRoutes,
+  jobsTable,
+  type ScheduledJob,
+  type Scheduler,
+  type Timers,
+} from "./plugins/scheduler.ts";
 export { plugins } from "./plugins/schema.ts";
 export {
   type FieldErrors,

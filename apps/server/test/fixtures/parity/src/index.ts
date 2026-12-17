@@ -9,8 +9,8 @@ type Source = { read(input: { key: unknown }): Promise<{ value: number }> };
 export default definePlugin({
   setup(api) {
     api.provide("parity-count@1", { count: ({ month }: { month: string }) => ({ total: month.length }) });
-    api.schedule("daily", () => {});
-    api.schedule({ cron: "0 6 * * 1" }, () => {});
+    api.schedule("hourly", { every: "hour" }, () => {});
+    api.schedule("month-end", { every: "month", day: 31, at: "23:30" }, () => {});
     api.on("contract.changed", () => {});
     api.routes((app) => {
       app.get("/read", (c) => c.json({ by: c.get("user").role }));

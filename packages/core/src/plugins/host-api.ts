@@ -1,13 +1,15 @@
-import type {
-  Cadence,
-  ContractChanged,
-  HostApi,
-  Instance,
-  Job,
-  Logger,
-  McpTool,
-  PluginManifest,
-  RouteEnv,
+import {
+  type CheckedCadence,
+  type ContractChanged,
+  checkCadence,
+  checkJobName,
+  type HostApi,
+  type Instance,
+  type Job,
+  type Logger,
+  type McpTool,
+  type PluginManifest,
+  type RouteEnv,
 } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import type { Database } from "../database.ts";
@@ -56,7 +58,7 @@ export function instanceClock(timeZone: string | (() => string), now: () => Date
 
 export type Registrations = {
   routes: ((app: Hono<RouteEnv>) => void)[];
-  schedules: { cadence: Cadence; job: Job }[];
+  schedules: { name: string; cadence: CheckedCadence; job: Job }[];
   mcpTools: McpTool[];
   listeners: { event: string; listener: (payload: never) => unknown }[];
   providers: { contractId: string; implementation: unknown }[];
@@ -119,7 +121,13 @@ export function createHostApi(options: {
       registrations.ingestors.push({ contractId, handler });
     }),
     routes: during("routes", (mount) => registrations.routes.push(mount)),
-    schedule: during("schedule", (cadence, job) => registrations.schedules.push({ cadence, job })),
+    schedule: during("schedule", (name, cadence, job) => {
+      checkJobName(name);
+      if (registrations.schedules.some((s) => s.name === name))
+        throw new Error(`${id}: job ${name} is scheduled twice`);
+      if (typeof job !== "function") throw new TypeError(`${id}: job ${name} has no handler`);
+      registrations.schedules.push({ name, cadence: checkCadence(cadence), job });
+    }),
     mcpTool: during("mcpTool", (tool) => registrations.mcpTools.push(tool as McpTool)),
     on: during("on", (event, listener) => {
       if (event !== "contract.changed" && event !== "config.changed")

@@ -138,7 +138,7 @@ An admin can **disable** a plugin without uninstalling it: it is skipped at the 
 | `api.provide(contractId, impl)` | Implement a query or rule contract listed in `provides`. `impl` has the contract's methods; the core validates inputs and outputs against the contract's schemas. |
 | `api.ingest(contractId, handler)` | Accept an ingestion contract (`expenses.ingest@1`). The handler receives a validated batch and returns the counts ([contracts](contracts/v1.md#ingestion-contracts)). |
 | `api.routes((app) => …)` | Mount a Hono sub-app at `/api/p/<id>/`. |
-| `api.schedule(cadence, job)` | Run `job({ signal, now })` on a cadence: `"hourly"`, `"daily"`, `"weekly"`, or `{ cron: "m h dom mon dow" }` in the instance's time zone. Runs of one job never overlap; a missed run (server down) runs once at the next boot. |
+| `api.schedule(name, cadence, job)` | Run `job({ signal, now })` on a cadence in the instance's time zone: `{ every: "hour", minute? }`, `{ every: "day", at: "HH:MM" }` or `{ every: "month", day, at }`. See [Scheduled jobs](#scheduled-jobs). |
 | `api.mcpTool(tool)` | Contribute a read-only MCP tool. The core prefixes its name with the plugin id (`query` from `expenses` becomes `expenses_query`) and validates its input with the tool's zod schema. |
 | `api.on(event, listener)` | Subscribe to `contract.changed` (from any plugin) or `config.changed` (this plugin's settings only). |
 
@@ -159,6 +159,24 @@ An admin can **disable** a plugin without uninstalling it: it is skipped at the 
 | `api.signal` | An `AbortSignal` aborted when the server stops. Pass it to long work. |
 
 What the API does not offer, on purpose: access to another plugin's tables, the filesystem, environment variables, child processes, or the ability to register anything after `setup`.
+
+## Scheduled jobs
+
+`api.schedule(name, cadence, job)` registers a job during `setup`. `name` is kebab-case, at most 48 characters, and unique within the plugin: it keys the job's stored state, so keep it stable across versions. A cadence is one of:
+
+- `{ every: "hour", minute: 15 }`: every real hour at that minute past the hour (default 0). An hour repeated when the clocks go back runs twice; a skipped one does not run.
+- `{ every: "day", at: "06:30" }`: every day at that wall-clock time.
+- `{ every: "month", day: 31, at: "06:30" }`: every month on that day, or on its last day when the month is shorter.
+
+Times are in the instance's time zone and follow it when the admin changes it. A time the clocks skip (02:30 on the night summer time starts) runs that night shifted forward by the gap; a time that happens twice runs at the first one. These are the rules of Temporal's `compatible` disambiguation; `nextRun(cadence, after, timeZone)` in the SDK gives the next run.
+
+The core runs the jobs of every ready plugin once the server answers:
+
+- `job` gets `now`, the run's start, and a `signal` that aborts when the server stops. A job should check it in long loops.
+- Runs of one job never overlap: a slot that comes while the previous run is still going is skipped and logged.
+- A run missed while the server was down runs once at boot, not once per missed slot. A job seen for the first time has missed nothing.
+- A job that throws is logged with its plugin and name, and its outcome is stored as failed; the scheduler and other jobs carry on.
+- The admin sees each job's cadence, last run, outcome and next run (`GET /api/_tansu/jobs`).
 
 ## Routes
 
@@ -297,6 +315,6 @@ const response = await harness.request("/goals"); // /api/p/<id>/goals, as an ad
 harness.close();
 ```
 
-The harness follows the core's rules without importing it (the SDK is MIT, the core AGPL): contracts must be known, every `requires` needs a fake, every `provides` must be registered during setup, contract calls validate input and output and fail with the same `ContractError` (code `invalid_input`, `invalid_output` or `provider_failed`) as on a server, routes get the default role rules, settings (`config` and `config.changed`) are checked against `config.schema.json` as the server checks them before storing, and a package without a valid `engines.tansu` is refused as the loader refuses it. A test in `apps/server` runs one fixture through the harness and the real loader and fails on any difference. It also gives a test what a server keeps to itself: `sql` for raw queries, `clock.set` and `clock.advance`, `provided(contractId)` for the plugin's own implementation, `dispatch` for events, `emitted`, `logs` and `runJob`. `api.http.fetch` rejects unless the test passes `fetch`; `api.i18n.t` returns the key.
+The harness follows the core's rules without importing it (the SDK is MIT, the core AGPL): contracts must be known, every `requires` needs a fake, every `provides` must be registered during setup, contract calls validate input and output and fail with the same `ContractError` (code `invalid_input`, `invalid_output` or `provider_failed`) as on a server, routes get the default role rules, settings (`config` and `config.changed`) are checked against `config.schema.json` as the server checks them before storing, and a package without a valid `engines.tansu` is refused as the loader refuses it. A test in `apps/server` runs one fixture through the harness and the real loader and fails on any difference. It also gives a test what a server keeps to itself: `sql` for raw queries, `clock.set` and `clock.advance`, `provided(contractId)` for the plugin's own implementation, `dispatch` for events, `emitted`, `logs`, `runJob(name)` to run a job at the clock's time and `nextRun(name)` for when a server would run it next. `api.schedule` checks names and cadences as the core does. `api.http.fetch` rejects unless the test passes `fetch`; `api.i18n.t` returns the key.
 
 `checkTableOwnership(dir)` is rule 19 as a function: it reads the plugin's migrations and the sources under `src/`, and returns every table, index, view or trigger name without the plugin's prefix. `verify` runs it for every standard plugin. It reads names, not data flow: a name built at run time escapes it.

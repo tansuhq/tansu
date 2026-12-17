@@ -9,7 +9,9 @@ import {
   catalogRoutes,
   createApi,
   createPluginCatalog,
+  createScheduler,
   type DatabaseAdapter,
+  jobRoutes,
   type LoadedPlugin,
   type LogLevel,
   leftoverRoutes,
@@ -129,6 +131,7 @@ export async function boot({
   const backupDir = join(dataDir, "backups");
   let host: Awaited<ReturnType<typeof loadPlugins>> | undefined;
   let api: ReturnType<typeof createApi>;
+  let scheduler: ReturnType<typeof createScheduler> | undefined;
   try {
     await runMigrations(database, [{ owner: CORE_MIGRATIONS_OWNER, migrations: readMigrations(coreMigrationsDir()) }], {
       backupDir,
@@ -157,6 +160,7 @@ export async function boot({
       onSetup: (settings) => {
         current = instanceOf(settings);
         plugins.setInstance(current);
+        void scheduler?.reschedule();
       },
       secure: publicUrl?.startsWith("https:") ?? false,
       publicUrl,
@@ -171,6 +175,23 @@ export async function boot({
       },
     });
     host.mountRoutes(api);
+    scheduler = createScheduler({
+      db: database.db,
+      jobs: host.plugins.flatMap((plugin) =>
+        plugin.state === "ready" && plugin.pluginId
+          ? (plugin.registrations?.schedules ?? []).map(({ name, cadence, job }) => ({
+              pluginId: plugin.pluginId as string,
+              name,
+              cadence,
+              job,
+            }))
+          : [],
+      ),
+      now: () => new Date(),
+      timeZone: () => current.timeZone,
+      log: sink,
+    });
+    jobRoutes(api, scheduler);
     const location = new Map(discovered.map((plugin) => [plugin.packageJson.name, plugin.location]));
     const sources = host.plugins.flatMap((plugin) => {
       const dir = location.get(plugin.packageName);
@@ -260,8 +281,15 @@ export async function boot({
     throw error;
   }
   const loaded = host;
+  const jobs = scheduler;
   mountApi(api);
   markReady();
+  // Jobs start once the server answers: a catch-up run must not hold up /ready.
+  void jobs
+    .start()
+    .catch((error) =>
+      sink(JSON.stringify({ level: "error", message: "scheduler failed to start", error: String(error) })),
+    );
   return {
     app,
     routes: api.routes.map(({ method, path }) => ({ method, path })),
@@ -269,7 +297,12 @@ export async function boot({
     plugins: loaded.plugins,
     warnings: loaded.warnings,
     close: async () => {
+      jobs.stop();
       loaded.stop();
+      // A job that ignores its signal must not hold the shutdown up.
+      let wait: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([jobs.idle(), new Promise((resolve) => (wait = setTimeout(resolve, 5000)))]);
+      clearTimeout(wait);
       await database.close();
     },
   };
