@@ -1,10 +1,17 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TOKENS } from "@tansuhq/ui";
 import { describe, expect, it } from "vitest";
 import { main } from "../src/main.ts";
-import { checkTheme, contrastRatio, parseColour, parseThemeCss } from "../src/theme.ts";
+import {
+  checkTheme,
+  contrastRatio,
+  FONT_MAX_BYTES,
+  FONTS_MAX_BYTES,
+  parseColour,
+  parseThemeCss,
+} from "../src/theme.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
 const defaultTheme = join(root, "themes", "default");
@@ -19,6 +26,29 @@ function variant(edit: (css: string) => string, palette?: unknown) {
 }
 
 const messages = (dir: string) => checkTheme(dir).map((problem) => problem.message);
+
+/** WOFF2's signature, then `size - 4` zero bytes: enough for the checks, which read the header only. */
+const woff2 = (size = 64) => {
+  const bytes = new Uint8Array(size);
+  bytes.set([0x77, 0x4f, 0x46, 0x32]);
+  return bytes;
+};
+
+/**
+ * The default theme with `fonts` (path → bytes) written and declared in the
+ * manifest, an @font-face for each, and a licence beside them unless `licence` is false.
+ */
+function withFonts(fonts: Record<string, Uint8Array>, { licence = true, faces = Object.keys(fonts) } = {}) {
+  const face = (path: string) => `@font-face {\n  font-family: "F";\n  src: url("./${path}") format("woff2");\n}\n`;
+  const dir = variant((css) => faces.map(face).join("") + css);
+  mkdirSync(join(dir, "fonts"), { recursive: true });
+  for (const [path, bytes] of Object.entries(fonts)) writeFileSync(join(dir, path), bytes);
+  if (licence) writeFileSync(join(dir, "fonts", "OFL.txt"), "SIL Open Font License 1.1\n");
+  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  pkg.tansu.theme.fonts = Object.keys(fonts);
+  writeFileSync(join(dir, "package.json"), JSON.stringify(pkg));
+  return dir;
+}
 
 describe("contrastRatio (WCAG 2.2)", () => {
   it("reproduces known ratios", () => {
@@ -121,6 +151,42 @@ describe("checkTheme", () => {
   it("knows every token of @tansuhq/ui", () => {
     const css = readFileSync(join(root, "packages", "ui", "src", "tokens.css"), "utf8");
     for (const token of TOKENS.keys()) expect(css, token).toContain(`var(${token})`);
+  });
+});
+
+describe("checkTheme fonts", () => {
+  it("passes WOFF2 fonts with a licence beside them, each used by an @font-face", () => {
+    expect(messages(withFonts({ "fonts/sans.woff2": woff2(), "fonts/display.woff2": woff2() }))).toEqual([]);
+  });
+
+  it("refuses a format other than WOFF2, by extension and by signature", () => {
+    const ttf = new Uint8Array([0, 1, 0, 0, 0, 0]);
+    expect(messages(withFonts({ "fonts/sans.ttf": ttf, "fonts/fake.woff2": ttf }))).toEqual([
+      "fonts/sans.ttf: only WOFF2 fonts are allowed",
+      "fonts/fake.woff2: not a WOFF2 file",
+    ]);
+  });
+
+  it("asks for a licence file next to the fonts", () => {
+    expect(messages(withFonts({ "fonts/sans.woff2": woff2() }, { licence: false }))).toEqual([
+      "fonts/: no licence file next to the fonts (LICENSE or OFL.txt)",
+    ]);
+  });
+
+  it("limits each font and all of them together", () => {
+    expect(messages(withFonts({ "fonts/big.woff2": woff2(FONT_MAX_BYTES + 1) }))).toEqual([
+      `fonts/big.woff2: ${FONT_MAX_BYTES + 1} bytes, a font may have at most ${FONT_MAX_BYTES}`,
+    ]);
+    const five = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`fonts/f${n}.woff2`, woff2(FONT_MAX_BYTES)] as const));
+    expect(messages(withFonts(five))).toEqual([
+      `${5 * FONT_MAX_BYTES} bytes in all, a theme's fonts may have at most ${FONTS_MAX_BYTES}`,
+    ]);
+  });
+
+  it("refuses an @font-face url that theme.fonts does not declare", () => {
+    expect(
+      messages(withFonts({ "fonts/sans.woff2": woff2() }, { faces: ["fonts/sans.woff2", "fonts/other.woff2"] })),
+    ).toEqual(["@font-face: url(./fonts/other.woff2) is not in theme.fonts"]);
   });
 });
 
