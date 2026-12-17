@@ -335,6 +335,28 @@
         "validation": "Enter a time as HH:MM and a number from 1 to 365.",
         "offline": "The server could not be reached."
       }
+    },
+    "restore": {
+      "title": "Download or restore the database",
+      "download": "The download is a copy of the whole database, taken now: every user, setting and plugin's data.",
+      "downloadLink": "Download the database",
+      "intro": "Restoring replaces every piece of data in this instance with the file's: users, settings and each plugin's data. Tansu checks the file, takes a backup of the current database, then restarts. You then sign in with an account from the file.",
+      "file": "Database file (.sqlite)",
+      "confirm": "I understand that this replaces all data in this instance.",
+      "submit": "Restore from this file",
+      "sending": "Uploading…",
+      "done": "The file passed the checks. Tansu is restarting into it; the previous database is in the backup {{backup}}. Reload the page in a moment and sign in again.",
+      "errors": {
+        "not_sqlite": "This file is not a SQLite database.",
+        "corrupt": "This file is damaged: its integrity check failed.",
+        "not_tansu": "This database was not written by Tansu.",
+        "newer_schema": "This database comes from a newer Tansu version. Update this instance first.",
+        "incompatible": "This database's schema differs from this version's.",
+        "change_pending": "A plugin change or another restore waits for a restart. Try again after it.",
+        "payload_too_large": "The file is larger than 256 MiB.",
+        "backup_failed": "The backup of the current database failed, so nothing changed.",
+        "offline": "The server could not be reached."
+      }
     }
   },
   "page": {

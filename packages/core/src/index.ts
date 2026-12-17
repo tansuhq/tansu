@@ -113,7 +113,7 @@ export {
   resolveFileVariables,
 } from "./config.ts";
 export type { Database, DatabaseAdapter } from "./database.ts";
-export { API_BODY_LIMIT, apiErrors, errorBody, scopeOf } from "./http-errors.ts";
+export { API_BODY_LIMIT, apiErrors, errorBody, scopeOf, type Upload } from "./http-errors.ts";
 export {
   checkSequence,
   type Migration,
@@ -123,6 +123,12 @@ export {
   runMigrations,
   sha256Hex,
 } from "./migrations.ts";
+export {
+  checkRestore,
+  type RestoreCandidate,
+  type RestoreCheck,
+  type RestoreRefusal,
+} from "./restore.ts";
 export { transaction } from "./transaction.ts";
 /** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
 export const CORE_MIGRATIONS_OWNER = "_tansu";
