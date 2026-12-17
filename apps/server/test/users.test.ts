@@ -92,6 +92,7 @@ const ROUTES: Record<string, Role | "public"> = {
   "POST /api/_tansu/plugins/disable": "admin",
   "POST /api/_tansu/plugins/enable": "admin",
   "POST /api/_tansu/plugins/install": "admin",
+  "GET /api/_tansu/safe-mode": "admin",
 };
 
 describe("the core's routes", () => {

@@ -35,8 +35,9 @@ import { localeRoutes, readLocales } from "./locales.ts";
 import { pluginAssets } from "./plugin-assets.ts";
 import { pluginConfigRoutes, readConfigSchemas } from "./plugin-config.ts";
 import { switchRoutes } from "./plugin-switches.ts";
-import { type Npm, npmRunner } from "./plugin-tree.ts";
+import { type Npm, npmRunner, readSafeModeRecord } from "./plugin-tree.ts";
 import { preferenceRoutes } from "./preferences.ts";
+import { safeModeRoutes, safeModeStatus } from "./safe-mode.ts";
 import { readSpecs } from "./specs.ts";
 import { uiRoutes } from "./ui-catalog.ts";
 
@@ -105,6 +106,7 @@ export async function boot({
   updateFetch,
   npm = npmRunner(),
   restart = () => {},
+  safeMode = false,
 }: {
   dataDir: string;
   webRoot: string;
@@ -137,6 +139,8 @@ export async function boot({
   /** How the update check reaches it; the global fetch by default. */
   updateFetch?: typeof fetch;
   npm?: Npm;
+  /** TANSU_SAFE_MODE: the core and the standard plugins only; third-party plugins are listed, never run. */
+  safeMode?: boolean;
   /** Ends the process so the supervisor starts it again, after a plugin change. */
   restart?: () => void;
 }): Promise<Booted> {
@@ -169,6 +173,7 @@ export async function boot({
       log: sink,
       configs: await readPluginConfigs(database.db),
       disabled,
+      safeMode,
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
       ...(contracts ? { contracts } : {}),
     });
@@ -301,6 +306,7 @@ export async function boot({
         disabledByAdmin: pluginId !== null && disabled.has(pluginId),
       })),
     );
+    safeModeRoutes(api, safeModeStatus(safeMode, safeMode ? readSafeModeRecord(join(dataDir, "plugins")) : null));
     switchRoutes(api, { db: database.db, plugins: () => plugins.plugins, installer, restart, log: sink });
     leftoverRoutes(api, {
       db: database.db,

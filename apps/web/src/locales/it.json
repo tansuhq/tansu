@@ -438,5 +438,15 @@
       "invalid_request": "Inserisci un nome utente e una password.",
       "offline": "Il server non è raggiungibile. Riprova."
     }
+  },
+  "safeMode": {
+    "title": "Safe mode: i plugin di terze parti sono spenti",
+    "afterInstall": "Tansu non è riuscito ad avviarsi dopo l'installazione di {{name}} {{version}}, nemmeno con i plugin di prima ripristinati. Sono attivi solo il core e i plugin standard.",
+    "afterUninstall": "Tansu non è riuscito ad avviarsi dopo la disinstallazione di {{name}} {{version}}, nemmeno con i plugin di prima ripristinati. Sono attivi solo il core e i plugin standard.",
+    "forced": "TANSU_SAFE_MODE è impostata, quindi sono attivi solo il core e i plugin standard.",
+    "fix": "Disattiva o disinstalla il plugin: il server poi riparte normalmente.",
+    "leave": "Per uscire dalla safe mode, togli TANSU_SAFE_MODE e riavvia Tansu. Intanto puoi disattivare o disinstallare i plugin.",
+    "link": "Impostazioni → Plugin",
+    "log": "Ultime righe scritte dal server"
   }
 }

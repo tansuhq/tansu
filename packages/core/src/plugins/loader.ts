@@ -10,7 +10,7 @@ import { ContractBroker, type ContractChoices } from "./contracts.ts";
 import type { DiscoveredPlugin } from "./discovered.ts";
 import { createHostApi, type Registrations } from "./host-api.ts";
 import { plugins as pluginsTable } from "./schema.ts";
-import { ADMIN_DISABLED_REASON } from "./switches.ts";
+import { ADMIN_DISABLED_REASON, SAFE_MODE_REASON } from "./switches.ts";
 
 // Boot steps 3 to 5 of docs/architecture/overview.md for every discovered
 // plugin: validate, migrate, set up. A third-party failure disables that
@@ -78,6 +78,8 @@ export type LoadOptions = {
   configs?: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
   /** The plugin ids an admin disabled: skipped before any of their code runs, standard ones included. */
   disabled?: ReadonlySet<string>;
+  /** Safe mode: every third-party plugin is recorded as disabled before any of its code runs. */
+  safeMode?: boolean;
 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -116,11 +118,11 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
   };
   // An admin's switch, and what it takes with it, never fails the boot:
   // the admin could not turn it back on from a server that does not start.
-  const switchedOff = new Set<Candidate>();
-  const switchOff = (candidate: Candidate, reason: string) => {
+  const switchedOff = new Map<Candidate, string>();
+  const switchOff = (candidate: Candidate, reason: string, cause = reason) => {
     candidate.state = "disabled";
     candidate.reason = reason;
-    switchedOff.add(candidate);
+    switchedOff.set(candidate, cause);
     log(JSON.stringify({ level: "info", message: "plugin disabled", package: candidate.packageName, reason }));
   };
   const live = () => candidates.filter((c) => c.state === "ready");
@@ -145,6 +147,10 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     candidate.pluginId = parsed.data.id;
     if (options.disabled?.has(parsed.data.id)) {
       switchOff(candidate, ADMIN_DISABLED_REASON);
+      continue;
+    }
+    if (options.safeMode && candidate.source !== "standard") {
+      switchOff(candidate, SAFE_MODE_REASON);
       continue;
     }
     const range = (pkg.engines as Record<string, unknown> | undefined)?.tansu;
@@ -278,9 +284,12 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     for (const candidate of live()) {
       const missing = (candidate.manifest?.requires ?? []).find((id) => broker.providers(id).length === 0);
       if (missing) {
-        const switched = [...switchedOff].some((c) => c.manifest?.provides?.includes(missing));
-        if (switched) switchOff(candidate, `requires ${missing}, whose provider an admin disabled`);
-        else disable(candidate, `requires ${missing}, which no ready plugin provides`);
+        const provider = [...switchedOff].find(([c]) => c.manifest?.provides?.includes(missing));
+        if (!provider) disable(candidate, `requires ${missing}, which no ready plugin provides`);
+        else {
+          const why = provider[1] === SAFE_MODE_REASON ? "safe mode skipped" : "an admin disabled";
+          switchOff(candidate, `requires ${missing}, whose provider ${why}`, provider[1]);
+        }
         changed = true;
       }
     }

@@ -191,6 +191,7 @@ export {
   ADMIN_DISABLED_REASON,
   dependentsOf,
   readDisabledPlugins,
+  SAFE_MODE_REASON,
   writeDisabledPlugin,
 } from "./plugins/switches.ts";
 export {

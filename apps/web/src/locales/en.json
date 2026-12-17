@@ -435,5 +435,15 @@
       "invalid_request": "Enter a username and a password.",
       "offline": "The server cannot be reached. Try again."
     }
+  },
+  "safeMode": {
+    "title": "Safe mode: third-party plugins are off",
+    "afterInstall": "Tansu could not start after installing {{name}} {{version}}, not even with the previous plugins restored. Only the core and the standard plugins are running.",
+    "afterUninstall": "Tansu could not start after uninstalling {{name}} {{version}}, not even with the previous plugins restored. Only the core and the standard plugins are running.",
+    "forced": "TANSU_SAFE_MODE is set, so only the core and the standard plugins are running.",
+    "fix": "Disable or uninstall the plugin; the server then restarts normally.",
+    "leave": "To leave safe mode, unset TANSU_SAFE_MODE and restart Tansu. Meanwhile you can disable or uninstall plugins.",
+    "link": "Settings → Plugins",
+    "log": "Last lines the server wrote"
   }
 }
