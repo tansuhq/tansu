@@ -78,6 +78,10 @@ type Labels = {
   trend: (series: string) => string;
 };
 
+/** Up to this many names each get their label on the x axis. */
+const MAX_NAMES = 30;
+const isName = (x: unknown) => typeof x === "string" && !/^[\d-]+$/.test(x);
+
 /** A plain ECharts option for a line, bar or area chart. */
 export function cartesianOption(
   chart: CartesianChart,
@@ -108,6 +112,9 @@ export function cartesianOption(
     axisLabel: { color: colours.text },
     splitLine: { lineStyle: { color: colours.grid } },
   };
+  // Every name shows, slanted and cut to fit; of a run of dates, some are enough.
+  const slanted = !xFormat && data.x.length > 3 && data.x.length <= MAX_NAMES && data.x.some(isName);
+  const nameLabels = slanted ? { interval: 0, rotate: 45, width: 80, overflow: "truncate" } : {};
   const series = chart.series.map((item) => {
     const kind = item.kind ?? (chart.kind === "bar" ? "bar" : "line");
     const colour = colours.roles[item.role];
@@ -163,7 +170,18 @@ export function cartesianOption(
     animation: false,
     textStyle: { color: colours.text, ...(colours.font ? { fontFamily: colours.font } : {}) },
     grid: { left: 8, right: 8, top: series.length > 1 ? 32 : 8, bottom: 8, containLabel: true },
-    legend: { show: series.length > 1, top: 0, left: 0, textStyle: { color: colours.text }, selectedMode: false },
+    // One row, with arrows when it is too long: a second row would cover the axis.
+    legend: {
+      type: "scroll",
+      show: series.length > 1,
+      top: 0,
+      left: 0,
+      textStyle: { color: colours.text },
+      pageTextStyle: { color: colours.text },
+      pageIconColor: colours.text,
+      pageIconInactiveColor: colours.axis,
+      selectedMode: false,
+    },
     tooltip: {
       trigger: "axis",
       renderMode: "richText",
@@ -176,7 +194,7 @@ export function cartesianOption(
       data: data.x,
       ...axisStyle,
       splitLine: { show: false },
-      axisLabel: { color: colours.text, formatter: xLabel },
+      axisLabel: { color: colours.text, formatter: xLabel, ...nameLabels },
     },
     yAxis,
     series,
