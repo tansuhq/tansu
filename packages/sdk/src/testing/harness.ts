@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -32,6 +33,7 @@ import type {
 import { createHttpClient } from "../http.ts";
 import { type PluginManifest, PluginManifestSchema } from "../manifest.ts";
 import { hasRole } from "../roles.ts";
+import { detectNestedTransactions, runTransaction } from "../transaction.ts";
 
 // @tansuhq/sdk/testing (docs/plugin-api.md, Testing a plugin): runs one
 // plugin's setup against an in-memory SQLite with its migrations applied, a
@@ -181,6 +183,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     throw error;
   }
   const db = drizzle({ client }) as unknown as HostApi["db"];
+  detectNestedTransactions(db, new AsyncLocalStorage());
 
   let now = new Date(options.now ?? TEST_NOW);
   const instance = Object.freeze({ ...TEST_INSTANCE, ...options.instance });
@@ -270,6 +273,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     }),
     plugin: Object.freeze({ id, version: "0.0.0-test" }),
     db,
+    transaction: (fn) => runTransaction(db, fn),
     get config() {
       return config;
     },

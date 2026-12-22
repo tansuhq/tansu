@@ -129,7 +129,6 @@ export {
   type RestoreCheck,
   type RestoreRefusal,
 } from "./restore.ts";
-export { transaction } from "./transaction.ts";
 /** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
 export const CORE_MIGRATIONS_OWNER = "_tansu";
 export {

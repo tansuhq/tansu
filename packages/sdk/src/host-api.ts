@@ -87,6 +87,12 @@ export interface HostApi {
   // Services.
   readonly plugin: { id: string; version: string };
   readonly db: SQLiteAsyncDatabase<"sync" | "async", unknown>;
+  /**
+   * Runs `fn` with the plugin's database and commits when it resolves; a
+   * throw undoes every write in it. Await only the database in `fn`, and do
+   * not start another transaction in it: that one throws.
+   */
+  transaction<T>(fn: (tx: HostApi["db"]) => Promise<T>): Promise<T>;
   readonly config: Readonly<Record<string, unknown>>;
   readonly contracts: ContractClients;
   emit(event: "contract.changed", payload: ContractChanged): void;

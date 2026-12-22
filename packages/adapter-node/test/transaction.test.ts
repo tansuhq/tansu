@@ -9,8 +9,8 @@ import {
   type PasswordHasher,
   runMigrations,
   runSetup,
-  transaction,
 } from "@tansuhq/core";
+import { runTransaction as transaction } from "@tansuhq/sdk";
 import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { readMigrations } from "../src/migration-files.ts";
@@ -77,6 +77,24 @@ describe("transaction", () => {
     expect(await values(adapter)).toEqual(["a1", "a2", "b1", "b2"]);
   });
 
+  it("refuses a transaction inside another, which rolls back or carries on as it likes", async () => {
+    const adapter = await setup();
+    const write = (v: string) =>
+      transaction(adapter.db, (tx) => Promise.resolve(tx.run(sql`INSERT INTO t (v) VALUES (${v})`)));
+    let late: Promise<unknown> = Promise.resolve();
+    await transaction(adapter.db, async (tx) => {
+      await tx.run(sql`INSERT INTO t (v) VALUES ('outer')`);
+      await tick();
+      await expect(write("inner")).rejects.toMatchObject({ code: "nested_transaction" });
+      // Not awaited: it starts once the outer one is over, so it is not nested.
+      late = tick()
+        .then(tick)
+        .then(() => write("late"));
+    });
+    await late;
+    expect(await values(adapter)).toEqual(["outer", "late"]);
+  });
+
   it("survives a failure that SQLite already rolled back", async () => {
     const adapter = await setup();
     await adapter.exec("CREATE TABLE u (v TEXT NOT NULL UNIQUE ON CONFLICT ROLLBACK) STRICT;");
@@ -121,7 +139,7 @@ describe("runSetup", () => {
 });
 
 describe("rule 33", () => {
-  it("no source calls Drizzle's db.transaction: multi-statement writes use the core's transaction()", async () => {
+  it("no source calls Drizzle's db.transaction: multi-statement writes use api.transaction or runTransaction()", async () => {
     const { readdirSync, readFileSync } = await import("node:fs");
     const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
     const offenders: string[] = [];
@@ -141,7 +159,7 @@ describe("rule 33", () => {
           readFileSync(file, "utf8")
             .split("\n")
             .forEach((line, index) => {
-              if (/\.transaction\(/.test(line) && !/^\s*(\/\/|\*)/.test(line))
+              if (/(?<!\bapi)\.transaction\(/.test(line) && !/^\s*(\/\/|\*)/.test(line))
                 offenders.push(`${file.slice(root.length + 1)}:${index + 1}`);
             });
         }

@@ -13,6 +13,7 @@ import {
   type McpTool,
   type PluginManifest,
   type RouteEnv,
+  runTransaction,
 } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import type { Database } from "../database.ts";
@@ -158,6 +159,7 @@ export function createHostApi(options: {
     }),
     plugin: Object.freeze({ ...options.plugin }),
     db: options.db,
+    transaction: (fn) => runTransaction(options.db, fn),
     get config() {
       return config;
     },

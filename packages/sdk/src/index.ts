@@ -73,3 +73,9 @@ export {
 } from "./manifest.ts";
 export { hasRole, ROLES, requireRole } from "./roles.ts";
 export { tablePrefix, tables } from "./tables.ts";
+export {
+  detectNestedTransactions,
+  NestedTransactionError,
+  runTransaction,
+  type TransactionScope,
+} from "./transaction.ts";

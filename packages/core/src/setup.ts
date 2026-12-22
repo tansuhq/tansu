@@ -1,4 +1,4 @@
-import type { Instance } from "@tansuhq/sdk";
+import { type Instance, runTransaction } from "@tansuhq/sdk";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { PasswordHasher } from "./auth/password.ts";
@@ -6,7 +6,6 @@ import { users } from "./auth/schema.ts";
 import { PasswordSchema, type User, UsernameSchema } from "./auth/users.ts";
 import type { Database } from "./database.ts";
 import { settings } from "./settings/schema.ts";
-import { transaction } from "./transaction.ts";
 
 // First boot (M1-11): while no admin exists, one request creates the admin
 // and the instance settings. The insert carries its own guard, so two
@@ -145,7 +144,7 @@ export function runSetup(
   const run = async (): Promise<User | null> => {
     if (await adminExists(db)) return null;
     const passwordHash = await hasher.hash(input.password);
-    return transaction(db, async (tx) => {
+    return runTransaction(db, async (tx) => {
       const stamp = now().toISOString();
       // The guard lives in the statement itself, so a second process
       // racing this one inserts nothing.

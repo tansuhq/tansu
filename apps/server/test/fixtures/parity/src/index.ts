@@ -1,4 +1,5 @@
 import { definePlugin, requireRole } from "@tansuhq/sdk";
+import { sql } from "drizzle-orm";
 
 // The plugin that goes through both hosts in harness-parity.test.ts: a bit
 // of every registration, routes at each role rule, and calls across a
@@ -17,6 +18,34 @@ export default definePlugin({
       app.post("/write", (c) => c.json({ by: c.get("user").role }));
       app.get("/report", requireRole("editor"), (c) => c.json({ by: c.get("user").role }));
       app.delete("/all", requireRole("admin"), (c) => c.body(null, 204));
+      // Two concurrent transactions, one that throws half way and one that nests.
+      app.get("/transactions", async (c) => {
+        await api.db.run(sql`CREATE TABLE IF NOT EXISTS parity_rows (v TEXT NOT NULL) STRICT`);
+        const write = (v: string) => api.db.run(sql`INSERT INTO parity_rows (v) VALUES (${v})`);
+        const pair = (v: string) =>
+          api.transaction(async () => {
+            await write(`${v}1`);
+            await write(`${v}2`);
+            return v;
+          });
+        const outcomes = await Promise.allSettled([
+          pair("a"),
+          api.transaction(async () => {
+            await write("lost");
+            throw new Error("half way");
+          }),
+          pair("b"),
+          api.transaction(async () => {
+            await write("outer");
+            await pair("inner");
+          }),
+        ]);
+        const rows = await api.db.all<{ v: string }>(sql`SELECT v FROM parity_rows ORDER BY rowid`);
+        return c.json({
+          outcomes: outcomes.map((o) => (o.status === "fulfilled" ? o.value : (o.reason.code ?? o.reason.message))),
+          rows: rows.map((row) => row.v),
+        });
+      });
       // Calls the source with what the query says, and reports how it went.
       app.get("/source", async (c) => {
         const raw = c.req.query("key");
