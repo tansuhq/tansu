@@ -1,5 +1,81 @@
 {
   "name": "Expenses",
+  "pages": {
+    "log": "Expense log",
+    "analysis": "Analysis",
+    "recurring": "Recurring",
+    "categories": "Categories"
+  },
+  "kpi": {
+    "thisMonth": "This month so far",
+    "lastMonth": "Last month",
+    "vsSameDays": "vs the same days last year",
+    "vsSameMonth": "vs the same month last year"
+  },
+  "charts": {
+    "monthly": "Spending by month",
+    "lastYear": "Compared with last year",
+    "byCategory": "Spending by category",
+    "byCategoryYear": "By category, last 12 months",
+    "paretoCategories": "Categories, largest first",
+    "paretoMerchants": "Merchants, largest first"
+  },
+  "series": {
+    "fixed": "Fixed",
+    "flexible": "Flexible",
+    "total": "Spending",
+    "lastYear": "A year earlier",
+    "amount": "Spending",
+    "cumulative": "Running share"
+  },
+  "tables": {
+    "transactions": "Expenses",
+    "categories": "Categories",
+    "recurring": "Recurring expenses"
+  },
+  "fields": {
+    "date": "Date",
+    "amount": "Amount",
+    "category": "Category",
+    "merchant": "Merchant",
+    "description": "Description",
+    "name": "Name",
+    "fixed": "Fixed cost",
+    "day": "Day of the month",
+    "firstMonth": "First month",
+    "lastMonth": "Last month",
+    "moveTo": "Move its expenses to"
+  },
+  "help": {
+    "refund": "A refund is negative.",
+    "fixed": "A cost that comes back whatever you do, such as rent.",
+    "day": "In a shorter month, its last day.",
+    "firstMonth": "The months from here to today are added at once.",
+    "lastMonth": "Leave it empty while it goes on.",
+    "moveTo": "Needed only when the category has expenses."
+  },
+  "forms": {
+    "addTransaction": "Add an expense",
+    "editTransaction": "Edit the expense",
+    "removeTransaction": "Delete the expense",
+    "addCategory": "Add a category",
+    "editCategory": "Edit the category",
+    "removeCategory": "Delete the category",
+    "addRecurring": "Add a recurring expense",
+    "editRecurring": "Edit the recurring expense",
+    "removeRecurring": "Delete the recurring expense"
+  },
+  "actions": {
+    "add": "Add",
+    "edit": "Save",
+    "remove": "Delete"
+  },
+  "empty": {
+    "expenses": "No expenses yet. Add the first in the expense log.",
+    "period": "No expenses in this selection.",
+    "categories": "No categories: add one to record expenses.",
+    "recurring": "Nothing recurring yet. Add rent, a subscription or a bill, and it is recorded every month."
+  },
   "errors": {
     "categoryName": "A name of 1 to 100 characters.",
     "categoryTaken": "Another category has this name.",

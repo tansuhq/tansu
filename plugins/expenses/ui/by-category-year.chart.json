@@ -1,0 +1,18 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "expenses:charts.byCategoryYear",
+  "data": {
+    "path": "chart/by-category",
+    "params": {
+      "last": 12
+    }
+  },
+  "chart": {
+    "kind": "pie",
+    "role": "identity",
+    "format": "money",
+    "donut": true
+  },
+  "empty": "expenses:empty.expenses"
+}

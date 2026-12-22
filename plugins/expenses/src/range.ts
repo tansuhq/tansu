@@ -1,4 +1,4 @@
-import { MonthSchema } from "@tansuhq/contracts";
+import { addMonths, MonthSchema, monthsBetween } from "@tansuhq/contracts";
 import { gte, lte, type SQL } from "drizzle-orm";
 import { transactions } from "./schema.ts";
 
@@ -12,6 +12,25 @@ export function readRange(query: Record<string, string | undefined>): Range | nu
   return valid ? range : null;
 }
 export const RANGE_PROBLEM = "from and to are YYYY-MM months";
+
+const YEAR = 12;
+const MAX_MONTHS = 600;
+
+/**
+ * The months a chart by month shows, or what is wrong with the query: the
+ * ones asked for, up to `latest`, or the twelve that end there. `from` is
+ * after `to` when all that was asked for is after `latest`.
+ */
+export function chartMonths(
+  query: Record<string, string | undefined>,
+  latest: string,
+): { from: string; to: string } | string {
+  const range = readRange(query);
+  if (!range) return RANGE_PROBLEM;
+  const to = range.to !== null && range.to < latest ? range.to : latest;
+  const from = range.from ?? addMonths(to, 1 - YEAR);
+  return monthsBetween(from, to) >= MAX_MONTHS ? `at most ${MAX_MONTHS} months` : { from, to };
+}
 
 /** The transactions dated in `range`, as conditions. */
 export const inRange = ({ from, to }: Range): (SQL | undefined)[] => [

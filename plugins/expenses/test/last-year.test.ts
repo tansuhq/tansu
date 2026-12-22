@@ -120,7 +120,7 @@ describe("the series next to last year's", () => {
       ],
     });
     expect((await get("/series/last-year?to=2030-06")) as object).toMatchObject({ x: { 0: "2029-07", length: 12 } });
-    for (const query of ["from=x", "to=2030", "from=1990-01"])
+    for (const query of ["from=x", "to=2030", "from=1900-01"])
       expect((await harness.request(`/series/last-year?${query}`)).status, query).toBe(400);
   });
 });

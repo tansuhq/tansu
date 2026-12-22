@@ -1,3 +1,4 @@
+import { addMonths } from "@tansuhq/contracts";
 import type { HostApi } from "@tansuhq/sdk";
 import { and, eq, sql } from "drizzle-orm";
 import { nameKey } from "./names.ts";
@@ -6,6 +7,7 @@ import { categories, transactions } from "./schema.ts";
 
 const LIMIT = 20;
 const MAX_LIMIT = 500;
+const MAX_LAST = 600;
 
 // A row's label is data to the shell, which translates only keys, so this one
 // is written in the instance's language, as the starter categories are.
@@ -29,11 +31,17 @@ export type Pareto = {
   leftOut: { items: number; amount: number };
 };
 
-/** The query string of the pareto routes, checked; a string says what is wrong with it. */
-export function readParetoQuery(query: Record<string, string | undefined>): ParetoQuery | string {
+/**
+ * The query string of the pareto routes, checked; a string says what is wrong
+ * with it. `last` months, the current one included, stand in for a range: a
+ * Home widget has no filters.
+ */
+export function readParetoQuery(query: Record<string, string | undefined>, now: string): ParetoQuery | string {
   const by = query.by || "category";
   if (by !== "merchant" && by !== "category") return "by is merchant or category";
-  const range = readRange(query);
+  const last = Number(query.last || 1);
+  if (!Number.isInteger(last) || last < 1 || last > MAX_LAST) return `last is 1 to ${MAX_LAST}`;
+  const range = query.last ? { from: addMonths(now, 1 - last), to: now } : readRange(query);
   if (!range) return RANGE_PROBLEM;
   const limit = Number(query.limit || LIMIT);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) return `limit is 1 to ${MAX_LIMIT}`;
@@ -87,6 +95,11 @@ export async function pareto(
   });
   return { rows, total, leftOut: { items: sums.length - spent.length, amount: all - total } };
 }
+
+/** The categories as a pie's items: `order` is the id, so each keeps its colour. */
+export const categoryPie = ({ rows }: Pareto) => ({
+  items: rows.map(({ id, label, amount }) => ({ key: id, label, value: amount, order: Number(id) })),
+});
 
 /** The same as a chart: a bar per item, and the line of the cumulative share. */
 export const paretoChart = ({ rows }: Pareto) => ({

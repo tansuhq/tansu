@@ -1,8 +1,8 @@
-import { addMonths, monthsBetween } from "@tansuhq/contracts";
+import { addMonths } from "@tansuhq/contracts";
 import type { HostApi } from "@tansuhq/sdk";
 import { and, count, gte, lte, sql } from "drizzle-orm";
 import { monthlySeries } from "./contracts.ts";
-import { RANGE_PROBLEM, readRange } from "./range.ts";
+import { chartMonths } from "./range.ts";
 import { transactions } from "./schema.ts";
 
 type Api = Pick<HostApi, "db" | "clock">;
@@ -10,7 +10,6 @@ type Api = Pick<HostApi, "db" | "clock">;
 export type Kpi = { value: number | null; previous: number | null };
 
 const YEAR = 12;
-const MAX_MONTHS = 120;
 
 /** What was spent from the first of `month` to its day `day`, or null when nothing was recorded. */
 async function spent({ db }: Api, month: string, day = "31"): Promise<number | null> {
@@ -51,15 +50,11 @@ export async function lastMonth(api: Api): Promise<Kpi> {
  * the trend down. A month without data is a gap, not a zero.
  */
 export async function lastYearSeries(api: Api, query: Record<string, string | undefined>) {
-  const range = readRange(query);
-  if (!range) return RANGE_PROBLEM;
-  const complete = addMonths(api.clock.month(), -1);
-  const to = range.to !== null && range.to < complete ? range.to : complete;
-  const from = range.from ?? addMonths(to, 1 - YEAR);
-  const months = monthsBetween(from, to) + 1;
-  if (months > MAX_MONTHS) return `at most ${MAX_MONTHS} months`;
+  const range = chartMonths(query, addMonths(api.clock.month(), -1));
+  if (typeof range === "string") return range;
+  const { from, to } = range;
   const totals =
-    months < 1
+    from > to
       ? []
       : (await monthlySeries(api, { from: addMonths(from, -YEAR), to })).map(({ month, status, total }) => ({
           month,

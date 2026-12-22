@@ -2,7 +2,8 @@ import type { HostApi, RouteContext } from "@tansuhq/sdk";
 import type { CategoryStore } from "./categories.ts";
 import { type Body, invalidInput, isId, type Refusal, readBody, refuse, versioned } from "./http.ts";
 import { lastMonth, lastYearSeries, thisMonth } from "./last-year.ts";
-import { type Pareto, pareto, paretoChart, readParetoQuery } from "./pareto.ts";
+import { monthlyChart } from "./monthly.ts";
+import { categoryPie, type Pareto, pareto, paretoChart, readParetoQuery } from "./pareto.ts";
 import type { RecurringStore } from "./recurring.ts";
 import { readTransactionQuery, type TransactionStore } from "./transactions.ts";
 
@@ -114,20 +115,27 @@ export const recurringRoutes =
 export const analysisRoutes =
   (api: Pick<HostApi, "db" | "clock" | "instance">): Parameters<HostApi["routes"]>[0] =>
   (app) => {
-    const withPareto = (shape: (result: Pareto) => object) => async (c: RouteContext) => {
-      const query = readParetoQuery(c.req.query());
-      return typeof query === "string" ? invalidInput(c, query) : c.json(shape(await pareto(api, query)));
-    };
+    const withPareto =
+      (shape: (result: Pareto) => object, fixed: object = {}) =>
+      async (c: RouteContext) => {
+        const query = readParetoQuery({ ...c.req.query(), ...fixed }, api.clock.month());
+        return typeof query === "string" ? invalidInput(c, query) : c.json(shape(await pareto(api, query)));
+      };
     app.get(
       "/pareto",
       withPareto((result) => result),
     );
     app.get("/chart/pareto", withPareto(paretoChart));
+    app.get("/chart/by-category", withPareto(categoryPie, { by: "category", limit: "200" }));
 
     app.get("/kpi/this-month", async (c) => c.json(await thisMonth(api)));
     app.get("/kpi/last-month", async (c) => c.json(await lastMonth(api)));
-    app.get("/series/last-year", async (c) => {
-      const series = await lastYearSeries(api, c.req.query());
-      return typeof series === "string" ? invalidInput(c, series) : c.json(series);
-    });
+    for (const [path, chart] of [
+      ["/series/monthly", monthlyChart],
+      ["/series/last-year", lastYearSeries],
+    ] as const)
+      app.get(path, async (c) => {
+        const series = await chart(api, c.req.query());
+        return typeof series === "string" ? invalidInput(c, series) : c.json(series);
+      });
   };

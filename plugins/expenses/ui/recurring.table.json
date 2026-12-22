@@ -1,0 +1,50 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "expenses:tables.recurring",
+  "data": {
+    "path": "recurring"
+  },
+  "columns": [
+    {
+      "field": "merchant",
+      "label": "expenses:fields.merchant",
+      "sortable": true
+    },
+    {
+      "field": "category",
+      "label": "expenses:fields.category",
+      "sortable": true
+    },
+    {
+      "field": "amount",
+      "label": "expenses:fields.amount",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "day",
+      "label": "expenses:fields.day",
+      "align": "end"
+    },
+    {
+      "field": "firstMonth",
+      "label": "expenses:fields.firstMonth",
+      "format": "month",
+      "sortable": true
+    },
+    {
+      "field": "lastMonth",
+      "label": "expenses:fields.lastMonth",
+      "format": "month"
+    }
+  ],
+  "empty": "expenses:empty.recurring",
+  "edit": {
+    "form": "ui/edit-recurring.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-recurring.form.json"
+  }
+}

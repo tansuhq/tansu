@@ -8,7 +8,7 @@
 
 Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept at home rather than in a bank. Tansu is a self-hosted, plugin-based personal finance dashboard: a small core hosts plugins, the way Homebridge hosts accessory plugins.
 
-> **Status: pre-alpha.** The platform is done; the finance is not. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. The only plugins so far are two toy ones that greet people by name: the screenshots below show them, on the plain skeleton theme. Expenses and income come next ([roadmap](docs/roadmap.md#m3-cash-flow)). The architecture, the decisions and the plan are in [`docs/`](docs/).
+> **Status: pre-alpha.** The platform is done; the finance has begun. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. The first finance plugin records and analyses expenses; beside it are two toy ones that greet people by name. The screenshots show both, on synthetic data and the plain skeleton theme. Income comes next ([roadmap](docs/roadmap.md#m3-cash-flow)). The architecture, the decisions and the plan are in [`docs/`](docs/).
 
 <p align="center">
   <img src="docs/assets/screenshots/page-light.png" width="860" alt="A plugin page in Tansu: three KPI cards, a bar and line chart, and below them a pie chart, a treemap and a Sankey diagram, all drawn from the toy greeting plugin's names">
@@ -39,6 +39,8 @@ Everything below is the core and the shell, with no finance in them: each featur
 | Dark scheme, from the system setting | Arranging Home: buttons, keyboard or drag |
 | ![Settings, Plugins: the installed plugins, their scheduled jobs and the catalog](docs/assets/screenshots/settings-plugins.png) | ![Settings, Backups: the schedule, the list of backups and the export](docs/assets/screenshots/settings-backups.png) |
 | Plugins, their scheduled jobs and the catalog | Backups, export and restore |
+| ![The expense log: filters by period and category, a form to add an expense, and the table](docs/assets/screenshots/expenses-log.png) | ![The expense analysis: this month and last month against a year before, spending by month and by category, and the largest categories and merchants](docs/assets/screenshots/expenses-analysis.png) |
+| The expense log, with its filters and form | Where the money goes, against a year before |
 
 ## Try it
 

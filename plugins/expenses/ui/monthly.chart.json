@@ -1,0 +1,40 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "expenses:charts.monthly",
+  "data": {
+    "path": "series/monthly",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      }
+    }
+  },
+  "chart": {
+    "kind": "bar",
+    "x": {
+      "format": "month"
+    },
+    "y": {
+      "format": "money-compact"
+    },
+    "series": [
+      {
+        "key": "fixed",
+        "label": "expenses:series.fixed",
+        "role": "ink",
+        "stack": "total"
+      },
+      {
+        "key": "flexible",
+        "label": "expenses:series.flexible",
+        "role": "neutral",
+        "stack": "total"
+      }
+    ]
+  },
+  "empty": "expenses:empty.period"
+}

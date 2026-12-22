@@ -1,0 +1,23 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "expenses:charts.byCategory",
+  "data": {
+    "path": "chart/by-category",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      }
+    }
+  },
+  "chart": {
+    "kind": "pie",
+    "role": "identity",
+    "format": "money",
+    "donut": true
+  },
+  "empty": "expenses:empty.period"
+}
