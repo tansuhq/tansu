@@ -1,9 +1,10 @@
-import { IsoDateSchema, MonthSchema } from "@tansuhq/contracts";
+import { IsoDateSchema } from "@tansuhq/contracts";
 import type { HostApi } from "@tansuhq/sdk";
-import { and, asc, desc, eq, gte, isNull, lte, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
 import { fieldErrors, readSpending, type SpendingFields } from "./fields.ts";
 import { type Body, isId, type Refusal } from "./http.ts";
+import { inRange, RANGE_PROBLEM, type Range, readRange } from "./range.ts";
 import { categories, transactions } from "./schema.ts";
 
 const PAGE = 50;
@@ -19,14 +20,12 @@ const SORTS = {
 };
 type Sort = keyof typeof SORTS;
 
-export type TransactionQuery = {
+export type TransactionQuery = Range & {
   sort: Sort;
   direction: "asc" | "desc";
   limit: number;
   /** The last row of the page before: its sort value and its id. */
   after: [string | number, number] | null;
-  from: string | null;
-  to: string | null;
   categoryId: number | null;
   /** The exact name, as stored. */
   merchant: string | null;
@@ -57,13 +56,12 @@ export function readTransactionQuery(query: Record<string, string | undefined>):
   const cursor = given("cursor");
   const after = cursor === null ? null : readCursor(cursor, sort as Sort);
   if (cursor !== null && after === null) return "cursor is not one this list gave for this sort";
-  const [from, to] = [given("from"), given("to")];
-  for (const month of [from, to])
-    if (month !== null && !MonthSchema.safeParse(month).success) return "from and to are YYYY-MM months";
+  const range = readRange(query);
+  if (!range) return RANGE_PROBLEM;
   const category = given("categoryId");
   const categoryId = category === null ? null : Number(category);
   if (categoryId !== null && !isId(categoryId)) return "categoryId is a category's id";
-  return { sort: sort as Sort, direction, limit, after, from, to, categoryId, merchant: null };
+  return { sort: sort as Sort, direction, limit, after, ...range, categoryId, merchant: null };
 }
 
 type Values = SpendingFields & Pick<typeof transactions.$inferSelect, "date" | "precision">;
@@ -107,8 +105,7 @@ export function transactionStore(
       const by = SORTS[sort];
       const [order, compare] = direction === "asc" ? [asc, sql.raw(">")] : [desc, sql.raw("<")];
       const where: (SQL | undefined)[] = [
-        from === null ? undefined : gte(transactions.date, `${from}-01`),
-        to === null ? undefined : lte(transactions.date, `${to}-31`),
+        ...inRange({ from, to }),
         categoryId === null ? undefined : eq(transactions.categoryId, categoryId),
         merchant === null ? undefined : eq(transactions.merchant, merchant),
         after === null ? undefined : sql`(${by}, ${transactions.id}) ${compare} (${after[0]}, ${after[1]})`,

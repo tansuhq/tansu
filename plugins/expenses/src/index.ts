@@ -4,7 +4,7 @@ import { announceChanges, provideExpenses } from "./contracts.ts";
 import { exportExpenses, importExpenses } from "./data-export.ts";
 import { ingestExpenses } from "./ingest.ts";
 import { recurringStore } from "./recurring.ts";
-import { categoryRoutes, recurringRoutes, transactionRoutes } from "./routes.ts";
+import { analysisRoutes, categoryRoutes, recurringRoutes, transactionRoutes } from "./routes.ts";
 import { transactionStore } from "./transactions.ts";
 
 // The expenses plugin (ADR 0013): the household's spending, by transaction
@@ -27,6 +27,7 @@ export default definePlugin({
       categoryRoutes(categories)(app);
       transactionRoutes(transactions)(app);
       recurringRoutes(recurring)(app);
+      analysisRoutes(api)(app);
     });
   },
 });
