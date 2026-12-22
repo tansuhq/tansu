@@ -123,6 +123,18 @@ describe("the SDK harness and the real loader", () => {
     });
   });
 
+  it("agree on what a transaction keeps", async () => {
+    const { request } = await real();
+    const h = await harness();
+    const user: RouteUser = { id: 4, role: "viewer" };
+    const kept = { outcomes: ["a", "half way", "b", "nested_transaction"], rows: ["a1", "a2", "b1", "b2"] };
+    const [loader, sdk] = await Promise.all([
+      request("/transactions", { user }).then((response) => response.json()),
+      h.request("/transactions", { user }).then((response) => response.json()),
+    ]);
+    expect({ loader, sdk }).toEqual({ loader: kept, sdk: kept });
+  });
+
   it("agree on who may call each route", async () => {
     const { request } = await real();
     const h = await harness();

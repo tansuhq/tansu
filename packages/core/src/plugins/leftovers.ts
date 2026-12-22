@@ -1,11 +1,10 @@
-import { PluginIdSchema } from "@tansuhq/sdk";
+import { PluginIdSchema, runTransaction } from "@tansuhq/sdk";
 import { sql } from "drizzle-orm";
 import type { Hono } from "hono";
 import { type ApiEnv, requireRole } from "../auth/http.ts";
 import type { Database } from "../database.ts";
 import { errorBody } from "../http-errors.ts";
 import { CORE_SETTINGS_OWNER as CORE_OWNER } from "../setup.ts";
-import { transaction } from "../transaction.ts";
 
 // What an uninstalled plugin leaves behind (ADR 0006, M2-08): its tables,
 // its migration records and its settings stay until an admin purges them.
@@ -121,7 +120,7 @@ export async function purgePlugin(
     };
   }
   const tables = await tablesOf(db, pluginId, known.keys());
-  await transaction(db, async (tx) => {
+  await runTransaction(db, async (tx) => {
     for (const name of tables) await tx.run(sql`DROP TABLE ${sql.identifier(name)}`);
     await tx.run(sql`DELETE FROM _tansu_migrations WHERE plugin_id = ${pluginId}`);
     await tx.run(sql`DELETE FROM _tansu_settings WHERE owner = ${pluginId}`);

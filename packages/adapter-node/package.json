@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@tansuhq/core": "0.0.0",
+    "@tansuhq/sdk": "0.0.0",
     "drizzle-orm": "1.0.0-rc.6"
   }
 }

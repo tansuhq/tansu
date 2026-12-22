@@ -1,8 +1,10 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { backupFileName, type DatabaseAdapter } from "@tansuhq/core";
+import { detectNestedTransactions } from "@tansuhq/sdk";
 import { drizzle } from "drizzle-orm/node-sqlite";
 
 export const BUSY_TIMEOUT_MS = 5000;
@@ -21,6 +23,7 @@ export function openDatabase(file: string): DatabaseAdapter {
     PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS};
   `);
   const db = drizzle({ client });
+  detectNestedTransactions(db, new AsyncLocalStorage());
   return {
     db,
     async exec(script) {
