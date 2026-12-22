@@ -16,6 +16,7 @@ import {
   MAX_CHART_SERIES,
   MAX_FORM_FIELDS,
   MAX_PAGE_BLOCKS,
+  MAX_PAGE_FILTERS,
   MAX_TABLE_COLUMNS,
   MAX_TABLE_ROWS,
   OptionsDataSchema,
@@ -400,6 +401,7 @@ describe("a table's edit form", () => {
       spec: 1,
       type: "page",
       title: "ledger:pages.p",
+      filters: [{ id: "period", input: "month-range" }],
       blocks: [
         { block: "ui/entries.table.json" },
         { block: { ...table, edit: { form: "ui/edit.form.json" } } },
@@ -523,5 +525,63 @@ describe("resolveSpec", () => {
     });
     expect(resolveSpec("page", "ui/nope.json", read)).toEqual({ ok: false, reason: "ui/nope.json: not found" });
     expect(resolveSpec("page", "ui/balance.kpi.json", read).ok).toBe(false);
+  });
+});
+
+describe("page filters", () => {
+  const period = { id: "period", input: "month-range", default: { last: 12 } };
+  const nature = {
+    id: "nature",
+    input: "select",
+    label: "ledger:fields.nature",
+    options: [{ value: "fixed", label: "ledger:nature.fixed" }],
+    default: "fixed",
+  };
+  const page = (filters: unknown, params: Record<string, unknown> = {}) => ({
+    spec: 1,
+    type: "page",
+    title: "ledger:pages.p",
+    filters,
+    blocks: [{ block: { ...kpi, data: { path: "kpi/balance", params } } }],
+  });
+  const resolve = (spec: unknown) => resolveSpec("page", "ui/p.page.json", () => spec);
+
+  it("accepts a month range and a select, with static or loaded options", () => {
+    const loaded = { id: "category", input: "select", label: "ledger:fields.category", options: { path: "options" } };
+    const filters = [period, nature, loaded];
+    const params = {
+      from: { filter: "period.from" },
+      to: { filter: "period.to" },
+      nature: { filter: "nature.value" },
+      categoryId: { filter: "category.value" },
+    };
+    expect(resolve(page(filters, params))).toMatchObject({ ok: true, spec: { filters } });
+    expect(resolve(page([{ id: "period", input: "month-range" }])).ok).toBe(true);
+  });
+
+  it("rejects bad ids, shared ids, bad defaults, literal text and too many", () => {
+    for (const bad of [
+      [{ ...period, id: "a.b" }],
+      [period, { ...nature, id: "period" }],
+      [{ ...period, default: { last: 0 } }],
+      [{ ...period, default: { first: 1 } }],
+      [{ ...nature, default: "odd" }],
+      [{ ...nature, label: "Nature" }],
+      [{ ...nature, options: [] }],
+      [{ id: "q", input: "text", label: "ledger:q" }],
+      Array.from({ length: MAX_PAGE_FILTERS + 1 }, (_, index) => ({ ...period, id: `p${index}` })),
+    ])
+      expect(PageSpecFileSchema.safeParse(page(bad)).success, JSON.stringify(bad).slice(0, 80)).toBe(false);
+  });
+
+  it("refuses a param that names a filter, or a part of one, the page lacks", () => {
+    for (const filter of ["category.value", "period.value", "period"]) {
+      const resolved = resolve(page([period], { x: { filter } }));
+      expect(resolved, filter).toMatchObject({ ok: false });
+    }
+    expect(resolve(page(undefined, { from: { filter: "period.from" } }))).toEqual({
+      ok: false,
+      reason: "ui/p.page.json: a param names period.from, a filter the page lacks",
+    });
   });
 });

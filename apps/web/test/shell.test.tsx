@@ -123,3 +123,28 @@ describe("declarative pages and Home widgets", () => {
     expect(html).not.toContain("No widgets yet.");
   });
 });
+
+describe("a page with filters", () => {
+  it("shows them above the blocks, with the values of the query string", async () => {
+    const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
+    const spec: PageSpec = {
+      ...page("goals:pages.goals"),
+      filters: [{ id: "period", input: "month-range", default: { last: 3 } }],
+      blocks: [{ block: { ...kpi, data: { path: "kpi/saved", params: { from: { filter: "period.from" } } } } }],
+    };
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <Shell
+          pathname="/p/goals/goals"
+          search="?period.from=2030-01&period.to=2030-02"
+          failed={false}
+          catalog={{
+            ...catalog,
+            pages: [{ plugin: "goals", id: "goals", title: "goals:pages.goals", kind: "spec", spec }],
+          }}
+        />
+      </I18nextProvider>,
+    );
+    expect(html).toMatch(/<search.*value="2030-01".*value="2030-02".*<\/search>.*col-span-12/);
+  });
+});

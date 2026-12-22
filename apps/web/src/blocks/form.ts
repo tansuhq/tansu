@@ -211,7 +211,7 @@ export type ShownOptions = Record<string, { value: string | number; label: strin
 
 /** Every select's choices, to check and to show: static ones from the spec, the rest as `loaded`. */
 export function selectChoices(
-  spec: Pick<FormSpec, "fields">,
+  spec: { fields: readonly Pick<FormField, "name" | "input" | "options">[] },
   loaded: Readonly<Record<string, readonly { value: string | number; label: string }[]>>,
 ): { choices: Choices; options: ShownOptions } {
   const choices: Choices = {};

@@ -224,3 +224,16 @@ describe("rowAction", () => {
       expect(rowAction({ id: 1, sourceUrl }, true)).toBeNull();
   });
 });
+
+describe("tableUrl with page filters", () => {
+  it("gives another first page when a filter changes, which is what restarts the paging", () => {
+    const spec: Pick<TableSpec, "data" | "paging"> = {
+      data: { path: "rows", params: { from: { filter: "period.from" } } },
+      paging: "cursor",
+    };
+    const first = (filters: Record<string, string>) => tableUrl("ledger", spec, null, null, filters);
+    expect(first({ "period.from": "2030-01" })).toContain("from=2030-01");
+    expect(first({ "period.from": "2030-01" })).not.toBe(first({ "period.from": "2030-02" }));
+    expect(first({})).not.toContain("from=");
+  });
+});

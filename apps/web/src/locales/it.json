@@ -421,6 +421,12 @@
       "actions": "Azioni",
       "edit": "Modifica",
       "source": "Origine"
+    },
+    "filters": {
+      "from": "Da",
+      "to": "A",
+      "all": "Tutte",
+      "period": "Periodo"
     }
   },
   "validation": {
