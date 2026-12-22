@@ -1,12 +1,17 @@
 import { z } from "zod";
 import { defineContract } from "./define.ts";
+import { defineIngestion } from "./ingestion.ts";
 import { MoneySchema } from "./money.ts";
 import { IsoDateSchema, MonthRangeSchema, MonthSchema, PrecisionSchema } from "./time.ts";
 
-// The expense query contracts (docs/contracts/v1.md). Their conformance
-// suites are in conformance/expenses.ts.
+// The expense contracts (docs/contracts/v1.md). Their conformance suites are
+// in conformance/expenses.ts and conformance/expenses-ingest.ts.
 
 const IdSchema = z.string().min(1);
+
+type Dated = { date: string; precision: "day" | "month" };
+const firstOfMonth = (row: Dated) => row.precision === "day" || row.date.endsWith("-01");
+const FIRST_OF_MONTH = { message: "a month-precision date is the first of the month", path: ["date"] };
 
 export const ExpenseTransactionSchema = z
   .object({
@@ -23,10 +28,7 @@ export const ExpenseTransactionSchema = z
     externalId: z.string().min(1).nullable(),
     version: z.int().min(1),
   })
-  .refine((row) => row.precision === "day" || row.date.endsWith("-01"), {
-    message: "a month-precision date is the first of the month",
-    path: ["date"],
-  });
+  .refine(firstOfMonth, FIRST_OF_MONTH);
 export type ExpenseTransaction = z.infer<typeof ExpenseTransactionSchema>;
 
 export const ExpenseCategorySchema = z.object({
@@ -81,3 +83,21 @@ export const monthlyExpenses = defineContract({
   methods: { series: { input: MonthRangeSchema, output: z.array(MonthlyExpensesSchema) } },
 });
 export type MonthlyExpenses = typeof monthlyExpenses;
+
+/** One row of `expenses.ingest@1`, without its `externalId`. */
+export const ExpenseRowSchema = z
+  .object({
+    date: IsoDateSchema,
+    precision: PrecisionSchema,
+    /** Positive is spending; negative is a refund. */
+    amount: MoneySchema,
+    /** Matched by name, ignoring case and outer spaces; created if missing. */
+    category: z.string().trim().min(1).max(100),
+    merchant: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().min(1).max(1000).optional(),
+  })
+  .refine(firstOfMonth, FIRST_OF_MONTH);
+export type ExpenseRow = z.infer<typeof ExpenseRowSchema>;
+
+export const expensesIngest = defineIngestion("expenses.ingest@1");
+export type ExpensesIngest = typeof expensesIngest;
