@@ -9,6 +9,20 @@ export {
   type MultiClient,
   type SingleClient,
 } from "./define.ts";
+export {
+  type ExpenseCategory,
+  ExpenseCategorySchema,
+  type ExpenseTransaction,
+  ExpenseTransactionSchema,
+  type ExpenseTransactions,
+  expenseTransactions,
+  type MonthlyExpenses,
+  type MonthlyExpensesRow,
+  MonthlyExpensesSchema,
+  type MonthStatus,
+  MonthStatusSchema,
+  monthlyExpenses,
+} from "./expenses.ts";
 export { type Greeting, greeting } from "./greeting.ts";
 export { type Money, MoneySchema, roundMinor } from "./money.ts";
 export { CONTRACTS } from "./registry.ts";

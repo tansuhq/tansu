@@ -1,7 +1,9 @@
 // @tansuhq/contracts/conformance: the suites every provider runs (rule 20).
+import { expenseTransactionsConformance, monthlyExpensesConformance } from "./expenses.ts";
 import { greetingConformance } from "./greeting.ts";
 import type { ConformanceSuite } from "./suite.ts";
 
+export { type ExpensesFixture, expenseTransactionsConformance, monthlyExpensesConformance } from "./expenses.ts";
 export { greetingConformance } from "./greeting.ts";
 export {
   type ConformanceCase,
@@ -14,7 +16,9 @@ export {
 } from "./suite.ts";
 
 const SUITES: ReadonlyMap<string, ConformanceSuite> = new Map(
-  [greetingConformance].map((suite) => [suite.contractId, suite as ConformanceSuite]),
+  (
+    [greetingConformance, expenseTransactionsConformance, monthlyExpensesConformance] as unknown as ConformanceSuite[]
+  ).map((suite) => [suite.contractId, suite]),
 );
 
 /** The suite for a contract id; a provider's tests name the id they provide. */
