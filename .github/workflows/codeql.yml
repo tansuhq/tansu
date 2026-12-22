@@ -46,3 +46,17 @@ jobs:
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:${{ matrix.language }}
+
+  # The ruleset accepts the scan's results a few seconds after the jobs above
+  # end, and no event tells auto-merge, which looks again only when a check
+  # finishes. When this was the last thing a pull request waited for, it
+  # stayed open with everything green. This job finishes later, on purpose.
+  settle:
+    name: CodeQL settled
+    if: github.event_name == 'pull_request'
+    needs: analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: sleep 45
