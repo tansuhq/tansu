@@ -1,0 +1,47 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "income:forms.editSource",
+  "fields": [
+    {
+      "name": "name",
+      "label": "income:fields.name",
+      "input": "text",
+      "required": true,
+      "maxLength": 100
+    },
+    {
+      "name": "kind",
+      "label": "income:fields.kind",
+      "input": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "work",
+          "label": "income:kinds.work"
+        },
+        {
+          "value": "pension",
+          "label": "income:kinds.pension"
+        },
+        {
+          "value": "property",
+          "label": "income:kinds.property"
+        },
+        {
+          "value": "investment",
+          "label": "income:kinds.investment"
+        },
+        {
+          "value": "other",
+          "label": "income:kinds.other"
+        }
+      ]
+    }
+  ],
+  "submit": {
+    "method": "PATCH",
+    "path": "sources",
+    "label": "income:actions.edit"
+  }
+}

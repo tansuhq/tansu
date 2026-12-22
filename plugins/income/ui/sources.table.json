@@ -1,0 +1,55 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "income:tables.sources",
+  "data": {
+    "path": "sources"
+  },
+  "columns": [
+    {
+      "field": "name",
+      "label": "income:fields.name",
+      "sortable": true
+    },
+    {
+      "field": "kind",
+      "label": "income:fields.kind",
+      "values": [
+        {
+          "value": "work",
+          "label": "income:kinds.work"
+        },
+        {
+          "value": "pension",
+          "label": "income:kinds.pension"
+        },
+        {
+          "value": "property",
+          "label": "income:kinds.property"
+        },
+        {
+          "value": "investment",
+          "label": "income:kinds.investment"
+        },
+        {
+          "value": "other",
+          "label": "income:kinds.other"
+        }
+      ]
+    },
+    {
+      "field": "entries",
+      "label": "income:fields.entries",
+      "format": "number",
+      "align": "end",
+      "sortable": true
+    }
+  ],
+  "empty": "income:empty.sources",
+  "edit": {
+    "form": "ui/edit-source.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-source.form.json"
+  }
+}

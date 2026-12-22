@@ -1,5 +1,59 @@
 {
   "name": "Income",
+  "pages": {
+    "log": "Income",
+    "sources": "Sources"
+  },
+  "kpi": {
+    "lastMonth": "Income last month",
+    "vsSameMonth": "vs the same month last year"
+  },
+  "charts": {
+    "monthly": "Income by month"
+  },
+  "kinds": {
+    "work": "Work",
+    "pension": "Pension",
+    "property": "Property",
+    "investment": "Investments",
+    "other": "Other"
+  },
+  "tables": {
+    "entries": "Income",
+    "sources": "Sources"
+  },
+  "fields": {
+    "month": "Month",
+    "source": "Source",
+    "amount": "Amount",
+    "name": "Name",
+    "kind": "Kind",
+    "entries": "Entries",
+    "moveTo": "Move its income to"
+  },
+  "help": {
+    "source": "Who pays you: add yours under Sources.",
+    "amount": "Net of tax. A correction is negative.",
+    "moveTo": "Needed only when the source has income."
+  },
+  "forms": {
+    "addEntry": "Add income",
+    "editEntry": "Edit the income",
+    "removeEntry": "Delete the income",
+    "addSource": "Add a source",
+    "editSource": "Edit the source",
+    "removeSource": "Delete the source"
+  },
+  "actions": {
+    "add": "Add",
+    "edit": "Save",
+    "remove": "Delete"
+  },
+  "empty": {
+    "income": "No income last month.",
+    "period": "No income in this selection.",
+    "sources": "No sources yet. Add who pays you: an employer, a tenant, a fund."
+  },
   "errors": {
     "sourceName": "A name of 1 to 100 characters.",
     "sourceTaken": "Another source has this name.",

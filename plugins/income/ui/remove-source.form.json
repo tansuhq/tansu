@@ -1,0 +1,21 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "income:forms.removeSource",
+  "fields": [
+    {
+      "name": "moveTo",
+      "label": "income:fields.moveTo",
+      "input": "select",
+      "options": {
+        "path": "sources/options"
+      },
+      "help": "income:help.moveTo"
+    }
+  ],
+  "submit": {
+    "method": "DELETE",
+    "path": "sources",
+    "label": "income:actions.remove"
+  }
+}
