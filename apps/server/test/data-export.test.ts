@@ -120,6 +120,7 @@ describe("the export and import routes on the toy plugins", () => {
     expect([...files.keys()].sort()).toEqual([
       "expenses.json",
       "expenses/categories.csv",
+      "expenses/recurring.csv",
       "expenses/transactions.csv",
       "greeting-consumer.json",
       "greeting-consumer/names.csv",
