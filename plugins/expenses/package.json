@@ -37,6 +37,9 @@
       "monthly-expenses@1",
       "expenses.ingest@1"
     ],
+    "optional": [
+      "monthly-income@1"
+    ],
     "runtimes": [
       "node",
       "workerd"

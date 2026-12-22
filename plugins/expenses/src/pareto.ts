@@ -48,29 +48,32 @@ export function readParetoQuery(query: Record<string, string | undefined>, now: 
   return { by, range, limit };
 }
 
+const amount = sql<number>`sum(${transactions.amount})`.mapWith(Number);
+
+/** What each category with transactions in `range` made, net of refunds, in creation order. */
+export const categorySums = ({ db }: Pick<HostApi, "db">, range: Range) =>
+  db
+    .select({ id: categories.id, label: categories.name, amount })
+    .from(transactions)
+    .innerJoin(categories, eq(categories.id, transactions.categoryId))
+    .where(and(...inRange(range)))
+    .groupBy(categories.id)
+    .orderBy(categories.id);
+
 /** Who the money goes to: the items by descending spending, the largest first. */
 export async function pareto(
   { db, instance }: Pick<HostApi, "db" | "instance">,
   { by, range, limit }: ParetoQuery,
 ): Promise<Pareto> {
-  const amount = sql<number>`sum(${transactions.amount})`.mapWith(Number);
-  const where = and(...inRange(range));
   const sums: { id: string; label: string; amount: number }[] = [];
   if (by === "category") {
-    const found = await db
-      .select({ id: categories.id, label: categories.name, amount })
-      .from(transactions)
-      .innerJoin(categories, eq(categories.id, transactions.categoryId))
-      .where(where)
-      .groupBy(categories.id)
-      .orderBy(categories.id);
-    for (const { id, ...item } of found) sums.push({ ...item, id: String(id) });
+    for (const { id, ...item } of await categorySums({ db }, range)) sums.push({ ...item, id: String(id) });
   } else {
     // Spellings that differ only in case are one merchant, under the first of them.
     const found = await db
       .select({ merchant: transactions.merchant, amount })
       .from(transactions)
-      .where(where)
+      .where(and(...inRange(range)))
       .groupBy(transactions.merchant)
       .orderBy(transactions.merchant);
     const merged = new Map<string, { id: string; label: string; amount: number }>();

@@ -311,6 +311,9 @@ export function treemapOption(chart: TreemapChart, data: TreemapData, colours: C
   };
 }
 
+/** The room right of a sankey's last nodes, for their names; a longer one is cut, and the tooltip has it whole. */
+const SANKEY_LABEL = 130;
+
 /** A plain ECharts option for a sankey: nodes coloured by role, links in their source's colour, faded. */
 export function sankeyOption(chart: SankeyChart, data: SankeyData, colours: ChartColours, format: FormatOptions) {
   const formatter = valueFormatter(chart, format);
@@ -323,7 +326,17 @@ export function sankeyOption(chart: SankeyChart, data: SankeyData, colours: Char
         type: "sankey",
         draggable: false,
         nodeAlign: "justify",
-        label: { color: colours.text, formatter: (params: { name: string }) => labelOf.get(params.name) ?? "" },
+        left: 0,
+        right: SANKEY_LABEL + 10,
+        // A line of text between small nodes, less when there are so many that the gaps would fill the chart.
+        nodeGap: Math.min(12, 200 / Math.max(1, data.nodes.length)),
+        label: {
+          color: colours.text,
+          width: SANKEY_LABEL,
+          overflow: "truncate",
+          formatter: (params: { name: string }) => labelOf.get(params.name) ?? "",
+        },
+        labelLayout: { hideOverlap: true },
         lineStyle: { color: "source", opacity: colours.areaOpacity },
         tooltip: {
           valueFormatter: formatter,

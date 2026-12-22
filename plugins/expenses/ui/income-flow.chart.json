@@ -1,0 +1,22 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "expenses:charts.incomeFlow",
+  "data": {
+    "path": "chart/income-flow",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      }
+    }
+  },
+  "chart": {
+    "kind": "sankey",
+    "role": "identity",
+    "format": "money"
+  },
+  "empty": "expenses:empty.flow"
+}

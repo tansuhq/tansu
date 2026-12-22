@@ -18,7 +18,8 @@
     "byCategory": "Spending by category",
     "byCategoryYear": "By category, last 12 months",
     "paretoCategories": "Categories, largest first",
-    "paretoMerchants": "Merchants, largest first"
+    "paretoMerchants": "Merchants, largest first",
+    "incomeFlow": "From income to categories"
   },
   "series": {
     "fixed": "Fixed",
@@ -74,7 +75,11 @@
     "expenses": "No expenses yet. Add the first in the expense log.",
     "period": "No expenses in this selection.",
     "categories": "No categories: add one to record expenses.",
-    "recurring": "Nothing recurring yet. Add rent, a subscription or a bill, and it is recorded every month."
+    "recurring": "Nothing recurring yet. Add rent, a subscription or a bill, and it is recorded every month.",
+    "flow": "No income or expenses in this period."
+  },
+  "unavailable": {
+    "income": "Install an income plugin to see income flow into categories."
   },
   "errors": {
     "categoryName": "A name of 1 to 100 characters.",

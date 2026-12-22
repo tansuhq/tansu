@@ -18,7 +18,8 @@
     "byCategory": "Spese per categoria",
     "byCategoryYear": "Per categoria, ultimi 12 mesi",
     "paretoCategories": "Categorie, dalla più grande",
-    "paretoMerchants": "Esercenti, dal più grande"
+    "paretoMerchants": "Esercenti, dal più grande",
+    "incomeFlow": "Dalle entrate alle categorie"
   },
   "series": {
     "fixed": "Fisse",
@@ -74,7 +75,11 @@
     "expenses": "Ancora nessuna spesa. Aggiungi la prima nel registro.",
     "period": "Nessuna spesa in questa selezione.",
     "categories": "Nessuna categoria: aggiungine una per registrare le spese.",
-    "recurring": "Ancora niente di ricorrente. Aggiungi l'affitto, un abbonamento o una bolletta: verrà registrata ogni mese."
+    "recurring": "Ancora niente di ricorrente. Aggiungi l'affitto, un abbonamento o una bolletta: verrà registrata ogni mese.",
+    "flow": "Nessuna entrata o spesa in questo periodo."
+  },
+  "unavailable": {
+    "income": "Installa un plugin per le entrate per vedere come si dividono tra le categorie."
   },
   "errors": {
     "categoryName": "Un nome da 1 a 100 caratteri.",

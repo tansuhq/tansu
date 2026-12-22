@@ -37,7 +37,11 @@ const allBlocks = () => [
 
 let harness: Harness;
 beforeEach(async () => {
-  harness = await createHarness({ dir, plugin });
+  harness = await createHarness({
+    dir,
+    plugin,
+    providers: { "monthly-income@1": { series: async () => [], sources: async () => [] } },
+  });
 });
 afterEach(() => harness.close());
 
