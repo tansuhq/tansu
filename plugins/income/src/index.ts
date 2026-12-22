@@ -3,7 +3,7 @@ import { announceChanges, provideIncome } from "./contracts.ts";
 import { exportIncome, importIncome } from "./data-export.ts";
 import { entryStore } from "./entries.ts";
 import { ingestIncome } from "./ingest.ts";
-import { incomeRoutes } from "./routes.ts";
+import { chartRoutes, incomeRoutes } from "./routes.ts";
 import { sourceStore } from "./sources.ts";
 
 // The income plugin (ADR 0013): what the household receives, net of tax, by
@@ -19,5 +19,6 @@ export default definePlugin({
     api.exportData(() => exportIncome(api));
     api.importData(importIncome(api, () => changed()));
     api.routes(incomeRoutes(sources, entries));
+    api.routes(chartRoutes(api));
   },
 });

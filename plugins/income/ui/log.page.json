@@ -1,0 +1,52 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "income:pages.log",
+  "filters": [
+    {
+      "id": "period",
+      "input": "month-range",
+      "default": {
+        "last": 12
+      }
+    },
+    {
+      "id": "source",
+      "input": "select",
+      "label": "income:fields.source",
+      "options": {
+        "path": "sources/options"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": "ui/last-month.kpi.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/monthly.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    },
+    {
+      "block": "ui/add-entry.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/entries.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

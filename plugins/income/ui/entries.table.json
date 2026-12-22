@@ -1,0 +1,51 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "income:tables.entries",
+  "data": {
+    "path": "entries",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      },
+      "sourceId": {
+        "filter": "source.value"
+      }
+    }
+  },
+  "columns": [
+    {
+      "field": "month",
+      "label": "income:fields.month",
+      "format": "month",
+      "sortable": true
+    },
+    {
+      "field": "source",
+      "label": "income:fields.source",
+      "sortable": true
+    },
+    {
+      "field": "amount",
+      "label": "income:fields.amount",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    }
+  ],
+  "sort": {
+    "field": "month",
+    "direction": "desc"
+  },
+  "paging": "cursor",
+  "empty": "income:empty.period",
+  "edit": {
+    "form": "ui/edit-entry.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-entry.form.json"
+  }
+}
