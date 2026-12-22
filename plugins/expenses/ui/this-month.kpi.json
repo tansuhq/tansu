@@ -1,0 +1,12 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "expenses:kpi.thisMonth",
+  "data": {
+    "path": "kpi/this-month"
+  },
+  "format": "money",
+  "good": "down",
+  "caption": "expenses:kpi.vsSameDays",
+  "empty": "expenses:empty.expenses"
+}

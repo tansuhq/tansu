@@ -1,0 +1,43 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "expenses:charts.paretoCategories",
+  "data": {
+    "path": "chart/pareto",
+    "params": {
+      "by": "category",
+      "limit": 12,
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      }
+    }
+  },
+  "chart": {
+    "kind": "bar",
+    "y": {
+      "format": "money-compact"
+    },
+    "y2": {
+      "format": "percent",
+      "decimals": 0
+    },
+    "series": [
+      {
+        "key": "amount",
+        "label": "expenses:series.amount",
+        "role": "ink"
+      },
+      {
+        "key": "cumulative",
+        "label": "expenses:series.cumulative",
+        "role": "neutral",
+        "kind": "line",
+        "axis": "right"
+      }
+    ]
+  },
+  "empty": "expenses:empty.period"
+}

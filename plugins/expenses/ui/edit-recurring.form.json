@@ -1,0 +1,61 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "expenses:forms.editRecurring",
+  "fields": [
+    {
+      "name": "amount",
+      "label": "expenses:fields.amount",
+      "input": "money",
+      "required": true
+    },
+    {
+      "name": "categoryId",
+      "label": "expenses:fields.category",
+      "input": "select",
+      "required": true,
+      "options": {
+        "path": "categories/options"
+      }
+    },
+    {
+      "name": "day",
+      "label": "expenses:fields.day",
+      "input": "number",
+      "required": true,
+      "min": 1,
+      "max": 31,
+      "help": "expenses:help.day"
+    },
+    {
+      "name": "firstMonth",
+      "label": "expenses:fields.firstMonth",
+      "input": "month",
+      "required": true,
+      "help": "expenses:help.firstMonth"
+    },
+    {
+      "name": "lastMonth",
+      "label": "expenses:fields.lastMonth",
+      "input": "month",
+      "help": "expenses:help.lastMonth"
+    },
+    {
+      "name": "merchant",
+      "label": "expenses:fields.merchant",
+      "input": "text",
+      "maxLength": 200
+    },
+    {
+      "name": "description",
+      "label": "expenses:fields.description",
+      "input": "text",
+      "maxLength": 1000
+    }
+  ],
+  "submit": {
+    "method": "PATCH",
+    "path": "recurring",
+    "label": "expenses:actions.edit"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "expenses:tables.transactions",
+  "data": {
+    "path": "transactions",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      },
+      "categoryId": {
+        "filter": "category.value"
+      }
+    }
+  },
+  "columns": [
+    {
+      "field": "date",
+      "label": "expenses:fields.date",
+      "format": "date",
+      "sortable": true
+    },
+    {
+      "field": "merchant",
+      "label": "expenses:fields.merchant",
+      "sortable": true
+    },
+    {
+      "field": "category",
+      "label": "expenses:fields.category",
+      "sortable": true
+    },
+    {
+      "field": "amount",
+      "label": "expenses:fields.amount",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    }
+  ],
+  "sort": {
+    "field": "date",
+    "direction": "desc"
+  },
+  "paging": "cursor",
+  "empty": "expenses:empty.period",
+  "edit": {
+    "form": "ui/edit-transaction.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-transaction.form.json"
+  }
+}

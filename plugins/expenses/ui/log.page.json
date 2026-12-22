@@ -1,0 +1,38 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "expenses:pages.log",
+  "filters": [
+    {
+      "id": "period",
+      "input": "month-range",
+      "default": {
+        "last": 12
+      }
+    },
+    {
+      "id": "category",
+      "input": "select",
+      "label": "expenses:fields.category",
+      "options": {
+        "path": "categories/options"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": "ui/add-transaction.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/transactions.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

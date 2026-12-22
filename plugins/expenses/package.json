@@ -25,6 +25,9 @@
     "@tansuhq/sdk": "0.0.0",
     "drizzle-orm": "1.0.0-rc.6"
   },
+  "devDependencies": {
+    "@tansuhq/ui": "0.0.0"
+  },
   "tansu": {
     "manifest": 1,
     "id": "expenses",
@@ -39,6 +42,85 @@
       "workerd"
     ],
     "migrations": "migrations",
-    "locales": "locales"
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "log",
+          "title": "expenses:pages.log",
+          "spec": "ui/log.page.json"
+        },
+        {
+          "id": "analysis",
+          "title": "expenses:pages.analysis",
+          "spec": "ui/analysis.page.json"
+        },
+        {
+          "id": "recurring",
+          "title": "expenses:pages.recurring",
+          "spec": "ui/recurring.page.json"
+        },
+        {
+          "id": "categories",
+          "title": "expenses:pages.categories",
+          "spec": "ui/categories.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "this-month",
+          "title": "expenses:kpi.thisMonth",
+          "spec": "ui/this-month.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "monthly",
+          "title": "expenses:charts.monthly",
+          "spec": "ui/monthly.chart.json",
+          "size": {
+            "w": 8,
+            "h": 3
+          }
+        },
+        {
+          "id": "by-category",
+          "title": "expenses:charts.byCategoryYear",
+          "spec": "ui/by-category-year.chart.json",
+          "size": {
+            "w": 6,
+            "h": 3
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "log",
+          "icon": "receipt",
+          "weight": 20,
+          "group": "expenses:name"
+        },
+        {
+          "page": "analysis",
+          "icon": "chart-pie",
+          "weight": 21,
+          "group": "expenses:name"
+        },
+        {
+          "page": "recurring",
+          "icon": "calendar",
+          "weight": 22,
+          "group": "expenses:name"
+        },
+        {
+          "page": "categories",
+          "icon": "tag",
+          "weight": 23,
+          "group": "expenses:name"
+        }
+      ]
+    }
   }
 }
