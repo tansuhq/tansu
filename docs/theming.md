@@ -2,7 +2,7 @@
 
 How Tansu looks is data: a theme is a set of token values, installed and switched at runtime. The decision is [ADR 0010](adr/0010-theming.md).
 
-> Status: the token set and the skeleton theme are in (`packages/ui/src/tokens.css`, `themes/default`); `verify` runs `tansu theme check themes/default` for tokens, `theme.css` restrictions, contrast and fonts, and the install pipeline runs the same check on every theme it installs. The palette comes later: the default theme's palette has its own design PR in M3, merged by a human.
+> Status: the token set (`packages/ui/src/tokens.css`) and the default theme (`themes/default`) are in; `verify` runs `tansu theme check themes/default` for tokens, `theme.css` restrictions, contrast and fonts, and the install pipeline runs the same check on every theme it installs.
 
 ## Three layers
 
@@ -42,7 +42,7 @@ Data colours are roles. The shell resolves them for charts when it builds an opt
 | `--color-neutral` | Context: last year, a benchmark, a total. |
 | `--color-id-1` … `--color-id-9` | Identity hues for categories, accounts, instruments. |
 
-Nine identity hues is the ceiling: past nine, items share `--color-neutral`, because more hues stop being distinguishable. Items take hues by creation order, so a new category is appended and existing colours never move. Dark mode uses lighter variants of the same hues, not the same values.
+Nine identity hues is the ceiling: past nine, items share `--color-neutral`, because more hues stop being distinguishable. Items take hues by creation order, so a new category is appended and existing colours never move. Dark mode uses its own steps of the same hues, not the same values.
 
 ### Shape
 
@@ -142,7 +142,15 @@ Validates a theme before publishing, and runs at install:
 | `--press-lift`, `--press-depth` | 2px (onto the 5px shadow), 3px (to no shadow) |
 | `--space-card` | 16px |
 
-**Palette:** drawn from the tansu itself: light warm wood for surfaces, black iron hardware for ink, one accent colour for chrome. The values, the dark mode and the nine identity hues come in their own PR, with screenshots on synthetic data, before any component work depends on them, and a human merges it. Until then the skeleton theme uses greys that pass the contrast check.
+**Palette:** drawn from the tansu itself. Surfaces are light wood, ink is the black of its iron fittings, and the one accent, on chrome only, is indigo, the dye. Dark mode is the same wood in shadow, with ink turned light, so that outlines and the main series stay visible.
+
+| | Light | Dark |
+|---|---|---|
+| background, surface | `#efe5d4`, `#fbf6ec` | `#16120e`, `#211b16` |
+| ink, primary | `#1f1b18`, `#2f4a80` | `#d9cbb5`, `#a3b8e8` |
+| good, bad | `#2f7a4c`, `#8f1f18` | `#86d3a2`, `#e2665a` |
+
+The nine identity hues, in order: teal, brick, moss, blue, persimmon, plum, ochre, violet, leaf. The order is chosen, not decorative: neighbours in a stack or a pie are the pairs a reader has to tell apart. A test measures it in both modes (`packages/cli/test/default-palette.test.ts`): neighbours are at least 15 apart in OKLab (times 100) and at least 8 with red or green cones missing; any two hues are at least 10 and 6 apart. Good and bad differ in lightness too, for the same reason. Changing a hue means passing that test again.
 
 **Fonts:** self-hosted (Fontsource packages), latin subsets precached by the PWA, others loaded on demand.
 

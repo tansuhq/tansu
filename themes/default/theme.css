@@ -1,33 +1,34 @@
 /*
- * The default theme's skeleton (docs/theming.md, The default theme): its
- * structure is final; its colours are placeholder greys that pass the
- * contrast pairs, until the palette's own design PR (M3) replaces them.
+ * The default theme (docs/theming.md): the wood and the iron of a tansu, and
+ * indigo for the chrome. The order of the identity hues is what keeps
+ * neighbours apart under a colour-vision deficiency: a test measures it
+ * (packages/cli/test/default-palette.test.ts).
  */
 :root {
-  --color-background: #f2f2f2;
-  --color-surface: #ffffff;
-  --color-surface-raised: #ffffff;
-  --color-surface-sunken: #e8e8e8;
-  --color-text: #1a1a1a;
-  --color-text-muted: #545454;
-  --color-ink: #111111;
-  --color-border-subtle: #cccccc;
-  --color-primary: #333333;
-  --color-primary-text: #ffffff;
-  --color-focus: #1a1a1a;
-  --color-good: #3a3a3a;
-  --color-bad: #5a5a5a;
-  --color-bad-soft: #a3a3a3;
-  --color-neutral: #757575;
-  --color-id-1: #1f1f1f;
-  --color-id-2: #2b2b2b;
-  --color-id-3: #383838;
-  --color-id-4: #454545;
-  --color-id-5: #525252;
-  --color-id-6: #5f5f5f;
-  --color-id-7: #6c6c6c;
-  --color-id-8: #797979;
-  --color-id-9: #868686;
+  --color-background: #efe5d4;
+  --color-surface: #fbf6ec;
+  --color-surface-raised: #fffbf3;
+  --color-surface-sunken: #e7dac5;
+  --color-text: #2a211a;
+  --color-text-muted: #625446;
+  --color-ink: #1f1b18;
+  --color-border-subtle: #d8c8ae;
+  --color-primary: #2f4a80;
+  --color-primary-text: #fbf6ec;
+  --color-focus: #2f4a80;
+  --color-good: #2f7a4c;
+  --color-bad: #8f1f18;
+  --color-bad-soft: #dc9a86;
+  --color-neutral: #8a7966;
+  --color-id-1: #0699a4;
+  --color-id-2: #aa2a49;
+  --color-id-3: #7d8f00;
+  --color-id-4: #5b84e7;
+  --color-id-5: #c8755f;
+  --color-id-6: #79306f;
+  --color-id-7: #876706;
+  --color-id-8: #7656bf;
+  --color-id-9: #0e6132;
 
   --radius-sm: 0;
   --radius-md: 0;
@@ -35,7 +36,7 @@
   --border-width: 2px;
   --border-width-strong: 3px;
   --border-width-hairline: 1px;
-  --shadow-color: #111111;
+  --shadow-color: #1f1b18;
   --shadow-blur: 0;
   --shadow-sm: 3px;
   --shadow-md: 4px;
@@ -53,29 +54,29 @@
 }
 
 :root[data-mode="dark"] {
-  --color-background: #121212;
-  --color-surface: #1c1c1c;
-  --color-surface-raised: #262626;
-  --color-surface-sunken: #0d0d0d;
-  --color-text: #ededed;
-  --color-text-muted: #ababab;
-  --color-ink: #e6e6e6;
-  --color-border-subtle: #3a3a3a;
-  --color-primary: #d9d9d9;
-  --color-primary-text: #121212;
-  --color-focus: #f5f5f5;
-  --color-good: #e0e0e0;
-  --color-bad: #bdbdbd;
-  --color-bad-soft: #6b6b6b;
-  --color-neutral: #9a9a9a;
-  --color-id-1: #f2f2f2;
-  --color-id-2: #e3e3e3;
-  --color-id-3: #d4d4d4;
-  --color-id-4: #c5c5c5;
-  --color-id-5: #b6b6b6;
-  --color-id-6: #a7a7a7;
-  --color-id-7: #989898;
-  --color-id-8: #898989;
-  --color-id-9: #7a7a7a;
+  --color-background: #16120e;
+  --color-surface: #211b16;
+  --color-surface-raised: #2c251e;
+  --color-surface-sunken: #100d0a;
+  --color-text: #efe6d8;
+  --color-text-muted: #b9aa95;
+  --color-ink: #d9cbb5;
+  --color-border-subtle: #43382d;
+  --color-primary: #a3b8e8;
+  --color-primary-text: #16120e;
+  --color-focus: #a3b8e8;
+  --color-good: #86d3a2;
+  --color-bad: #e2665a;
+  --color-bad-soft: #87453a;
+  --color-neutral: #988975;
+  --color-id-1: #25aeba;
+  --color-id-2: #c4485e;
+  --color-id-3: #99a602;
+  --color-id-4: #4071c3;
+  --color-id-5: #db8169;
+  --color-id-6: #a24aa0;
+  --color-id-7: #a67d24;
+  --color-id-8: #998de0;
+  --color-id-9: #317a40;
   --shadow-color: #000000;
 }
