@@ -15,7 +15,7 @@ import { transaction } from "./transaction.ts";
 export const LANGUAGES = ["en", "it"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** The instance settings: what plugins see as `api.instance`, plus the default UI language. */
+/** The instance settings: what plugins see as `api.instance`. */
 export type InstanceSettings = Instance & { language: Language };
 
 /** The owner of the core's own rows in `_tansu_settings`; a plugin id cannot start with `_`. */

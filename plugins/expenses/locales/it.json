@@ -1,1 +1,9 @@
-{ "name": "Spese" }
+{
+  "name": "Spese",
+  "errors": {
+    "categoryName": "Un nome da 1 a 100 caratteri.",
+    "categoryTaken": "Un'altra categoria ha già questo nome.",
+    "categoryInUse": "Questa categoria contiene spese: scegli la categoria a cui passano.",
+    "categoryTarget": "Scegli un'altra categoria esistente."
+  }
+}

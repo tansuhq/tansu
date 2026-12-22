@@ -1,1 +1,9 @@
-{ "name": "Expenses" }
+{
+  "name": "Expenses",
+  "errors": {
+    "categoryName": "A name of 1 to 100 characters.",
+    "categoryTaken": "Another category has this name.",
+    "categoryInUse": "This category has expenses: choose the category that takes them over.",
+    "categoryTarget": "Choose another existing category."
+  }
+}

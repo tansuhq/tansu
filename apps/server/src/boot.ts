@@ -76,11 +76,12 @@ export const PROVISIONAL_INSTANCE: Instance = Object.freeze({
   currencyExponent: 2,
   numberLocale: "en-US",
   timeZone: "UTC",
+  language: "en",
 });
 
-/** The settings plugins see, without the UI language. */
-const instanceOf = ({ baseCurrency, currencyExponent, numberLocale, timeZone }: Instance): Instance =>
-  Object.freeze({ baseCurrency, currencyExponent, numberLocale, timeZone });
+/** The settings plugins see. */
+const instanceOf = ({ baseCurrency, currencyExponent, numberLocale, timeZone, language }: Instance): Instance =>
+  Object.freeze({ baseCurrency, currencyExponent, numberLocale, timeZone, language });
 
 /**
  * Boot steps 2 to 7 of docs/architecture/overview.md (contract resolution

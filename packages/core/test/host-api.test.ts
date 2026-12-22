@@ -6,7 +6,13 @@ import type { Database } from "../src/database.ts";
 import { ContractBroker } from "../src/plugins/contracts.ts";
 import { createHostApi, instanceClock, pluginLogger, RegistrationClosedError } from "../src/plugins/host-api.ts";
 
-const instance = { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "Pacific/Auckland" };
+const instance = {
+  baseCurrency: "EUR",
+  currencyExponent: 2,
+  numberLocale: "en-US",
+  timeZone: "Pacific/Auckland",
+  language: "en",
+};
 
 const contracts = new Map(
   [
@@ -100,7 +106,13 @@ describe("createHostApi", () => {
 
   it("swaps the instance it serves, and the clock's time zone with it, when setup stores new settings", () => {
     const h = handle();
-    h.setInstance({ ...instance, baseCurrency: "JPY", currencyExponent: 0, timeZone: "America/Los_Angeles" });
+    h.setInstance({
+      ...instance,
+      baseCurrency: "JPY",
+      currencyExponent: 0,
+      timeZone: "America/Los_Angeles",
+      language: "en",
+    });
     expect(h.api.instance).toEqual({
       ...instance,
       baseCurrency: "JPY",

@@ -29,3 +29,6 @@ export const transactions = table("transactions", {
   externalId: text("external_id"),
   version: integer().notNull().default(1),
 });
+
+/** Things done once in the instance's life. */
+export const flags = table("flags", { name: text().primaryKey() });

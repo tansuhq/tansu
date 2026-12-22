@@ -45,6 +45,7 @@ export const TEST_INSTANCE: Instance = Object.freeze({
   currencyExponent: 2,
   numberLocale: "en-US",
   timeZone: "UTC",
+  language: "en",
 });
 export const TEST_NOW = "2030-01-15T09:30:00.000Z";
 /** The user a request runs as unless the test says otherwise. */
