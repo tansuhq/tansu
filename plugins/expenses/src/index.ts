@@ -1,5 +1,6 @@
 import { definePlugin } from "@tansuhq/sdk";
 import { categoryStore } from "./categories.ts";
+import { announceChanges, provideExpenses } from "./contracts.ts";
 import { categoryRoutes, transactionRoutes } from "./routes.ts";
 import { transactionStore } from "./transactions.ts";
 
@@ -8,8 +9,10 @@ import { transactionStore } from "./transactions.ts";
 // register here as their slices land (docs/roadmap.md, M3).
 export default definePlugin({
   setup(api) {
-    const categories = categoryStore(api);
-    const transactions = transactionStore(api, categories);
+    const changed = announceChanges(api);
+    const categories = categoryStore(api, () => changed());
+    const transactions = transactionStore(api, categories, changed);
+    provideExpenses(api, categories, transactions);
     api.routes((app) => {
       categoryRoutes(categories)(app);
       transactionRoutes(transactions)(app);

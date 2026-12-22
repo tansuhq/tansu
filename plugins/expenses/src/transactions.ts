@@ -28,9 +28,12 @@ export type TransactionQuery = {
   from: string | null;
   to: string | null;
   categoryId: number | null;
+  /** The exact name, as stored. */
+  merchant: string | null;
 };
 
-const readCursor = (cursor: string, sort: Sort): TransactionQuery["after"] => {
+/** The cursor of a page sorted by `sort`, or null when it is not one. */
+export const readCursor = (cursor: string, sort: Sort): TransactionQuery["after"] => {
   try {
     const value: unknown = JSON.parse(cursor);
     if (!Array.isArray(value) || value.length !== 2 || !isId(value[1])) return null;
@@ -60,7 +63,7 @@ export function readTransactionQuery(query: Record<string, string | undefined>):
   const category = given("categoryId");
   const categoryId = category === null ? null : Number(category);
   if (categoryId !== null && !isId(categoryId)) return "categoryId is a category's id";
-  return { sort: sort as Sort, direction, limit, after, from, to, categoryId };
+  return { sort: sort as Sort, direction, limit, after, from, to, categoryId, merchant: null };
 }
 
 type Values = Pick<
@@ -71,7 +74,12 @@ type Versioned = { id: number; version: number };
 
 export type TransactionStore = ReturnType<typeof transactionStore>;
 
-export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: findCategory }: CategoryStore) {
+/** `changed` hears the months each write touched. */
+export function transactionStore(
+  { db }: Pick<HostApi, "db">,
+  { ready, find: findCategory }: CategoryStore,
+  changed: (months: string[]) => void,
+) {
   const find = async (id: number) => (await db.select().from(transactions).where(eq(transactions.id, id)).limit(1))[0];
 
   /** The body of a write as a row's values, or every field that is wrong with it. */
@@ -110,7 +118,7 @@ export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: fin
     and(eq(transactions.id, id), eq(transactions.version, version), isNull(transactions.source));
 
   return {
-    async list({ sort, direction, limit, after, from, to, categoryId }: TransactionQuery) {
+    async list({ sort, direction, limit, after, from, to, categoryId, merchant }: TransactionQuery) {
       await ready();
       const by = SORTS[sort];
       const [order, compare] = direction === "asc" ? [asc, sql.raw(">")] : [desc, sql.raw("<")];
@@ -118,6 +126,7 @@ export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: fin
         from === null ? undefined : gte(transactions.date, `${from}-01`),
         to === null ? undefined : lte(transactions.date, `${to}-31`),
         categoryId === null ? undefined : eq(transactions.categoryId, categoryId),
+        merchant === null ? undefined : eq(transactions.merchant, merchant),
         after === null ? undefined : sql`(${by}, ${transactions.id}) ${compare} (${after[0]}, ${after[1]})`,
       ];
       const found = await db
@@ -132,6 +141,7 @@ export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: fin
           merchant: transactions.merchant,
           description: transactions.description,
           source: transactions.source,
+          externalId: transactions.externalId,
           sortValue: by,
         })
         .from(transactions)
@@ -142,9 +152,7 @@ export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: fin
       const page = found.slice(0, limit);
       const last = found.length > limit ? page.at(-1) : undefined;
       return {
-        // A `sourceUrl` makes the table's row read-only; one that is not a
-        // web address shows no link (docs/ui/declarative-spec.md, table).
-        rows: page.map(({ sortValue, source, ...row }) => (source === null ? row : { ...row, sourceUrl: source })),
+        rows: page.map(({ sortValue, ...row }) => row),
         nextCursor: last ? JSON.stringify([last.sortValue, last.id]) : null,
       };
     },
@@ -154,6 +162,7 @@ export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: fin
       const read = await readValues(body);
       if ("refused" in read) return read;
       const [row] = await db.insert(transactions).values(read.values).returning({ id: transactions.id });
+      changed([read.values.date.slice(0, 7)]);
       return row as { id: number };
     },
 
@@ -163,12 +172,14 @@ export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: fin
       if ("refused" in current) return current;
       const read = await readValues(body, current);
       if ("refused" in read) return read;
-      const changed = await db
+      const written = await db
         .update(transactions)
         .set({ ...read.values, version: target.version + 1 })
         .where(at(target))
         .returning({ id: transactions.id, version: transactions.version });
-      return changed[0] ?? { refused: "stale" };
+      if (!written[0]) return { refused: "stale" };
+      changed([...new Set([current.date.slice(0, 7), read.values.date.slice(0, 7)])].sort());
+      return written[0];
     },
 
     async remove(target: Versioned): Promise<{ id: number } | Refusal> {
@@ -176,7 +187,9 @@ export function transactionStore({ db }: Pick<HostApi, "db">, { ready, find: fin
       const current = await editable(target);
       if ("refused" in current) return current;
       const removed = await db.delete(transactions).where(at(target)).returning({ id: transactions.id });
-      return removed[0] ?? { refused: "stale" };
+      if (!removed[0]) return { refused: "stale" };
+      changed([current.date.slice(0, 7)]);
+      return removed[0];
     },
   };
 }
