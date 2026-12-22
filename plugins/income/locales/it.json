@@ -1,0 +1,18 @@
+{
+  "name": "Entrate",
+  "errors": {
+    "sourceName": "Un nome da 1 a 100 caratteri.",
+    "sourceTaken": "Un'altra fonte ha già questo nome.",
+    "kind": "Scegli uno dei tipi.",
+    "sourceInUse": "Questa fonte contiene entrate: scegli la fonte a cui passano.",
+    "sourceTarget": "Scegli un'altra fonte esistente.",
+    "month": "Un mese esistente, per esempio 01/2030.",
+    "amount": "Un importo in cifre.",
+    "source": "Scegli una delle fonti."
+  },
+  "ingest": {
+    "invalid": "Nella riga il mese, l'importo o la fonte manca o è sbagliata.",
+    "duplicate": "Un'altra riga dell'importazione ha lo stesso identificativo.",
+    "out_of_scope": "Il mese della riga è fuori dai mesi di questa importazione."
+  }
+}

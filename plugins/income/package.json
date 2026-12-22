@@ -1,0 +1,43 @@
+{
+  "name": "@tansuhq/plugin-income",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
+    "@tansuhq/sdk": "0.0.0",
+    "drizzle-orm": "1.0.0-rc.6"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "income",
+    "kind": "domain",
+    "provides": [
+      "monthly-income@1",
+      "income.ingest@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "migrations": "migrations",
+    "locales": "locales"
+  }
+}

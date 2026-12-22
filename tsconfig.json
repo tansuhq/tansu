@@ -53,6 +53,12 @@
       "path": "plugins/expenses/tsconfig.test.json"
     },
     {
+      "path": "plugins/income"
+    },
+    {
+      "path": "plugins/income/tsconfig.test.json"
+    },
+    {
       "path": "e2e"
     }
   ]

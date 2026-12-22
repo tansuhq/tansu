@@ -28,9 +28,20 @@ describe("the demo household", () => {
     harness.close();
   });
 
+  it("imports into the income plugin, sources with their kind included", async () => {
+    const file = JSON.parse(cli("--plugin", "income").stdout);
+    const dir = join(root, "plugins/income");
+    const harness = await createHarness({ dir, plugin: await pluginAt(dir) });
+    const [sources, entries] = file.tables.map(({ rows }: { rows: unknown[] }) => rows.length);
+    expect(sources).toBeGreaterThan(1);
+    expect(await harness.runImport(file)).toEqual({ inserted: sources + entries, updated: 0, skipped: 0 });
+    expect(await harness.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: entries });
+    harness.close();
+  });
+
   it("refuses a plugin it has no file for", () => {
     const { status, stderr } = cli("--plugin", "weather");
     expect(status).toBe(1);
-    expect(stderr).toContain("--plugin is one of expenses");
+    expect(stderr).toContain("--plugin is one of expenses, income");
   });
 });

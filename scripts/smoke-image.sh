@@ -61,5 +61,5 @@ ready="$(docker exec "$name" node -e '
   const rows = db.prepare("SELECT plugin_id, state FROM _tansu_plugins WHERE source = ? ORDER BY plugin_id").all("standard");
   console.log(rows.map((r) => r.plugin_id + ":" + r.state).join(" "));
 ')"
-[ "$ready" = "expenses:ready greeting-consumer:ready greeting-provider:ready" ] || fail "standard plugins: got '$ready'"
+[ "$ready" = "expenses:ready greeting-consumer:ready greeting-provider:ready income:ready" ] || fail "standard plugins: got '$ready'"
 echo "smoke: the standard plugins are ready"
