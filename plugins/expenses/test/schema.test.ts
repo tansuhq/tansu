@@ -4,7 +4,7 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
 import { nameKey } from "../src/names.ts";
-import { categories, transactions } from "../src/schema.ts";
+import { categories, flags, transactions } from "../src/schema.ts";
 
 const dir = new URL("..", import.meta.url).pathname;
 let harness: Harness;
@@ -35,7 +35,7 @@ const refusal = async (write: Promise<unknown>) => {
 };
 
 describe("the expenses tables", () => {
-  it.each([categories, transactions])("are mirrored by the Drizzle definitions (%#)", (table) => {
+  it.each([categories, transactions, flags])("are mirrored by the Drizzle definitions (%#)", (table) => {
     const { name, columns, foreignKeys } = getTableConfig(table);
     const sql = harness.sql.all(`PRAGMA table_info(${name})`) as {
       name: string;

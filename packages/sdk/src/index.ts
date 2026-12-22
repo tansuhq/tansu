@@ -43,6 +43,7 @@ export {
   type McpTool,
   type PluginDefinition,
   type Role,
+  type RouteContext,
   type RouteEnv,
   type RouteUser,
 } from "./host-api.ts";

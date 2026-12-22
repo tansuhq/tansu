@@ -1,6 +1,6 @@
 import type { IngestResult } from "@tansuhq/contracts";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import type { z } from "zod";
 import type { HttpFetch } from "./http.ts";
 
@@ -13,6 +13,8 @@ export type Role = "admin" | "editor" | "viewer";
 /** What a plugin route reads from `c.get("user")`. */
 export type RouteUser = { id: number; role: Role };
 export type RouteEnv = { Variables: { user: RouteUser } };
+/** What a route handler receives, for handlers and helpers written outside `routes()`. */
+export type RouteContext = Context<RouteEnv>;
 
 import type { Cadence } from "./cadence.ts";
 import type { ExportHandler, ImportHandler } from "./data-export.ts";
@@ -47,6 +49,8 @@ export type Instance = {
   currencyExponent: number;
   numberLocale: string;
   timeZone: string;
+  /** The instance's default language, such as `en` or `it`: for text a plugin stores, not for what the UI shows. */
+  language: string;
 };
 
 export type Clock = {

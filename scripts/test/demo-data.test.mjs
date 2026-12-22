@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { STARTER_CATEGORIES } from "../../plugins/expenses/src/starter-categories.ts";
 import { household } from "../demo-data/household.mjs";
 
 const today = "2031-05-17";
@@ -58,6 +59,11 @@ describe("the synthetic household", () => {
     assert.ok(data.expenses.some((row) => row.merchant === null));
     const freelance = new Set(data.income.filter((r) => r.source === "Freelance work").map((r) => r.month));
     assert.ok(freelance.has("2030-07") && !freelance.has("2030-08") && freelance.has("2030-09"));
+  });
+
+  it("spends in the starter categories, and in every one of them", () => {
+    const used = new Set(data.expenses.map((row) => row.category));
+    assert.deepEqual([...used].sort(), STARTER_CATEGORIES.map((starter) => starter.en).sort());
   });
 
   it("is plausible: seasonal, and spends less than it earns over a year", () => {
