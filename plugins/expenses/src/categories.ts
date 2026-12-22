@@ -14,7 +14,7 @@ type Versioned = { id: number; version: number };
 export type CategoryStore = ReturnType<typeof categoryStore>;
 
 /** `changed` hears of each write: a category can touch every month. */
-export function categoryStore(api: Pick<HostApi, "db" | "instance">, changed: () => void) {
+export function categoryStore(api: Pick<HostApi, "db" | "transaction" | "instance">, changed: () => void) {
   const { db } = api;
 
   // The instance's language is unknown until the admin's setup, which comes
@@ -114,17 +114,18 @@ export function categoryStore(api: Pick<HostApi, "db" | "instance">, changed: ()
         .where(eq(transactions.categoryId, id))
         .limit(1);
       if (used && moveTo === null) return invalid("moveTo", "categoryInUse");
-      // Moved first: stopping half way leaves an empty category, never an
-      // expense without one. The foreign key refuses the delete otherwise.
-      const moved =
-        moveTo === null
-          ? []
-          : await db
-              .update(transactions)
-              .set({ categoryId: moveTo })
-              .where(eq(transactions.categoryId, id))
-              .returning({ id: transactions.id });
-      await db.delete(categories).where(eq(categories.id, id));
+      const moved = await api.transaction(async (tx) => {
+        const rows =
+          moveTo === null
+            ? []
+            : await tx
+                .update(transactions)
+                .set({ categoryId: moveTo })
+                .where(eq(transactions.categoryId, id))
+                .returning({ id: transactions.id });
+        await tx.delete(categories).where(eq(categories.id, id));
+        return rows;
+      });
       changed();
       return { moved: moved.length };
     },

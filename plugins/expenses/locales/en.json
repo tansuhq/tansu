@@ -10,5 +10,10 @@
     "category": "Choose one of the categories.",
     "merchant": "At most 200 characters.",
     "description": "At most 1000 characters."
+  },
+  "ingest": {
+    "invalid": "The row has a missing or wrong date, amount or category.",
+    "duplicate": "Another row in the batch has the same id.",
+    "out_of_scope": "The row's date is outside the months of this import."
   }
 }

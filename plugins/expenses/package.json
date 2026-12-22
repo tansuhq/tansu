@@ -31,7 +31,8 @@
     "kind": "domain",
     "provides": [
       "expense-transactions@1",
-      "monthly-expenses@1"
+      "monthly-expenses@1",
+      "expenses.ingest@1"
     ],
     "runtimes": [
       "node",

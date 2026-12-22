@@ -7,7 +7,7 @@
     "lib": ["ES2024"],
     "types": ["node"]
   },
-  "include": ["test"],
+  "include": ["locales/*.json", "test"],
   "references": [
     { "path": "./tsconfig.json" },
     { "path": "../../packages/sdk/tsconfig.testing.json" },
