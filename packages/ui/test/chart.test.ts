@@ -12,7 +12,7 @@ import {
   treemapOption,
   trendLine,
 } from "../src/chart.ts";
-import { Chart, mountChart } from "../src/chart-entry.ts";
+import { Chart, mountChart, onSize } from "../src/chart-entry.ts";
 import {
   type CartesianChart,
   type CartesianData,
@@ -337,6 +337,46 @@ describe("treemapOption", () => {
     expect(fun?.itemStyle.color).toBe("rgb(4, 0, 0)");
     expect(fun).not.toHaveProperty("children");
     expect(series.levels).toEqual([{ itemStyle: { gapWidth: 3, borderWidth: 0 } }, { itemStyle: { gapWidth: 1 } }]);
+  });
+});
+
+describe("onSize", () => {
+  it("measures again before the one draw, then follows the size, and waits while there is none", () => {
+    const done: string[] = [];
+    let size = { width: 300, height: 0 };
+    const update = onSize(
+      () => size,
+      () => done.push("draw"),
+      () => done.push("resize"),
+    );
+    update();
+    size = { width: 0, height: 256 };
+    update();
+    expect(done).toEqual([]);
+    size = { width: 300, height: 256 };
+    update();
+    update();
+    expect(done).toEqual(["resize", "draw", "resize"]);
+    size = { width: 0, height: 0 };
+    update();
+    expect(done).toHaveLength(3);
+  });
+
+  it("lets a sankey mount without a size, which ECharts alone does not survive", () => {
+    const flow = {
+      nodes: [
+        { key: "a", label: "A" },
+        { key: "b", label: "B" },
+      ],
+      links: [{ source: "a", target: "b", value: 1 }],
+    };
+    const built = sankeyOption({ kind: "sankey", role: "neutral", format: "money" }, flow, colours, format);
+    for (const size of [
+      { width: 300, height: 0 },
+      { width: 0, height: 0 },
+      { width: 60, height: 200 },
+    ])
+      expect(() => mountChart(null, built, size).stop()).not.toThrow();
   });
 });
 
