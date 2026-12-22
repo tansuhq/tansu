@@ -1,10 +1,11 @@
 import { BarChart, LineChart, PieChart, SankeyChart, TreemapChart } from "echarts/charts";
 import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import { type EChartsCoreOption, type EChartsType, init, use } from "echarts/core";
+import { LabelLayout } from "echarts/features";
 import { SVGRenderer } from "echarts/renderers";
 
 // The one ECharts wrapper (ADR 0009, rule 25): only the chart kinds and
-// components the spec uses are registered, and every chart draws as SVG.
+// components the spec uses are registered (LabelLayout runs a series' `labelLayout`), and every chart draws as SVG.
 
 use([
   LineChart,
@@ -15,6 +16,7 @@ use([
   GridComponent,
   LegendComponent,
   TooltipComponent,
+  LabelLayout,
   SVGRenderer,
 ]);
 
