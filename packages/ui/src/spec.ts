@@ -308,12 +308,64 @@ export const SpanSchema = z.strictObject({ sm: COLUMNS.optional(), md: COLUMNS.o
 export type Span = z.infer<typeof SpanSchema>;
 
 export const MAX_PAGE_BLOCKS = 24;
+export const MAX_PAGE_FILTERS = 6;
+
+/** A filter's id, the first part of its references: `period` in `period.from`. */
+const FilterIdSchema = z
+  .string()
+  .regex(/^[a-z][A-Za-z0-9]*$/, "a filter id, such as period")
+  .max(32);
+
+/** Two months, both included. Without a `default` it starts open at both ends. */
+export const MonthRangeFilterSchema = z.strictObject({
+  id: FilterIdSchema,
+  input: z.literal("month-range"),
+  label: SpecKeySchema.optional(),
+  /** The months it starts with: the last so many, the current one included. */
+  default: z.strictObject({ last: z.int().min(1).max(600) }).optional(),
+});
+/** One choice, or none of them. */
+export const SelectFilterSchema = z
+  .strictObject({
+    id: FilterIdSchema,
+    input: z.literal("select"),
+    label: SpecKeySchema,
+    options: z.union([z.array(OptionSchema).min(1).max(MAX_OPTIONS), z.strictObject({ path: DataPathSchema })]),
+    default: OptionSchema.shape.value.optional(),
+  })
+  .check((ctx) => {
+    const { options, default: start } = ctx.value;
+    if (start !== undefined && Array.isArray(options) && !options.some(({ value }) => value === start))
+      ctx.issues.push({ code: "custom", input: start, path: ["default"], message: "not one of the options" });
+  });
+export const PageFilterSchema = z.discriminatedUnion("input", [MonthRangeFilterSchema, SelectFilterSchema]);
+export type PageFilter = z.infer<typeof PageFilterSchema>;
+
+/** The names a param can refer to: `period.from` and `period.to`, or `category.value`. */
+export const filterRefs = ({ id, input }: PageFilter): string[] =>
+  input === "month-range" ? [`${id}.from`, `${id}.to`] : [`${id}.value`];
+
+/** The first reference in a page's blocks to a filter the page lacks, or null. */
+function unknownFilter(page: PageSpec): string | null {
+  const known = new Set((page.filters ?? []).flatMap(filterRefs));
+  for (const { block } of page.blocks) {
+    if (block.type === "form") continue;
+    for (const value of Object.values(block.data.params ?? {}))
+      if (typeof value === "object" && !known.has(value.filter)) return value.filter;
+  }
+  return null;
+}
 
 /** A page as written: each block a file in the package or an inline object. */
 export const PageSpecFileSchema = z.strictObject({
   spec: z.literal(1),
   type: z.literal("page"),
   title: SpecKeySchema,
+  filters: z
+    .array(PageFilterSchema)
+    .max(MAX_PAGE_FILTERS)
+    .refine((filters) => new Set(filters.map(({ id }) => id)).size === filters.length, "two filters share an id")
+    .optional(),
   blocks: z
     .array(z.strictObject({ block: z.union([PackageFileSchema, BlockSpecSchema]), span: SpanSchema.optional() }))
     .min(1)
@@ -381,7 +433,10 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
       if (!parsed.success) return { ok: false, reason: describe(parsed.error, block) };
       blocks.push({ block: withForm(parsed.data), ...(span ? { span } : {}) });
     }
-    return { ok: true, spec: { ...page.data, blocks } };
+    const spec = { ...page.data, blocks };
+    const missing = unknownFilter(spec);
+    if (missing !== null) return { ok: false, reason: `${file}: a param names ${missing}, a filter the page lacks` };
+    return { ok: true, spec };
   } catch (error) {
     return { ok: false, reason: (error as Error).message };
   }

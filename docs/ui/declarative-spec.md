@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas for `kpi`, `chart`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters come in M2; the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi`, `chart`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing.
 
 ## Principles
 
@@ -180,7 +180,15 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 ```
 
 - A 12-column grid; `span` per breakpoint, defaulting to full width. Blocks are files in the package, or inline objects.
-- Filters: `month-range` (`from`, `to`) and `select` (`value`, with `options` as in forms). Filter values live in the URL query, so a page link keeps them.
+- `filters`, at most 6, each with its own `id`, appear above the blocks. A block's param takes a filter's value through a reference; a reference to a filter the page lacks disables the page at boot, and `tansu plugin validate` refuses it.
+
+| `input` | References | Properties |
+|---|---|---|
+| `month-range` | `<id>.from`, `<id>.to`: `YYYY-MM`, both included | `default: { "last": n }`, the last `n` months up to the current one in the instance's time zone; without it the range starts open. `label` is optional ("Period") |
+| `select` | `<id>.value`: the option's value | `label` and `options`, static or `{ path }`, as in forms; `default`, an option's value; without it, all |
+
+- Values live in the page's query string under the reference's name (`?period.from=2030-01&category.value=3`), so a link keeps them; a value left out, or one that does not read, is the default, and an empty one is no filter. An empty filter drops the param, so the endpoint must answer without it. Changing a filter refetches the blocks that use it, and a paged table starts again from its first page. The browser's Back leaves the page.
+- A block file with a reference can also be a Home widget: Home has no filters, so the param is dropped there.
 - A page holds at most 24 blocks.
 
 ## Home

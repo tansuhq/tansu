@@ -28,7 +28,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { chartEmpty, missingSeries, modeOf, themeColours, watchMode } from "./chart.ts";
-import { FormatContext, useScope } from "./context.ts";
+import { FiltersContext, FormatContext, useScope } from "./context.ts";
 import { type BlockView, blockView, startLoad } from "./data.ts";
 import { FormBlock } from "./Form.tsx";
 import { GRID, spanClass } from "./grid.ts";
@@ -112,7 +112,8 @@ export function KpiView({ spec, view }: { spec: KpiSpec; view: BlockView<KpiData
 const kpiEmpty = (data: KpiData) => data.value === null;
 
 function KpiBlock({ plugin, spec }: { plugin: string; spec: KpiSpec }) {
-  const outcome = useOutcome(safeUrl(() => dataUrl(plugin, spec.data)));
+  const filters = useContext(FiltersContext);
+  const outcome = useOutcome(safeUrl(() => dataUrl(plugin, spec.data, filters)));
   return <KpiView spec={spec} view={blockView(outcome, KpiDataSchema, kpiEmpty)} />;
 }
 
@@ -266,18 +267,19 @@ export function EditDialog({ title, onClose, children }: { title: string; onClos
 
 function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
   const scope = useScope();
+  const filters = useContext(FiltersContext);
   const { language } = useContext(FormatContext);
   const collator = useMemo(() => new Intl.Collator(language), [language]);
   const [sort, setSort] = useState<Sort | null>(spec.sort ?? null);
   const [later, setLater] = useState<Later | null>(null);
   const generation = useGeneration(scope);
-  const url = safeUrl(() => tableUrl(plugin, spec, spec.paging === "cursor" ? sort : null, null));
+  const url = safeUrl(() => tableUrl(plugin, spec, spec.paging === "cursor" ? sort : null, null, filters));
   const first = blockView(useOutcome(url), TableDataSchema, (data) => data.rows.length === 0);
   // Later pages belong to one first page, loaded once: a refresh starts again from the first.
   const from = url && `${generation} ${url}`;
   const { view, more } = tableState(spec, from, first, later, sort, collator);
   const onMore = () => {
-    const next = more && safeUrl(() => tableUrl(plugin, spec, sort, more.cursor));
+    const next = more && safeUrl(() => tableUrl(plugin, spec, sort, more.cursor, filters));
     if (!more || !from || !next) return;
     setLater({ from, rows: more.rows, cursor: more.cursor, loading: true, failed: false });
     startLoad(scope, next, (outcome) =>
@@ -348,8 +350,9 @@ export function ChartView({
 const documentRoot = () => (typeof document === "undefined" ? null : document.documentElement);
 
 function ChartBlock({ plugin, spec }: { plugin: string; spec: ChartSpec }) {
+  const filters = useContext(FiltersContext);
   const view = blockView(
-    useOutcome(safeUrl(() => dataUrl(plugin, spec.data))),
+    useOutcome(safeUrl(() => dataUrl(plugin, spec.data, filters))),
     chartDataSchema(spec.chart.kind),
     (data) => chartEmpty(spec.chart.kind, data),
   );
@@ -385,12 +388,13 @@ export function Block({ plugin, spec }: { plugin: string; spec: BlockSpec }) {
   }
 }
 
-/** A declarative page: its title and a 12-column grid of blocks, inside the page's data scope. */
-export function PageView({ plugin, spec }: { plugin: string; spec: PageSpec }) {
+/** A declarative page: its title, its filters when it has some, and a 12-column grid of blocks, inside the page's data scope. */
+export function PageView({ plugin, spec, filters }: { plugin: string; spec: PageSpec; filters?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <section className="flex flex-col gap-grid">
       <h1 className="font-display text-2xl">{t(spec.title)}</h1>
+      {filters}
       <div className={GRID}>
         {spec.blocks.map(({ block, span }, index) => (
           // Blocks have no id of their own; their position in the file is stable.

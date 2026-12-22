@@ -10,6 +10,9 @@ export const FormatContext = createContext<Omit<FormatOptions, "decimals">>({
   language: "en",
 });
 
+/** The values of the page's filters, by reference (`period.from`); empty where there are none, as on Home. */
+export const FiltersContext = createContext<Readonly<Record<string, string>>>({});
+
 /** The data scope of the page a block sits on. */
 export const ScopeContext = createContext<DataScope | null>(null);
 

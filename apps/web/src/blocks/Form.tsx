@@ -23,7 +23,7 @@ export type { FormEvents } from "./form.ts";
 // state and events come from FormBlock, which sends the form and refreshes
 // the page's data once the server accepts it.
 
-const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
+export const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
 const PRIMARY =
   "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
 const SECONDARY =
@@ -205,8 +205,11 @@ export function FormView({
   );
 }
 
-/** The choices of each select that loads them from its own plugin's API: none while loading or after a failure. */
-function useLoadedOptions(plugin: string, spec: FormSpec): Record<string, OptionsData> {
+/** The choices of each select, a form's or a filter's, that loads them from its own plugin's API: none while loading or after a failure. */
+export function useLoadedOptions(
+  plugin: string,
+  spec: { fields: readonly Pick<FormField, "name" | "input" | "options">[] },
+): Record<string, OptionsData> {
   const loading = spec.fields.flatMap((field) =>
     field.input === "select" && field.options && !Array.isArray(field.options)
       ? [{ name: field.name, path: field.options.path }]

@@ -417,6 +417,12 @@
       "actions": "Actions",
       "edit": "Edit",
       "source": "Source"
+    },
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "all": "All",
+      "period": "Period"
     }
   },
   "validation": {
