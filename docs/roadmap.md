@@ -2,7 +2,7 @@
 
 From foundations to v1.0.0. Each row below is one future issue: one contract or behaviour, verifiable on its own, sized for one PR of under about 400 changed lines of production code ([process](process.md#backlog)). Titles are written as the PR title will be. `human` marks a slice in an area that needs a human merge.
 
-M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
+M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; M3's issues (#157 to #174, [milestone M3](https://github.com/tansuhq/tansu/milestone/3)) were created, in working order, when the maintainer started it; each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
 
 ## Gates
 
@@ -88,7 +88,7 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 
 | # | Slice | Done when | |
 |---|---|---|---|
-| M3-01 | `feat(scripts): add the synthetic household generator` | `scripts/demo-data` seeds a plausible, invented household for screenshots and e2e | |
+| M3-01 | `feat(scripts): add the synthetic household generator` | `scripts/demo-data` writes a plausible, invented household for screenshots and e2e; M3-18 loads it | |
 | M3-02 | `feat(theme): add the default palette` | wood, iron and one accent, light and dark, nine identity hues; screenshots on demo data; passes `tansu theme check` | human |
 | M3-03 | `feat(contracts): add the expense contracts` | `expense-transactions@1`, `monthly-expenses@1`, `expenses.ingest@1` with conformance suites | |
 | M3-04 | `feat(expenses): store transactions and categories` | migrations, fixed flag, append-only colour order | |
@@ -102,6 +102,12 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 | M3-12 | `feat(contracts): add the income contracts` | `monthly-income@1`, `income.ingest@1` with conformance suites | |
 | M3-13 | `feat(income): track monthly income by source` | sources with kinds, entries, provider, ingestion, page | |
 | M3-14 | `feat(expenses): show income flowing into categories` | Sankey when `monthly-income@1` is present, degraded message otherwise | |
+| M3-15 | `feat(expenses): ship editable starter categories` | a new instance has a generic set, invented for Tansu; the user renames, removes and adds; nothing comes back once removed | |
+| M3-16 | `feat(sdk): give plugins transactions` | `api.transaction` commits or rolls back as a whole, in the core and the harness | |
+| M3-17 | `feat(web): add page filters` | `month-range` and `select` filters from the declarative spec, kept in the URL | |
+| M3-18 | `feat(expenses): export and import expenses` | the plugin's tables round-trip; the demo household loads through the import | |
+
+M3-15 to M3-18 were added when the issues were written: the maintainer asked for the starter categories, and the other three are parts the docs promise and no slice carried. M3-02 comes last, so the palette is judged on the real expense pages.
 
 ## M4: Balance sheet
 
