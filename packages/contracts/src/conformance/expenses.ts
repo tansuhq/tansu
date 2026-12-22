@@ -1,7 +1,8 @@
 import type { SingleClient } from "../define.ts";
 import type { ExpenseTransaction, ExpenseTransactions, MonthlyExpenses } from "../expenses.ts";
 import type { Money } from "../money.ts";
-import { addMonths, type IsoDate, type MonthRange, monthsInRange, type Precision } from "../time.ts";
+import type { IsoDate, MonthRange, Precision } from "../time.ts";
+import { ALL, monthlyCases, sum } from "./monthly.ts";
 import { rangeCases, repeatCase, same } from "./query.ts";
 import { type ConformanceSuite, expectThat } from "./suite.ts";
 
@@ -55,11 +56,9 @@ const FIXTURE: ExpensesFixture = {
   ],
 };
 const EMPTY: ExpensesFixture = { today: FIXTURE.today, categories: [], transactions: [] };
-const ALL: MonthRange = { from: "2030-01", to: "2030-12" };
 
 const inRange = ({ date }: { date: IsoDate }, { from, to }: MonthRange) =>
   date.slice(0, 7) >= from && date.slice(0, 7) <= to;
-const sum = (rows: readonly { amount: Money }[]) => rows.reduce((total, { amount }) => total + amount, 0);
 
 type Transactions = SingleClient<ExpenseTransactions>;
 type ListQuery = Parameters<Transactions["list"]>[0];
@@ -220,51 +219,16 @@ const series = async (client: Monthly) =>
 export const monthlyExpensesConformance: ConformanceSuite<ExpensesFixture, Monthly> = {
   contractId: "monthly-expenses@1",
   cases: [
-    ...rangeCases<ExpensesFixture, Monthly>(FIXTURE, (client, range) => client.series(range)),
-    repeatCase(FIXTURE, (client) => client.series(ALL)),
+    ...monthlyCases(FIXTURE, EMPTY, (client: Monthly, range) => client.series(range)),
     {
-      name: "answers an empty store with empty months",
+      name: "answers an empty store with empty splits",
       fixture: EMPTY,
       async run(client) {
         const months = await client.series(ALL);
-        expectThat(months.length === 12, "one entry per month");
         expectThat(
-          months.every((m) => m.total === 0 && m.fixed === 0 && m.byCategory.length === 0),
-          "every total is zero",
+          months.every((m) => m.fixed === 0 && m.byCategory.length === 0),
+          "no fixed costs and no category",
         );
-        expectThat(
-          months.every((m) => m.status === (m.month === EMPTY.today.slice(0, 7) ? "partial" : "none")),
-          "every month is `none`, except the current one",
-        );
-      },
-    },
-    {
-      name: "has one entry per month, in order, over the longest range",
-      fixture: FIXTURE,
-      async run(client) {
-        for (const range of [
-          ALL,
-          { from: "2030-04", to: "2030-04" },
-          { from: addMonths("2030-12", -599), to: "2030-12" },
-        ]) {
-          const months = (await client.series(range)).map(({ month }) => month);
-          expectThat(same(months, [...monthsInRange(range)]), `every month from ${range.from} to ${range.to}, once`);
-        }
-      },
-    },
-    {
-      name: "tells complete, partial and missing months apart",
-      fixture: FIXTURE,
-      async run(client) {
-        const months = await series(client);
-        const status = (month: string) => months.get(month)?.status;
-        expectThat(status("2030-01") === "none", "a month before the first record is `none`");
-        expectThat(status("2030-04") === "none", "a gap is `none`");
-        expectThat(status("2030-03") === "complete", "a past month with rows is `complete`");
-        expectThat(status("2030-05") === "complete", "a past month whose rows cancel out is `complete`");
-        expectThat(status("2030-07") === "partial", "the current month is `partial`");
-        expectThat(status("2030-08") === "partial", "a later month with rows is `partial`");
-        expectThat(status("2030-12") === "none", "a later month without rows is `none`");
       },
     },
     {

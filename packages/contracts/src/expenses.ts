@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineContract } from "./define.ts";
 import { defineIngestion } from "./ingestion.ts";
 import { MoneySchema } from "./money.ts";
+import { MonthStatusSchema } from "./monthly.ts";
 import { IsoDateSchema, MonthRangeSchema, MonthSchema, PrecisionSchema } from "./time.ts";
 
 // The expense contracts (docs/contracts/v1.md). Their conformance suites are
@@ -60,10 +61,6 @@ export const expenseTransactions = defineContract({
   },
 });
 export type ExpenseTransactions = typeof expenseTransactions;
-
-/** `none`: no data; `partial`: the current month, or a later one with rows; `complete`: the rest. */
-export const MonthStatusSchema = z.enum(["complete", "partial", "none"]);
-export type MonthStatus = z.infer<typeof MonthStatusSchema>;
 
 export const MonthlyExpensesSchema = z.object({
   month: MonthSchema,

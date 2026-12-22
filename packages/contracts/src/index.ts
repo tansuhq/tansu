@@ -23,11 +23,23 @@ export {
   type MonthlyExpenses,
   type MonthlyExpensesRow,
   MonthlyExpensesSchema,
-  type MonthStatus,
-  MonthStatusSchema,
   monthlyExpenses,
 } from "./expenses.ts";
 export { type Greeting, greeting } from "./greeting.ts";
+export {
+  type IncomeIngest,
+  type IncomeKind,
+  IncomeKindSchema,
+  type IncomeRow,
+  IncomeRowSchema,
+  type IncomeSource,
+  IncomeSourceSchema,
+  incomeIngest,
+  type MonthlyIncome,
+  type MonthlyIncomeRow,
+  MonthlyIncomeSchema,
+  monthlyIncome,
+} from "./income.ts";
 export {
   checkRows,
   defineIngestion,
@@ -39,6 +51,7 @@ export {
   type RowProblem,
 } from "./ingestion.ts";
 export { type Money, MoneySchema, roundMinor } from "./money.ts";
+export { type MonthStatus, MonthStatusSchema } from "./monthly.ts";
 export { CONTRACTS } from "./registry.ts";
 export {
   addMonths,
