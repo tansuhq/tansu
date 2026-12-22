@@ -115,6 +115,14 @@ const table = {
 };
 
 describe("table spec", () => {
+  it("lets a column name its values, each with an i18n key", () => {
+    const naming = (values: unknown) =>
+      TableSpecSchema.safeParse({ ...table, columns: [{ field: "date", label: "x:kind", values }] }).success;
+    expect(naming([{ value: "work", label: "x:kinds.work" }])).toBe(true);
+    expect(naming([{ value: "work", label: "Work" }])).toBe(false);
+    expect(naming([])).toBe(false);
+  });
+
   it("accepts a table, as a block, in a page and as a widget", () => {
     expect(TableSpecSchema.parse(table)).toEqual(table);
     expect(BlockSpecSchema.safeParse(table).success).toBe(true);

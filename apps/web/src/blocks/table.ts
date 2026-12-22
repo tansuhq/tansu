@@ -79,8 +79,8 @@ export function appendRows(shown: readonly Row[], page: readonly Row[]): Row[] {
 }
 
 /**
- * A cell as text: through the column's format when it has one, else as the
- * value itself. A value its format cannot read, or an object, shows as a
+ * A cell as text: by the name the column gives the value, through its format
+ * when it has one, else as the value itself. A value its format cannot read, or an object, shows as a
  * dash; data is never markup.
  */
 export function cellText(
@@ -90,6 +90,8 @@ export function cellText(
   t: (key: string) => string,
 ): string {
   if (isMissing(value)) return MISSING;
+  const named = column.values?.find((each) => each.value === value);
+  if (named) return t(named.label);
   if (column.format) {
     try {
       const decimals = column.decimals === undefined ? {} : { decimals: column.decimals };
