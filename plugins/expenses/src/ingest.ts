@@ -14,7 +14,7 @@ import { categories, transactions } from "./schema.ts";
 
 /** Rows per statement: SQLite takes at most 32,766 values in one. */
 const CHUNK = 500;
-function* chunks<T>(rows: readonly T[]): Generator<T[]> {
+export function* chunks<T>(rows: readonly T[]): Generator<T[]> {
   for (let start = 0; start < rows.length; start += CHUNK) yield rows.slice(start, start + CHUNK);
 }
 
@@ -109,7 +109,10 @@ export function ingestExpenses(
 }
 
 /** The id of each row's category by its folded name; a name nobody has yet becomes a category. */
-async function categoryIds(tx: HostApi["db"], rows: readonly ExpenseRow[]): Promise<Map<string, number>> {
+export async function categoryIds(
+  tx: HostApi["db"],
+  rows: readonly Pick<ExpenseRow, "category">[],
+): Promise<Map<string, number>> {
   const known = await tx.select({ id: categories.id, nameKey: categories.nameKey }).from(categories);
   const ids = new Map(known.map((category) => [category.nameKey, category.id]));
   for (const { category } of rows) {

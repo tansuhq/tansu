@@ -42,6 +42,25 @@ export function categoryStore(api: Pick<HostApi, "db" | "transaction" | "instanc
     return starting;
   };
 
+  /**
+   * Runs `write`, whose categories replace the starter set on an instance
+   * that has not had it yet. When `write` fails, the set is added after all.
+   */
+  const insteadOfStarterSet = async <T>(write: () => Promise<T>): Promise<T> => {
+    if (starting) {
+      await starting;
+      return write();
+    }
+    const written = write();
+    starting = written
+      .then(() => db.insert(flags).values({ name: STARTER_FLAG }).onConflictDoNothing())
+      .then(() => undefined)
+      .catch(addStarterSet);
+    const result = await written;
+    await starting;
+    return result;
+  };
+
   const find = async (id: number) => (await db.select().from(categories).where(eq(categories.id, id)).limit(1))[0];
 
   const checkEdit = async ({ name, fixed }: Edit, except = 0) => {
@@ -58,6 +77,7 @@ export function categoryStore(api: Pick<HostApi, "db" | "transaction" | "instanc
 
   return {
     ready,
+    insteadOfStarterSet,
     find,
 
     /** Every category in creation order, with how many transactions it has. */
