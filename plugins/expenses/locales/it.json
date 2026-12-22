@@ -10,5 +10,10 @@
     "category": "Scegli una delle categorie.",
     "merchant": "Al massimo 200 caratteri.",
     "description": "Al massimo 1000 caratteri."
+  },
+  "ingest": {
+    "invalid": "Nella riga la data, l'importo o la categoria manca o è sbagliata.",
+    "duplicate": "Un'altra riga dell'importazione ha lo stesso identificativo.",
+    "out_of_scope": "La data della riga è fuori dai mesi di questa importazione."
   }
 }
