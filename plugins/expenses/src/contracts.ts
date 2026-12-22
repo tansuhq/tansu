@@ -3,6 +3,7 @@ import {
   type ExpenseTransactions,
   type MonthlyExpenses,
   type MonthlyExpensesRow,
+  type MonthRange,
   type MonthStatus,
   monthsInRange,
 } from "@tansuhq/contracts";
@@ -25,6 +26,39 @@ const statusOf = (month: string, now: string, hasRows: boolean): MonthStatus => 
   if (!hasRows) return "none";
   return month > now ? "partial" : "complete";
 };
+
+/** One entry per month of the range: totals in SQL, and the months without rows filled in. */
+export async function monthlySeries(
+  api: Pick<HostApi, "db" | "clock">,
+  { from, to }: MonthRange,
+): Promise<MonthlyExpensesRow[]> {
+  const month = sql<string>`substr(${transactions.date}, 1, 7)`;
+  const sums = await api.db
+    .select({
+      month,
+      categoryId: transactions.categoryId,
+      fixed: categories.fixed,
+      amount: sql<number>`sum(${transactions.amount})`.mapWith(Number),
+    })
+    .from(transactions)
+    .innerJoin(categories, eq(categories.id, transactions.categoryId))
+    .where(sql`${transactions.date} BETWEEN ${`${from}-01`} AND ${`${to}-31`}`)
+    .groupBy(month, transactions.categoryId)
+    .orderBy(asc(transactions.categoryId));
+
+  const now = api.clock.month();
+  const series = new Map<string, MonthlyExpensesRow>();
+  for (const each of monthsInRange({ from, to }))
+    series.set(each, { month: each, status: statusOf(each, now, false), total: 0, fixed: 0, byCategory: [] });
+  for (const { month: each, categoryId, fixed, amount } of sums) {
+    const entry = series.get(each) as MonthlyExpensesRow;
+    entry.status = statusOf(each, now, true);
+    entry.total += amount;
+    if (fixed) entry.fixed += amount;
+    entry.byCategory.push({ categoryId: String(categoryId), amount });
+  }
+  return [...series.values()];
+}
 
 /** Provides `expense-transactions@1` and `monthly-expenses@1`, whose ids are the tables' as strings. */
 export function provideExpenses(
@@ -64,35 +98,6 @@ export function provideExpenses(
   };
   api.provide("expense-transactions@1", individual);
 
-  const monthly: ContractImplementation<MonthlyExpenses> = {
-    async series({ from, to }) {
-      const month = sql<string>`substr(${transactions.date}, 1, 7)`;
-      const sums = await api.db
-        .select({
-          month,
-          categoryId: transactions.categoryId,
-          fixed: categories.fixed,
-          amount: sql<number>`sum(${transactions.amount})`.mapWith(Number),
-        })
-        .from(transactions)
-        .innerJoin(categories, eq(categories.id, transactions.categoryId))
-        .where(sql`${transactions.date} BETWEEN ${`${from}-01`} AND ${`${to}-31`}`)
-        .groupBy(month, transactions.categoryId)
-        .orderBy(asc(transactions.categoryId));
-
-      const now = api.clock.month();
-      const series = new Map<string, MonthlyExpensesRow>();
-      for (const each of monthsInRange({ from, to }))
-        series.set(each, { month: each, status: statusOf(each, now, false), total: 0, fixed: 0, byCategory: [] });
-      for (const { month: each, categoryId, fixed, amount } of sums) {
-        const entry = series.get(each) as MonthlyExpensesRow;
-        entry.status = statusOf(each, now, true);
-        entry.total += amount;
-        if (fixed) entry.fixed += amount;
-        entry.byCategory.push({ categoryId: String(categoryId), amount });
-      }
-      return [...series.values()];
-    },
-  };
+  const monthly: ContractImplementation<MonthlyExpenses> = { series: (range) => monthlySeries(api, range) };
   api.provide("monthly-expenses@1", monthly);
 }
