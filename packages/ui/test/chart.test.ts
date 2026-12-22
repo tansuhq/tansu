@@ -236,12 +236,51 @@ describe("pieOption", () => {
       colours,
       format,
     );
-    expect(seriesOf(donut).radius).toEqual(["50%", "75%"]);
+    expect(seriesOf(donut).radius).toEqual(["43%", "65%"]);
     expect(new Set(seriesOf(donut).data.map((slice) => slice.itemStyle.color))).toEqual(new Set(["rgb(1, 0, 0)"]));
     expect(seriesOf(pieOption({ kind: "pie", role: "ink", format: "number" }, pie, colours, format)).radius).toEqual([
       0,
-      "75%",
+      "65%",
     ]);
+  });
+
+  const drawn = (label: (index: number) => string, width: number) => {
+    const items = Array.from({ length: 11 }, (_, index) => ({ key: `k${index}`, label: label(index), value: 1 }));
+    const built = pieOption(
+      { kind: "pie", role: "identity", format: "number", donut: true },
+      { items },
+      colours,
+      format,
+    );
+    const mounted = mountChart(null, built, { width, height: 256 });
+    const count = () => {
+      const svg = mounted.chart.renderToSVGString();
+      return {
+        labels: [...svg.matchAll(/<text[^>]*>([^<]+)</g)].length,
+        lines: [...svg.matchAll(/<polyline points="[^"]+"/g)].length,
+      };
+    };
+    return { mounted, count };
+  };
+
+  it("draws no leader line without its label, at any width, also after a resize", () => {
+    const { mounted, count } = drawn((index) => `Category ${index}`, 600);
+    expect(count()).toEqual({ labels: 11, lines: 11 });
+    for (const width of [400, 300, 200, 160, 120]) {
+      mounted.chart.resize({ width, height: 256 });
+      const { labels, lines } = count();
+      expect(lines, `at ${width}`).toBe(labels);
+    }
+    expect(count().labels).toBeLessThan(11);
+    mounted.chart.resize({ width: 600, height: 256 });
+    expect(count()).toEqual({ labels: 11, lines: 11 });
+    mounted.stop();
+  });
+
+  it("keeps every label of eleven slices on a phone", () => {
+    const { mounted, count } = drawn((index) => String.fromCharCode(65 + index), 280);
+    expect(count()).toEqual({ labels: 11, lines: 11 });
+    mounted.stop();
   });
 });
 

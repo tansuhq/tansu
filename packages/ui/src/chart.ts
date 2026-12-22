@@ -218,6 +218,16 @@ const itemBase = (colours: ChartColours) => ({
   },
 });
 
+/**
+ * How a pie lays out one label, called again on every resize. In a narrow
+ * chart ECharts truncates a label to nothing and still draws its leader
+ * line: an empty label takes its line with it. The tooltip names every slice.
+ */
+export const pieLabelLayout = ({ labelRect }: { labelRect: { width: number } }) => ({
+  hideOverlap: true,
+  ...(labelRect.width > 0 ? {} : { labelLinePoints: [] }),
+});
+
 /** A plain ECharts option for a pie or donut: largest slice first, labels as text. */
 export function pieOption(chart: PieChart, data: PieData, colours: ChartColours, format: FormatOptions) {
   const formatter = valueFormatter(chart, format);
@@ -226,10 +236,12 @@ export function pieOption(chart: PieChart, data: PieData, colours: ChartColours,
     series: [
       {
         type: "pie",
-        radius: chart.donut ? ["50%", "75%"] : [0, "75%"],
+        // The radius and the short leader lines leave labels room beside the pie on a phone.
+        radius: chart.donut ? ["43%", "65%"] : [0, "65%"],
         avoidLabelOverlap: true,
+        labelLayout: pieLabelLayout,
         label: { color: colours.text, formatter: "{b}" },
-        labelLine: { lineStyle: { color: colours.axis } },
+        labelLine: { length: 10, length2: 10, lineStyle: { color: colours.axis } },
         itemStyle: { borderColor: colours.tooltip, borderWidth: 1 },
         tooltip: { valueFormatter: formatter },
         data: data.items.map((item) => ({

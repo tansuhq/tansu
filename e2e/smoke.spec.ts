@@ -87,4 +87,26 @@ test("set up, log in, install a plugin and use it", async ({ page }) => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
   });
+
+  await test.step("on a phone the sidebar waits behind the menu button", async () => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu" });
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(nav).toBeHidden();
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await expect(nav).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(nav).toBeHidden();
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await nav.getByRole("link", { name: "Fixture board" }).click();
+    await expect(page.getByRole("heading", { name: "Fixture board" })).toBeVisible();
+    await expect(nav).toBeHidden();
+    await expect(menu).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(nav).toBeVisible();
+    await expect(menu).toBeHidden();
+  });
 });
