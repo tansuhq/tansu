@@ -416,7 +416,10 @@
     "table": {
       "actions": "Actions",
       "edit": "Edit",
-      "source": "Source"
+      "source": "Source",
+      "remove": "Delete",
+      "yes": "Yes",
+      "no": "No"
     },
     "filters": {
       "from": "From",

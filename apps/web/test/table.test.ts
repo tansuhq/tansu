@@ -15,6 +15,7 @@ import {
 } from "../src/blocks/table.ts";
 
 const options = { numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en" };
+const t = (key: string) => `[${key}]`;
 const collator = new Intl.Collator("en");
 
 describe("nextSort", () => {
@@ -85,19 +86,19 @@ describe("appendRows", () => {
 
 describe("cellText", () => {
   it("formats with the column's format and decimals", () => {
-    expect(cellText({ field: "a", label: "x:a", format: "money" }, 123456, options)).toMatch(/^1234,56\s€$/);
-    expect(cellText({ field: "a", label: "x:a", format: "number", decimals: 2 }, 3, options)).toBe("3,00");
-    expect(cellText({ field: "a", label: "x:a", format: "date" }, "2026-03-12", options)).toBe("12/03/2026");
+    expect(cellText({ field: "a", label: "x:a", format: "money" }, 123456, options, t)).toMatch(/^1234,56\s€$/);
+    expect(cellText({ field: "a", label: "x:a", format: "number", decimals: 2 }, 3, options, t)).toBe("3,00");
+    expect(cellText({ field: "a", label: "x:a", format: "date" }, "2026-03-12", options, t)).toBe("12/03/2026");
   });
 
   it("shows plain values as text, and a dash for missing, unreadable or nested values", () => {
     const plain = { field: "a", label: "x:a" };
-    expect(cellText(plain, "<b>Shop</b>", options)).toBe("<b>Shop</b>");
-    expect(cellText(plain, 7, options)).toBe("7");
-    expect(cellText(plain, true, options)).toBe("true");
-    for (const value of [null, undefined, { a: 1 }, [1]]) expect(cellText(plain, value, options)).toBe("—");
-    expect(cellText({ ...plain, format: "money" }, 1.5, options)).toBe("—");
-    expect(cellText({ ...plain, format: "date" }, "yesterday", options)).toBe("—");
+    expect(cellText(plain, "<b>Shop</b>", options, t)).toBe("<b>Shop</b>");
+    expect(cellText(plain, 7, options, t)).toBe("7");
+    expect(cellText(plain, true, options, t)).toBe("[blocks.table.yes]");
+    for (const value of [null, undefined, { a: 1 }, [1]]) expect(cellText(plain, value, options, t)).toBe("—");
+    expect(cellText({ ...plain, format: "money" }, 1.5, options, t)).toBe("—");
+    expect(cellText({ ...plain, format: "date" }, "yesterday", options, t)).toBe("—");
   });
 });
 
@@ -205,9 +206,9 @@ describe("pageArrived", () => {
 });
 
 describe("rowAction", () => {
-  it("offers the edit form, or nothing, for an ordinary row", () => {
-    expect(rowAction({ id: 1 }, true)).toEqual({ kind: "edit" });
-    expect(rowAction({ id: 1, sourceUrl: null }, true)).toEqual({ kind: "edit" });
+  it("offers the table's forms, or nothing, for an ordinary row", () => {
+    expect(rowAction({ id: 1 }, true)).toEqual({ kind: "own" });
+    expect(rowAction({ id: 1, sourceUrl: null }, true)).toEqual({ kind: "own" });
     expect(rowAction({ id: 1 }, false)).toBeNull();
   });
 

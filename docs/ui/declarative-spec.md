@@ -133,10 +133,12 @@ What the shell applies to every chart, whatever the spec says: no animation, no 
 
 Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows. Every row has an `id`. With `paging: "cursor"` the shell passes `cursor` (absent on the first page) and `limit` (50), and shows "load more" while `nextCursor` is a string; these win over `params` of the same name. `paging` defaults to `none`.
 
-- Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string, number or boolean as text; anything the format cannot read, and any object, shows `—`.
+- Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string or number as text and a boolean as yes or no; anything the format cannot read, and any object, shows `—`.
 - Sorting: the user sorts by a `sortable` column; `sort` is the initial order and names one of the columns. Client-side for `paging: "none"` (missing values last, text by the UI language's collation), server-side for `cursor`: the shell passes `sort` (the field) and `direction` (`asc` or `desc`) and shows the rows in the order they come.
 
 `edit` opens a form in a dialog, prefilled with the row; `form` is a form file in the package or an inline `form` block, and the server reads a file in at boot like a page's blocks. The form is sent with the row's `id` and `version`; a `2xx` closes the dialog and refreshes the page, and the reload after a `409` closes it too, so the user reopens the fresh row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action, opened in a new tab, and only for an `http` or `https` URL without credentials; any other `sourceUrl` shows no action.
+
+`remove` opens a form the same way to delete the row, below the row's cells and a warning that nothing brings it back; its `submit.method` is `DELETE`, it may have no `fields`, and submitting it asks nothing more. A read-only row has neither action.
 
 ### `form`
 
@@ -155,11 +157,11 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 ```
 
 - Inputs: `text`, `textarea`, `number`, `money` (entered in major units, sent as minor units), `percent` (entered as `12,5`, sent as `0.125`), `date`, `month`, `select` (static `options` as `{ value, label }[]` with i18n labels, or `{ path }` returning `{ value, label }[]` of user data), `toggle`.
-- Field properties: `name` (the body's key; not `id` or `version`, which the shell sends itself), `label`, `input`, and optionally `required`, `help` (an i18n key), `maxLength` (`text`, `textarea`), `min` and `max` (`number`, `money`, `percent`, in the units sent: minor units, a rate). `options` belongs to a `select` and only to it. At most 24 fields, 100 static options, 1,000 loaded ones.
+- Field properties: `name` (the body's key; not `id` or `version`, which the shell sends itself), `label`, `input`, and optionally `required`, `help` (an i18n key), `maxLength` (`text`, `textarea`), `min` and `max` (`number`, `money`, `percent`, in the units sent: minor units, a rate). `options` belongs to a `select` and only to it. At most 24 fields, and at least one unless the submit is a `DELETE`; 100 static options, 1,000 loaded ones.
 - What the user types: a number with `.` or `,` before the decimals and no grouping; money with no more decimals than the currency has, converted exactly. The shell checks every field before sending and marks what is wrong with its own `validation.*` messages. An empty optional field is sent as `null`; a toggle is always `true` or `false`; a select sends its option's `value` with its own type.
 - The shell sends JSON with `Content-Type: application/json` to `submit.path` under the plugin's API, with `submit.method` (`POST`, `PUT`, `PATCH` or `DELETE`). In an edit form it includes the row's `id` and `version`.
 - Responses: `2xx` confirms, clears the form, and refetches every block on the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields (the plugin's keys, or the shell's `validation.*`); anything else shows the error's `message`, or a generic one.
-- `DELETE` submits ask for confirmation first.
+- `DELETE` submits ask for confirmation first, except in a table's `remove` dialog, which is one.
 - A form is a page block, never a Home widget.
 
 ### `page`

@@ -6,7 +6,6 @@ import {
   chartDataSchema,
   DataBindingSchema,
   dataUrl,
-  editForm,
   FieldErrorsSchema,
   FormSpecSchema,
   KpiDataSchema,
@@ -22,6 +21,7 @@ import {
   OptionsDataSchema,
   PageSpecFileSchema,
   resolveSpec,
+  rowForm,
   TableDataSchema,
   TableSpecSchema,
   UnavailableSchema,
@@ -439,9 +439,9 @@ describe("a table's edit form", () => {
   });
 
   it("gives the shell the form only once it is read in", () => {
-    expect(editForm({ edit: { form } } as never)).toEqual(form);
-    expect(editForm({ edit: { form: "ui/edit.form.json" } } as never)).toBeNull();
-    expect(editForm({})).toBeNull();
+    expect(rowForm({ edit: { form } } as never, "edit")).toEqual(form);
+    expect(rowForm({ edit: { form: "ui/edit.form.json" } } as never, "edit")).toBeNull();
+    expect(rowForm({ edit: { form } } as never, "remove")).toBeNull();
   });
 });
 
@@ -582,6 +582,47 @@ describe("page filters", () => {
     expect(resolve(page(undefined, { from: { filter: "period.from" } }))).toEqual({
       ok: false,
       reason: "ui/p.page.json: a param names period.from, a filter the page lacks",
+    });
+  });
+});
+
+describe("a table's remove form", () => {
+  const remove = {
+    spec: 1,
+    type: "form",
+    title: "ledger:forms.remove",
+    fields: [],
+    submit: { method: "DELETE", path: "entries", label: "ledger:actions.remove" },
+  };
+  const files: Record<string, unknown> = {
+    "ui/remove.form.json": remove,
+    "ui/edit.form.json": form,
+    "ui/both.table.json": { ...table, edit: { form: "ui/edit.form.json" }, remove: { form: "ui/remove.form.json" } },
+    "ui/wrong.table.json": { ...table, remove: { form: "ui/edit.form.json" } },
+    "ui/inline.table.json": { ...table, remove: { form } },
+  };
+  const resolve = (file: string) => resolveSpec("widget", file, (path) => files[path]);
+
+  it("may have no fields, unlike any other form", () => {
+    expect(FormSpecSchema.safeParse(remove).success).toBe(true);
+    expect(FormSpecSchema.safeParse({ ...remove, submit: { ...remove.submit, method: "POST" } }).success).toBe(false);
+  });
+
+  it("is read in beside the edit form", () => {
+    expect(resolve("ui/both.table.json")).toMatchObject({
+      ok: true,
+      spec: { edit: { form }, remove: { form: remove } },
+    });
+  });
+
+  it("submits a DELETE, from a file or inline", () => {
+    expect(resolve("ui/wrong.table.json")).toEqual({
+      ok: false,
+      reason: "ui/edit.form.json: a table's remove form submits a DELETE",
+    });
+    expect(resolve("ui/inline.table.json")).toEqual({
+      ok: false,
+      reason: "ui/inline.table.json: a remove form: a table's remove form submits a DELETE",
     });
   });
 });

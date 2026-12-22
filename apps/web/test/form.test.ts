@@ -233,7 +233,12 @@ describe("formEvents", () => {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   const fields = [{ name: "amount", label: "ledger:amount", input: "money" as const, required: true }];
 
-  function harness(method: "POST" | "DELETE", amount: string, answer: SubmitResult = { kind: "done" }) {
+  function harness(
+    method: "POST" | "DELETE",
+    amount: string,
+    answer: SubmitResult = { kind: "done" },
+    confirmed = false,
+  ) {
     const actions: FormAction[] = [];
     const sent: unknown[] = [];
     let refreshed = 0;
@@ -246,6 +251,7 @@ describe("formEvents", () => {
       choices: {},
       initial: { amount: "" },
       row: { id: 4, version: 1 },
+      confirmed,
       submit: async (body) => {
         sent.push(body);
         return answer;
@@ -303,6 +309,15 @@ describe("formEvents", () => {
     await settle();
     expect(actions.map((action) => action.type)).toEqual(["confirm", "cancel", "send", "result"]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("sends a delete at once when a dialog asked already", async () => {
+    const { events, actions, sent, closed } = harness("DELETE", "3", { kind: "done" }, true);
+    events.onSubmit();
+    await settle();
+    expect(actions.map((action) => action.type)).toEqual(["send", "result"]);
+    expect(sent).toEqual([{ amount: 300, id: 4, version: 1 }]);
+    expect(closed()).toBe(1);
   });
 
   it("changes a field, and reloads a stale form from the start with fresh data", () => {

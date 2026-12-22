@@ -3,7 +3,15 @@ import type { ChartSpec, FormSpec, KpiData, KpiSpec, PageSpec, Sort, TableSpec }
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
-import { ChartView, EditDialog, KpiView, type MoreRows, PageView, TableView } from "../src/blocks/Blocks.tsx";
+import {
+  ChartView,
+  KpiView,
+  type MoreRows,
+  PageView,
+  RowDialog,
+  RowToRemove,
+  TableView,
+} from "../src/blocks/Blocks.tsx";
 import { FormatContext, ScopeContext } from "../src/blocks/context.ts";
 import { type BlockView, createDataScope } from "../src/blocks/data.ts";
 import { type FormEvents, FormView } from "../src/blocks/Form.tsx";
@@ -90,7 +98,13 @@ const table: TableSpec = {
 
 async function renderTable(
   view: BlockView<Row[]>,
-  options: { spec?: TableSpec; sort?: Sort | null; more?: MoreRows; onEdit?: (row: Row) => void } = {},
+  options: {
+    spec?: TableSpec;
+    sort?: Sort | null;
+    more?: MoreRows;
+    onEdit?: (row: Row) => void;
+    onRemove?: (row: Row) => void;
+  } = {},
 ) {
   const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
   i18n.addResourceBundle("en", "ledger", {
@@ -107,6 +121,7 @@ async function renderTable(
           onSort={() => {}}
           more={options.more}
           onEdit={options.onEdit}
+          onRemove={options.onRemove}
         />
       </FormatContext>
     </I18nextProvider>,
@@ -354,20 +369,40 @@ describe("TableView row actions", () => {
     expect(html).toContain('<a href="https://bank.example/tx/2" target="_blank" rel="noopener noreferrer"');
   });
 
+  it("adds a delete button too, never on a connector's row", async () => {
+    const html = await renderTable({ state: "ready", data: rows }, { onEdit: () => {}, onRemove: () => {} });
+    expect(html.match(/>Edit</g)).toHaveLength(1);
+    expect(html.match(/>Delete</g)).toHaveLength(1);
+    expect(await renderTable({ state: "ready", data: rows }, { onRemove: () => {} })).not.toContain(">Edit<");
+  });
+
+  it("says what a delete takes away", async () => {
+    const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <FormatContext value={{ numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en" }}>
+          <RowToRemove spec={table} row={rows[0] as Row} />
+        </FormatContext>
+      </I18nextProvider>,
+    );
+    expect(html).toMatch(/<p>12\/03\/2026 · Shop · 0,01\s€<\/p>/);
+    expect(html).toContain("This cannot be undone.");
+  });
+
   it("has no actions column when no row has an action", async () => {
     expect(await renderTable({ state: "ready", data: [rows[0] as Row] })).not.toContain("Actions");
   });
 });
 
-describe("EditDialog", () => {
+describe("RowDialog", () => {
   it("is a labelled modal with a way out", async () => {
     const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
     i18n.addResourceBundle("en", "ledger", { forms: { edit: "Edit the entry" } });
     const html = renderToStaticMarkup(
       <I18nextProvider i18n={i18n}>
-        <EditDialog title="ledger:forms.edit" onClose={() => {}}>
+        <RowDialog title="ledger:forms.edit" onClose={() => {}}>
           <p>form</p>
-        </EditDialog>
+        </RowDialog>
       </I18nextProvider>,
     );
     expect(html).toMatch(/^<div role="dialog" aria-modal="true" aria-label="Edit the entry"/);

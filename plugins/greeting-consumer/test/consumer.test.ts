@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHarness } from "@tansuhq/sdk/testing";
-import { chartDataSchema, editForm, resolveSpec } from "@tansuhq/ui/spec";
+import { chartDataSchema, resolveSpec, rowForm } from "@tansuhq/ui/spec";
 import { describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
 
@@ -233,7 +233,7 @@ describe("greeting-consumer's ui data", () => {
     expect(page).toMatchObject({ ok: true });
     const blocks = page.ok && page.spec.type === "page" ? page.spec.blocks : [];
     const table = blocks.find(({ block }) => block.type === "table")?.block;
-    expect(table && table.type === "table" ? editForm(table)?.submit.method : null).toBe("PATCH");
+    expect(table && table.type === "table" ? rowForm(table, "edit")?.submit.method : null).toBe("PATCH");
     expect(resolveSpec("widget", "ui/served.kpi.json", read)).toMatchObject({ ok: true });
   });
 });
