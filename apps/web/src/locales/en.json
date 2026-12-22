@@ -10,6 +10,7 @@
   },
   "nav": {
     "label": "Main",
+    "menu": "Menu",
     "home": "Home",
     "settings": "Settings",
     "failed": "Plugin pages could not be loaded."
