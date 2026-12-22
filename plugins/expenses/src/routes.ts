@@ -1,5 +1,6 @@
 import type { HostApi, RouteContext } from "@tansuhq/sdk";
 import type { CategoryStore } from "./categories.ts";
+import { incomeFlow } from "./flow.ts";
 import { type Body, invalidInput, isId, type Refusal, readBody, refuse, versioned } from "./http.ts";
 import { lastMonth, lastYearSeries, thisMonth } from "./last-year.ts";
 import { monthlyChart } from "./monthly.ts";
@@ -113,7 +114,7 @@ export const recurringRoutes =
 
 /** The analyses, computed on each request: what they read is a household's, so small. */
 export const analysisRoutes =
-  (api: Pick<HostApi, "db" | "clock" | "instance">): Parameters<HostApi["routes"]>[0] =>
+  (api: Pick<HostApi, "db" | "clock" | "contracts" | "instance">): Parameters<HostApi["routes"]>[0] =>
   (app) => {
     const withPareto =
       (shape: (result: Pareto) => object, fixed: object = {}) =>
@@ -133,9 +134,10 @@ export const analysisRoutes =
     for (const [path, chart] of [
       ["/series/monthly", monthlyChart],
       ["/series/last-year", lastYearSeries],
+      ["/chart/income-flow", incomeFlow],
     ] as const)
       app.get(path, async (c) => {
-        const series = await chart(api, c.req.query());
-        return typeof series === "string" ? invalidInput(c, series) : c.json(series);
+        const data = await chart(api, c.req.query());
+        return typeof data === "string" ? invalidInput(c, data) : c.json(data);
       });
   };

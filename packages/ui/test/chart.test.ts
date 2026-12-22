@@ -353,6 +353,22 @@ describe("sankeyOption", () => {
     ],
   };
 
+  it("keeps room for the names, and gaps that leave room for the nodes when they are many", () => {
+    const series = (count: number) => {
+      const nodes = Array.from({ length: count }, (_, i) => ({ key: `n${i}`, label: `N ${i}` }));
+      const built = sankeyOption(
+        { kind: "sankey", role: "neutral", format: "money" },
+        { nodes, links: [] },
+        colours,
+        format,
+      );
+      return seriesOf(built) as unknown as { right: number; nodeGap: number; label: { width: number } };
+    };
+    expect(series(3).right).toBeGreaterThan(series(3).label.width);
+    expect(series(3).nodeGap).toBe(12);
+    for (const count of [0, 50, 200]) expect(series(count).nodeGap * count).toBeLessThanOrEqual(200);
+  });
+
   it("names nodes by key, shows labels, colours nodes by order and links by their source", () => {
     const built = sankeyOption({ kind: "sankey", role: "identity", format: "money" }, flow, colours, format);
     const series = seriesOf(built) as unknown as {

@@ -41,6 +41,9 @@
       }
     },
     {
+      "block": "ui/income-flow.chart.json"
+    },
+    {
       "block": "ui/last-year.chart.json"
     },
     {
