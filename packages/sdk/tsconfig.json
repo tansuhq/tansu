@@ -7,5 +7,6 @@
     "types": []
   },
   "include": ["src", "test"],
-  "exclude": ["src/testing", "test/testing"]
+  "exclude": ["src/testing", "test/testing"],
+  "references": [{ "path": "../contracts" }]
 }

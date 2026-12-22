@@ -1,10 +1,14 @@
 // @tansuhq/contracts/conformance: the suites every provider runs (rule 20).
+
 import { expenseTransactionsConformance, monthlyExpensesConformance } from "./expenses.ts";
+import { expensesIngestConformance } from "./expenses-ingest.ts";
 import { greetingConformance } from "./greeting.ts";
 import type { ConformanceSuite } from "./suite.ts";
 
 export { type ExpensesFixture, expenseTransactionsConformance, monthlyExpensesConformance } from "./expenses.ts";
+export { expensesIngestConformance } from "./expenses-ingest.ts";
 export { greetingConformance } from "./greeting.ts";
+export { type IngestFixture, type IngestProbe, ingestionCases, type StoredRow } from "./ingestion.ts";
 export {
   type ConformanceCase,
   ConformanceError,
@@ -17,7 +21,12 @@ export {
 
 const SUITES: ReadonlyMap<string, ConformanceSuite> = new Map(
   (
-    [greetingConformance, expenseTransactionsConformance, monthlyExpensesConformance] as unknown as ConformanceSuite[]
+    [
+      greetingConformance,
+      expenseTransactionsConformance,
+      monthlyExpensesConformance,
+      expensesIngestConformance,
+    ] as unknown as ConformanceSuite[]
   ).map((suite) => [suite.contractId, suite]),
 );
 

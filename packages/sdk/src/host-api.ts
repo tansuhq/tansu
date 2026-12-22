@@ -1,3 +1,4 @@
+import type { IngestResult } from "@tansuhq/contracts";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import type { Hono } from "hono";
 import type { z } from "zod";
@@ -24,7 +25,8 @@ export type ContractChanged = { contractId: string; months?: string[] };
 export type ConfigChanged = { config: Readonly<Record<string, unknown>> };
 export type HostEvents = { "contract.changed": ContractChanged; "config.changed": ConfigChanged };
 
-export type IngestResult = { inserted: number; updated: number; skipped: number };
+/** What `api.ingest`'s handler answers (docs/contracts/v1.md, Ingestion contracts). */
+export type { IngestResult };
 
 export type McpTool<Input extends z.ZodType = z.ZodType> = {
   /** Prefixed with the plugin id by the core: `query` from `expenses` is `expenses_query`. */

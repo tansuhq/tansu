@@ -12,9 +12,13 @@ export {
 export {
   type ExpenseCategory,
   ExpenseCategorySchema,
+  type ExpenseRow,
+  ExpenseRowSchema,
+  type ExpensesIngest,
   type ExpenseTransaction,
   ExpenseTransactionSchema,
   type ExpenseTransactions,
+  expensesIngest,
   expenseTransactions,
   type MonthlyExpenses,
   type MonthlyExpensesRow,
@@ -24,6 +28,16 @@ export {
   monthlyExpenses,
 } from "./expenses.ts";
 export { type Greeting, greeting } from "./greeting.ts";
+export {
+  checkRows,
+  defineIngestion,
+  type IngestBatch,
+  IngestBatchSchema,
+  type IngestResult,
+  IngestResultSchema,
+  MAX_INGEST_ROWS,
+  type RowProblem,
+} from "./ingestion.ts";
 export { type Money, MoneySchema, roundMinor } from "./money.ts";
 export { CONTRACTS } from "./registry.ts";
 export {

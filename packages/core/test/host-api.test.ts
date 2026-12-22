@@ -75,7 +75,7 @@ describe("createHostApi", () => {
     expect(registrations.importer).toBe(importer);
     api.on("config.changed", () => {});
     api.provide("demo-data@1", { read: () => 1 });
-    api.ingest("demo.ingest@1", () => ({ inserted: 0, updated: 0, skipped: 0 }));
+    api.ingest("demo.ingest@1", () => ({ inserted: 0, updated: 0, unchanged: 0, deleted: 0, rejected: [] }));
     expect(() => api.provide("demo.ingest@1", { ingest: () => 0 })).toThrow(/use api\.ingest/);
     api.mcpTool({ name: "q", description: "d", input: {} as never, run: () => null });
     expect(registrations.routes).toEqual([mount]);
