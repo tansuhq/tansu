@@ -1,0 +1,36 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import type { PluginDefinition } from "@tansuhq/sdk";
+import { createHarness } from "@tansuhq/sdk/testing";
+import { describe, expect, it } from "vitest";
+
+// The demo household goes in through the plugins' own imports, so a scratch
+// instance fills with one upload.
+
+const root = join(import.meta.dirname, "../../..");
+// By path: the plugin is no dependency of the server's TypeScript project.
+const pluginAt = async (dir: string) =>
+  ((await import(join(dir, "src/index.ts"))) as { default: PluginDefinition }).default;
+const cli = (...args: string[]) =>
+  spawnSync(process.execPath, [join(root, "scripts/demo-data/cli.mjs"), "--today", "2030-07-15", ...args], {
+    encoding: "utf8",
+  });
+
+describe("the demo household", () => {
+  it("imports into the expenses plugin with no skipped rows, and adds nothing twice", async () => {
+    const file = JSON.parse(cli("--plugin", "expenses").stdout);
+    const dir = join(root, "plugins/expenses");
+    const harness = await createHarness({ dir, plugin: await pluginAt(dir) });
+    const rows = file.tables[0].rows.length;
+    expect(rows).toBeGreaterThan(1000);
+    expect(await harness.runImport(file)).toEqual({ inserted: rows, updated: 0, skipped: 0 });
+    expect(await harness.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: rows });
+    harness.close();
+  });
+
+  it("refuses a plugin it has no file for", () => {
+    const { status, stderr } = cli("--plugin", "weather");
+    expect(status).toBe(1);
+    expect(stderr).toContain("--plugin is one of expenses");
+  });
+});

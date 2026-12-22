@@ -1,6 +1,7 @@
 import { definePlugin } from "@tansuhq/sdk";
 import { categoryStore } from "./categories.ts";
 import { announceChanges, provideExpenses } from "./contracts.ts";
+import { exportExpenses, importExpenses } from "./data-export.ts";
 import { ingestExpenses } from "./ingest.ts";
 import { categoryRoutes, transactionRoutes } from "./routes.ts";
 import { transactionStore } from "./transactions.ts";
@@ -16,6 +17,8 @@ export default definePlugin({
     provideExpenses(api, categories, transactions);
     const ingest = ingestExpenses(api, categories, changed);
     api.ingest("expenses.ingest@1", (batch) => ingest(batch as Parameters<typeof ingest>[0]));
+    api.exportData(() => exportExpenses(api, categories));
+    api.importData(importExpenses(api, categories, () => changed()));
     api.routes((app) => {
       categoryRoutes(categories)(app);
       transactionRoutes(transactions)(app);
