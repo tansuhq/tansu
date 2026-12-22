@@ -47,6 +47,12 @@
       "path": "plugins/greeting-consumer/tsconfig.test.json"
     },
     {
+      "path": "plugins/expenses"
+    },
+    {
+      "path": "plugins/expenses/tsconfig.test.json"
+    },
+    {
       "path": "e2e"
     }
   ]
