@@ -91,6 +91,13 @@ describe("cellText", () => {
     expect(cellText({ field: "a", label: "x:a", format: "date" }, "2026-03-12", options, t)).toBe("12/03/2026");
   });
 
+  it("shows a value by the name the column gives it, and another as it is", () => {
+    const kind = { field: "kind", label: "x:kind", values: [{ value: "work", label: "x:kinds.work" }] };
+    expect(cellText(kind, "work", options, t)).toBe("[x:kinds.work]");
+    expect(cellText(kind, "hobby", options, t)).toBe("hobby");
+    expect(cellText(kind, null, options, t)).toBe("—");
+  });
+
   it("shows plain values as text, and a dash for missing, unreadable or nested values", () => {
     const plain = { field: "a", label: "x:a" };
     expect(cellText(plain, "<b>Shop</b>", options, t)).toBe("<b>Shop</b>");

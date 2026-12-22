@@ -64,6 +64,14 @@ export const MAX_TABLE_COLUMNS = 12;
 /** Rows a cursor-paged table asks for at a time (`limit`). */
 export const TABLE_PAGE_SIZE = 50;
 
+export const MAX_OPTIONS = 100;
+
+/** A choice in a static select, or a named value in a table: the value as the API has it, and an i18n label. */
+export const OptionSchema = z.strictObject({
+  value: z.union([z.string().max(256), z.number()]),
+  label: SpecKeySchema,
+});
+
 export const TableColumnSchema = z.strictObject({
   field: FieldNameSchema,
   label: SpecKeySchema,
@@ -72,6 +80,8 @@ export const TableColumnSchema = z.strictObject({
   align: z.enum(["start", "end"]).optional(),
   /** The user may sort by this column; with `paging: "cursor"` the server sorts. */
   sortable: z.boolean().optional(),
+  /** What to show for each value of a fixed set, such as a kind; another value shows as it is. */
+  values: z.array(OptionSchema).min(1).max(MAX_OPTIONS).optional(),
 });
 export type TableColumn = z.infer<typeof TableColumnSchema>;
 
@@ -82,13 +92,6 @@ export const INPUTS = ["text", "textarea", "number", "money", "percent", "date",
 export type Input = (typeof INPUTS)[number];
 
 export const MAX_FORM_FIELDS = 24;
-export const MAX_OPTIONS = 100;
-
-/** A choice in a static select: a value sent as is, and an i18n label. */
-export const OptionSchema = z.strictObject({
-  value: z.union([z.string().max(256), z.number()]),
-  label: SpecKeySchema,
-});
 
 export const FormFieldSchema = z
   .strictObject({
