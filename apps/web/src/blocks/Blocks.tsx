@@ -158,7 +158,8 @@ export function TableView({
         const withActions = actions.some((action) => action !== null);
         return (
           <>
-            <div className="overflow-x-auto">
+            {/* Positioned, so that the hidden header scrolls with the table instead of widening the page. */}
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-text-muted">
@@ -286,7 +287,11 @@ export function RowToRemove({ spec, row }: { spec: Pick<TableSpec, "columns">; r
   const format = useContext(FormatContext);
   return (
     <>
-      <p>{spec.columns.map((column) => cellText(column, row[column.field], format, t)).join(" · ")}</p>
+      <p>
+        {spec.columns
+          .map((column) => `${t(column.label)}: ${cellText(column, row[column.field], format, t)}`)
+          .join(" · ")}
+      </p>
       <p className="text-sm text-text-muted">{t("blocks.form.confirmDelete")}</p>
     </>
   );

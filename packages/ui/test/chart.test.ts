@@ -128,8 +128,31 @@ describe("cartesianOption", () => {
     expect(plain.axisLabel.formatter(2026)).toBe("2026");
   });
 
-  it("shows a legend only for more than one series", () => {
-    expect(option().legend).toMatchObject({ show: true, selectedMode: false });
+  it("labels every name on the x axis, slanted, but leaves dates, numbers and long lists to the chart", () => {
+    const series = [{ key: "fixed", label: "ledger:f", role: "ink" as const }];
+    const axisLabel = (x: (string | number)[], format?: "month") =>
+      (
+        cartesianOption(
+          { kind: "bar", y: { format: "number" }, series, ...(format ? { x: { format } } : {}) },
+          { x, series: [{ key: "fixed", values: x.map(() => 1) }] },
+          colours,
+          { numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en" },
+          { series: (key) => key, trend: (name) => name },
+        ).xAxis as { axisLabel: object }
+      ).axisLabel;
+    expect(axisLabel(["Rent", "Food", "Fuel", "Other"])).toMatchObject({
+      interval: 0,
+      rotate: 45,
+      overflow: "truncate",
+    });
+    const names = Array.from({ length: 31 }, (_, index) => `Shop ${index}`);
+    for (const x of [["Rent", "Food"], [1, 2, 3, 4], ["2030-01", "2030-02", "2030-03", "2030-04"], names])
+      expect(axisLabel(x), String(x[0])).not.toHaveProperty("rotate");
+    expect(axisLabel(["a", "b", "c", "d"], "month")).not.toHaveProperty("rotate");
+  });
+
+  it("shows a legend only for more than one series, on one row", () => {
+    expect(option().legend).toMatchObject({ type: "scroll", show: true, selectedMode: false });
     expect(
       option({ kind: "line", y: { format: "number" }, series: [{ key: "fixed", label: "ledger:f", role: "ink" }] })
         .legend,

@@ -385,7 +385,7 @@ describe("TableView row actions", () => {
         </FormatContext>
       </I18nextProvider>,
     );
-    expect(html).toMatch(/<p>12\/03\/2026 · Shop · 0,01\s€<\/p>/);
+    expect(html).toMatch(/<p>cols\.date: 12\/03\/2026 · .*: Shop · .*: 0,01\s€<\/p>/);
     expect(html).toContain("This cannot be undone.");
   });
 
