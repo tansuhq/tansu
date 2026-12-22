@@ -229,11 +229,13 @@ export function FormBlock({
   spec,
   row,
   onClose,
+  confirmed = false,
 }: {
   plugin: string;
   spec: FormSpec;
   row?: EditedRow;
   onClose?: () => void;
+  confirmed?: boolean;
 }) {
   const scope = useScope();
   const { currencyExponent: exponent } = useContext(FormatContext);
@@ -247,6 +249,7 @@ export function FormBlock({
     exponent,
     choices,
     initial,
+    confirmed,
     ...(row ? { row } : {}),
     submit: (body) => submitForm((url, init) => globalThis.fetch(url, init), plugin, spec, body),
     refresh: scope.refresh,

@@ -420,7 +420,10 @@
     "table": {
       "actions": "Azioni",
       "edit": "Modifica",
-      "source": "Origine"
+      "source": "Origine",
+      "remove": "Elimina",
+      "yes": "Sì",
+      "no": "No"
     },
     "filters": {
       "from": "Da",

@@ -5,11 +5,12 @@ import {
   type ChartSpec,
   chartDataSchema,
   dataUrl,
-  editForm,
+  type FormSpec,
   type KpiData,
   KpiDataSchema,
   type KpiSpec,
   type PageSpec,
+  rowForm,
   type Sort,
   TableDataSchema,
   type TableSpec,
@@ -131,6 +132,7 @@ export function TableView({
   onSort,
   more,
   onEdit,
+  onRemove,
 }: {
   spec: TableSpec;
   view: BlockView<Row[]>;
@@ -139,10 +141,16 @@ export function TableView({
   more?: MoreRows | undefined;
   /** Opens the row's edit form; without it, no row is editable. */
   onEdit?: ((row: Row) => void) | undefined;
+  /** The same for the form that deletes it. */
+  onRemove?: ((row: Row) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const format = useContext(FormatContext);
-  const actionsOf = (rows: readonly Row[]) => rows.map((row) => rowAction(row, onEdit !== undefined));
+  const actionsOf = (rows: readonly Row[]) => rows.map((row) => rowAction(row, Boolean(onEdit ?? onRemove)));
+  const buttons = [
+    { label: "blocks.table.edit", open: onEdit },
+    { label: "blocks.table.remove", open: onRemove },
+  ];
   return (
     <BlockFrame title={spec.title} view={view} empty={spec.empty}>
       {(rows) => {
@@ -195,15 +203,21 @@ export function TableView({
                             key={column.field}
                             className={`${CELL} ${ALIGN[column.align ?? "start"]}${column.format ? " tabular" : ""}`}
                           >
-                            {cellText(column, row[column.field], { ...format })}
+                            {cellText(column, row[column.field], format, t)}
                           </td>
                         ))}
                         {withActions ? (
                           <td className={`${CELL} text-end`}>
-                            {action?.kind === "edit" ? (
-                              <button type="button" onClick={() => onEdit?.(row)} className={ROW_ACTION}>
-                                {t("blocks.table.edit")}
-                              </button>
+                            {action?.kind === "own" ? (
+                              <span className="inline-flex gap-3">
+                                {buttons.map(({ label, open }) =>
+                                  open ? (
+                                    <button key={label} type="button" onClick={() => open(row)} className={ROW_ACTION}>
+                                      {t(label)}
+                                    </button>
+                                  ) : null,
+                                )}
+                              </span>
                             ) : action?.kind === "source" ? (
                               <a href={action.href} target="_blank" rel="noopener noreferrer" className={ROW_ACTION}>
                                 {t("blocks.table.source")}
@@ -232,13 +246,14 @@ export function TableView({
   );
 }
 
-/** A row's edit form over the page; Escape or the close button leaves it. */
-export function EditDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** A row's form over the page; Escape or the close button leaves it. */
+export function RowDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Focus moves into the dialog, and Escape leaves it from anywhere on the page.
-    box.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+    const dialog = box.current;
+    (dialog?.querySelector<HTMLElement>("input, select, textarea") ?? dialog?.querySelector("button"))?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
@@ -265,6 +280,18 @@ export function EditDialog({ title, onClose, children }: { title: string; onClos
   );
 }
 
+/** What a delete is about to take away: the row as the table shows it. */
+export function RowToRemove({ spec, row }: { spec: Pick<TableSpec, "columns">; row: Row }) {
+  const { t } = useTranslation();
+  const format = useContext(FormatContext);
+  return (
+    <>
+      <p>{spec.columns.map((column) => cellText(column, row[column.field], format, t)).join(" · ")}</p>
+      <p className="text-sm text-text-muted">{t("blocks.form.confirmDelete")}</p>
+    </>
+  );
+}
+
 function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
   const scope = useScope();
   const filters = useContext(FiltersContext);
@@ -286,9 +313,10 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
       setLater((previous) => (previous?.from === from ? pageArrived(previous, outcome) : previous)),
     );
   };
-  const form = editForm(spec);
-  const [editing, setEditing] = useState<Row | null>(null);
-  const close = useCallback(() => setEditing(null), []);
+  const [edit, remove] = [rowForm(spec, "edit"), rowForm(spec, "remove")];
+  const [open, setOpen] = useState<{ row: Row; form: FormSpec } | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const opens = (form: FormSpec | null) => (form ? (row: Row) => setOpen({ row, form }) : undefined);
   return (
     <>
       <TableView
@@ -297,12 +325,14 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
         sort={sort}
         onSort={(field) => setSort(nextSort(sort, field))}
         more={more ? { loading: more.loading, failed: more.failed, onMore } : undefined}
-        onEdit={form ? setEditing : undefined}
+        onEdit={opens(edit)}
+        onRemove={opens(remove)}
       />
-      {form && editing ? (
-        <EditDialog title={form.title} onClose={close}>
-          <FormBlock plugin={plugin} spec={form} row={editing} onClose={close} />
-        </EditDialog>
+      {open ? (
+        <RowDialog title={open.form.title} onClose={close}>
+          {open.form === remove ? <RowToRemove spec={spec} row={open.row} /> : null}
+          <FormBlock plugin={plugin} spec={open.form} row={open.row} onClose={close} confirmed={open.form === remove} />
+        </RowDialog>
       ) : null}
     </>
   );

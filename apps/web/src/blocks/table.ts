@@ -83,7 +83,12 @@ export function appendRows(shown: readonly Row[], page: readonly Row[]): Row[] {
  * value itself. A value its format cannot read, or an object, shows as a
  * dash; data is never markup.
  */
-export function cellText(column: TableColumn, value: unknown, options: FormatOptions): string {
+export function cellText(
+  column: TableColumn,
+  value: unknown,
+  options: FormatOptions,
+  t: (key: string) => string,
+): string {
   if (isMissing(value)) return MISSING;
   if (column.format) {
     try {
@@ -93,7 +98,8 @@ export function cellText(column: TableColumn, value: unknown, options: FormatOpt
       return MISSING;
     }
   }
-  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? String(value) : MISSING;
+  if (typeof value === "boolean") return t(value ? "blocks.table.yes" : "blocks.table.no");
+  return typeof value === "string" || typeof value === "number" ? String(value) : MISSING;
 }
 
 /** `aria-sort` for a column header. */
@@ -151,14 +157,15 @@ export function pageArrived(previous: Later, outcome: Outcome, log: (message: st
   };
 }
 
-export type RowAction = { kind: "edit" } | { kind: "source"; href: string } | null;
+export type RowAction = { kind: "own" } | { kind: "source"; href: string } | null;
 
 /**
  * What a row offers. A row with a `sourceUrl` was written by a connector
  * and is read-only: a link to its source, only for an http or https URL
- * with no credentials. Otherwise the edit form when the table has one.
+ * with no credentials. Any other is the user's own, to edit or delete with
+ * the forms the table has.
  */
-export function rowAction(row: Row, editable: boolean): RowAction {
+export function rowAction(row: Row, writable: boolean): RowAction {
   if (row.sourceUrl !== undefined && row.sourceUrl !== null) {
     if (typeof row.sourceUrl !== "string") return null;
     try {
@@ -169,5 +176,5 @@ export function rowAction(row: Row, editable: boolean): RowAction {
       return null;
     }
   }
-  return editable ? { kind: "edit" } : null;
+  return writable ? { kind: "own" } : null;
 }

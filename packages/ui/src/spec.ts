@@ -127,7 +127,8 @@ export const FormSpecSchema = z
     spec: z.literal(1),
     type: z.literal("form"),
     title: SpecKeySchema,
-    fields: z.array(FormFieldSchema).min(1).max(MAX_FORM_FIELDS),
+    /** At least one, except in a DELETE: removing a row may ask nothing. */
+    fields: z.array(FormFieldSchema).max(MAX_FORM_FIELDS),
     submit: z.strictObject({
       method: z.enum(["POST", "PUT", "PATCH", "DELETE"]),
       path: DataPathSchema,
@@ -135,6 +136,13 @@ export const FormSpecSchema = z
     }),
   })
   .check((ctx) => {
+    if (ctx.value.fields.length === 0 && ctx.value.submit.method !== "DELETE")
+      ctx.issues.push({
+        code: "custom",
+        input: [],
+        path: ["fields"],
+        message: "no fields, which only a DELETE allows",
+      });
     const names = ctx.value.fields.map((field) => field.name);
     names.forEach((name, index) => {
       if (names.indexOf(name) !== index || name === "id" || name === "version")
@@ -160,6 +168,8 @@ export const TableSpecSchema = z
     empty: SpecKeySchema.optional(),
     /** A form that edits a row, opened in a dialog: a file in the package, or inline. */
     edit: z.strictObject({ form: z.union([PackageFileSchema, FormSpecSchema]) }).optional(),
+    /** The same for a form that removes one: its submit is a DELETE. */
+    remove: z.strictObject({ form: z.union([PackageFileSchema, FormSpecSchema]) }).optional(),
   })
   .check((ctx) => {
     const { columns, sort } = ctx.value;
@@ -183,9 +193,11 @@ export const TableSpecSchema = z
   });
 export type TableSpec = z.infer<typeof TableSpecSchema>;
 
-/** A table's edit form, once `resolveSpec` read its file in: what the shell receives. */
-export function editForm(spec: Pick<TableSpec, "edit">): FormSpec | null {
-  const form = spec.edit?.form;
+type RowForm = "edit" | "remove";
+
+/** The form a table opens on a row, once `resolveSpec` read its file in: what the shell receives. */
+export function rowForm(spec: Pick<TableSpec, RowForm>, kind: RowForm): FormSpec | null {
+  const form = spec[kind]?.form;
   return form && typeof form === "object" ? form : null;
 }
 
@@ -406,13 +418,23 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
       throw new Error(`${path}: ${error instanceof Error ? error.message : "unreadable"}`);
     }
   };
-  // A table's edit form file, read in; a problem names the form's file.
+  // A table's row forms, their files read in; a problem names the form's file.
+  const readForm = (form: string | FormSpec, kind: RowForm): FormSpec => {
+    const parsed = FormSpecSchema.safeParse(typeof form === "string" ? load(form) : form);
+    const name = typeof form === "string" ? form : `${file}: a ${kind} form`;
+    if (!parsed.success) throw new Error(describe(parsed.error, name));
+    if (kind === "remove" && parsed.data.submit.method !== "DELETE")
+      throw new Error(`${name}: a table's remove form submits a DELETE`);
+    return parsed.data;
+  };
   const withForm = <T extends { type: string }>(block: T): T => {
-    const form = block.type === "table" ? (block as unknown as TableSpec).edit?.form : undefined;
-    if (typeof form !== "string") return block;
-    const parsed = FormSpecSchema.safeParse(load(form));
-    if (!parsed.success) throw new Error(describe(parsed.error, form));
-    return { ...block, edit: { form: parsed.data } };
+    if (block.type !== "table") return block;
+    const { edit, remove } = block as unknown as TableSpec;
+    return {
+      ...block,
+      ...(edit ? { edit: { form: readForm(edit.form, "edit") } } : {}),
+      ...(remove ? { remove: { form: readForm(remove.form, "remove") } } : {}),
+    };
   };
   try {
     if (kind === "widget") {

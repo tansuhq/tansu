@@ -237,7 +237,7 @@ export type FormEvents = {
 
 /**
  * What the form does on each event. Submit checks the fields first, and a
- * DELETE asks for confirmation before it sends. Once the server accepts,
+ * DELETE asks for confirmation before it sends, unless something did. Once the server accepts,
  * or the user reloads a stale form, the page's data is refreshed.
  */
 export function formEvents(context: {
@@ -252,6 +252,8 @@ export function formEvents(context: {
   refresh: () => void;
   /** An edit dialog's close: after a save, and on a reload, whose fresh row the user reopens. */
   close?: () => void;
+  /** Whether a DELETE was asked for already, as in a table's delete dialog. */
+  confirmed?: boolean;
 }): FormEvents {
   const { spec, state, dispatch, initial, refresh, close } = context;
   const send = () => {
@@ -267,7 +269,7 @@ export function formEvents(context: {
   };
   return {
     onChange: (name, value) => dispatch({ type: "change", name, value }),
-    onSubmit: () => (spec.submit.method === "DELETE" ? dispatch({ type: "confirm" }) : send()),
+    onSubmit: () => (spec.submit.method === "DELETE" && !context.confirmed ? dispatch({ type: "confirm" }) : send()),
     onConfirm: send,
     onCancel: () => dispatch({ type: "cancel" }),
     onReload: () => {
