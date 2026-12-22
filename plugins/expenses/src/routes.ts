@@ -1,6 +1,7 @@
 import type { HostApi, RouteContext } from "@tansuhq/sdk";
 import type { CategoryStore } from "./categories.ts";
 import { type Body, invalidInput, isId, type Refusal, readBody, refuse, versioned } from "./http.ts";
+import { type Pareto, pareto, paretoChart, readParetoQuery } from "./pareto.ts";
 import type { RecurringStore } from "./recurring.ts";
 import { readTransactionQuery, type TransactionStore } from "./transactions.ts";
 
@@ -106,4 +107,19 @@ export const recurringRoutes =
   (app) => {
     app.get("/recurring", async (c) => c.json({ rows: await store.list() }));
     writeRoutes(app, "/recurring", store);
+  };
+
+/** The analyses, computed on each request: what they read is a household's, so small. */
+export const analysisRoutes =
+  (api: Pick<HostApi, "db" | "instance">): Parameters<HostApi["routes"]>[0] =>
+  (app) => {
+    const withPareto = (shape: (result: Pareto) => object) => async (c: RouteContext) => {
+      const query = readParetoQuery(c.req.query());
+      return typeof query === "string" ? invalidInput(c, query) : c.json(shape(await pareto(api, query)));
+    };
+    app.get(
+      "/pareto",
+      withPareto((result) => result),
+    );
+    app.get("/chart/pareto", withPareto(paretoChart));
   };
