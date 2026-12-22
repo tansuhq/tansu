@@ -56,7 +56,7 @@ describe("the starter categories", () => {
     expect(await list()).toEqual([]);
     // A restart: the plugin sets up again on the same database.
     const { categoryStore } = await import("../src/categories.ts");
-    expect(await categoryStore(harness.api).list()).toEqual([]);
+    expect(await categoryStore(harness.api, () => {}).list()).toEqual([]);
   });
 
   it("are tried again when adding them failed", async () => {

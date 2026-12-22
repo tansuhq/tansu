@@ -13,7 +13,8 @@ type Versioned = { id: number; version: number };
 
 export type CategoryStore = ReturnType<typeof categoryStore>;
 
-export function categoryStore(api: Pick<HostApi, "db" | "instance">) {
+/** `changed` hears of each write: a category can touch every month. */
+export function categoryStore(api: Pick<HostApi, "db" | "instance">, changed: () => void) {
   const { db } = api;
 
   // The instance's language is unknown until the admin's setup, which comes
@@ -81,6 +82,7 @@ export function categoryStore(api: Pick<HostApi, "db" | "instance">) {
       const values = await checkEdit(edit);
       if ("refused" in values) return values;
       const [row] = await db.insert(categories).values(values).returning({ id: categories.id });
+      changed();
       return row as { id: number };
     },
 
@@ -89,12 +91,14 @@ export function categoryStore(api: Pick<HostApi, "db" | "instance">) {
       if (!(await find(id))) return { refused: "missing" };
       const values = await checkEdit(edit, id);
       if ("refused" in values) return values;
-      const changed = await db
+      const written = await db
         .update(categories)
         .set({ ...values, version: version + 1 })
         .where(and(eq(categories.id, id), eq(categories.version, version)))
         .returning({ id: categories.id, version: categories.version });
-      return changed[0] ?? { refused: "stale" };
+      if (!written[0]) return { refused: "stale" };
+      changed();
+      return written[0];
     },
 
     /** Deletes a category; one with transactions needs `moveTo`, the category that takes them over. */
@@ -121,6 +125,7 @@ export function categoryStore(api: Pick<HostApi, "db" | "instance">) {
               .where(eq(transactions.categoryId, id))
               .returning({ id: transactions.id });
       await db.delete(categories).where(eq(categories.id, id));
+      changed();
       return { moved: moved.length };
     },
   };
