@@ -1,16 +1,27 @@
-import { type ExpenseRow, ExpenseRowSchema } from "@tansuhq/contracts";
+import { type ExpenseRow, ExpenseRowSchema, MonthSchema } from "@tansuhq/contracts";
 import type { CsvValue, ExportTable, HostApi, ImportResult, PluginExport } from "@tansuhq/sdk";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
 import { categoryIds, chunks } from "./ingest.ts";
 import { nameKey } from "./names.ts";
-import { categories, transactions } from "./schema.ts";
+import type { RecurringStore } from "./recurring.ts";
+import { categories, recurring, recurringMonths, transactions } from "./schema.ts";
 
 // The plugin's part of the instance's export, and its way back. Rows carry
 // no ids: another instance has its own. A category goes by its name, an
 // expense by what it says.
 
-/** `api.exportData`: `categories` in creation order, `transactions` by date. */
+/** What a template says, besides its category. */
+const TEMPLATE = {
+  merchant: recurring.merchant,
+  description: recurring.description,
+  amount: recurring.amount,
+  day: recurring.day,
+  firstMonth: recurring.firstMonth,
+  lastMonth: recurring.lastMonth,
+};
+
+/** `api.exportData`: `categories` and `recurring` in creation order, `transactions` by date. */
 export async function exportExpenses({ db }: Pick<HostApi, "db">, { ready }: CategoryStore): Promise<ExportTable[]> {
   await ready();
   return [
@@ -40,6 +51,23 @@ export async function exportExpenses({ db }: Pick<HostApi, "db">, { ready }: Cat
         .innerJoin(categories, eq(categories.id, transactions.categoryId))
         .orderBy(asc(transactions.date), asc(transactions.id)),
     },
+    {
+      name: "recurring",
+      format: "csv",
+      rows: (
+        await db
+          .select({
+            category: categories.name,
+            ...TEMPLATE,
+            // The months it has written, so that a restore does not write them again.
+            months: sql<string>`(SELECT coalesce(group_concat(month, ' ' ORDER BY month), '') FROM ${recurringMonths}
+              WHERE ${recurringMonths.recurringId} = ${recurring.id})`,
+          })
+          .from(recurring)
+          .innerJoin(categories, eq(categories.id, recurring.categoryId))
+          .orderBy(asc(recurring.id))
+      ).map((row) => ({ ...row })),
+    },
   ];
 }
 
@@ -65,6 +93,24 @@ const readTransaction = ({ source = null, externalId = null, ...line }: Line): I
   return { ...parsed.data, source: source as string | null, externalId: externalId as string | null };
 };
 
+type ImportedTemplate = Pick<ExpenseRow, "category"> &
+  Omit<typeof recurring.$inferInsert, "id" | "categoryId" | "version"> & { months: string[] };
+
+const readTemplate = ({ months, ...line }: Line): ImportedTemplate | null => {
+  const isMonth = (value: unknown): value is string => MonthSchema.safeParse(value).success;
+  const { day, firstMonth, lastMonth = null } = line;
+  // Its amount, category and texts follow the rules of the rows it writes.
+  const spending = readTransaction({ ...line, date: `${firstMonth}-01`, precision: "month" });
+  const written = typeof months === "string" ? months.split(" ").filter((month) => month !== "") : null;
+  if (!spending || !written?.every(isMonth) || !isMonth(firstMonth)) return null;
+  if (typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > 31) return null;
+  if (lastMonth !== null && (!isMonth(lastMonth) || lastMonth < firstMonth)) return null;
+  const { amount, category, merchant = null, description = null } = spending;
+  return { amount, category, merchant, description, day, firstMonth, lastMonth, months: [...new Set(written)] };
+};
+const templateKey = (row: Omit<typeof recurring.$inferInsert, "id" | "version">) =>
+  JSON.stringify([row.categoryId, row.merchant, row.description, row.amount, row.day, row.firstMonth, row.lastMonth]);
+
 /** Everything a row entered by hand says: two rows with one key are the same expense, or bought twice. */
 const contentKey = (row: Omit<typeof transactions.$inferInsert, "id" | "version">) =>
   JSON.stringify([row.date, row.precision, row.amount, row.categoryId, row.merchant, row.description]);
@@ -74,17 +120,20 @@ const sourceKey = (source: string | null, externalId: string | null) => JSON.str
  * `api.importData`: adds what this instance lacks, in one transaction, and
  * changes nothing it has. A connector's row is known by its source and
  * external id. A row entered by hand is known by its content, counted: two
- * equal rows in the file and one here add one. The result counts expenses,
- * and the categories added.
+ * equal rows in the file and one here add one. A template is known by its
+ * content. The result counts expenses, templates and the categories added.
  */
 export function importExpenses(
   api: Pick<HostApi, "transaction">,
   { insteadOfStarterSet, ready }: CategoryStore,
+  { fillAll }: RecurringStore,
   changed: () => void,
 ) {
   return async (data: PluginExport): Promise<ImportResult> => {
     const lines = rowsOf(data, "transactions");
     const imported = lines.map(readTransaction).filter((row) => row !== null);
+    const templateLines = rowsOf(data, "recurring");
+    const templates = templateLines.map(readTemplate).filter((row) => row !== null);
     const names = rowsOf(data, "categories")
       .map(readCategory)
       .filter((category) => category !== null);
@@ -99,7 +148,7 @@ export function importExpenses(
           known.add(key);
           await tx.insert(categories).values({ name, nameKey: key, fixed });
         }
-        const ids = await categoryIds(tx, imported);
+        const ids = await categoryIds(tx, [...imported, ...templates]);
         const added = new Set([...known, ...ids.keys()]).size - before;
 
         const seen = new Set<string>();
@@ -123,18 +172,32 @@ export function importExpenses(
           missing.push(values);
         }
         for (const chunk of chunks(missing)) await tx.insert(transactions).values(chunk);
-        return { inserted: missing.length + added, updated: 0, skipped: lines.length - missing.length };
+
+        const templatesHere = new Set((await tx.select().from(recurring)).map(templateKey));
+        let templatesAdded = 0;
+        for (const { category, months, ...template } of templates) {
+          const values = { ...template, categoryId: ids.get(nameKey(category)) as number };
+          if (templatesHere.has(templateKey(values))) continue;
+          templatesHere.add(templateKey(values));
+          templatesAdded += 1;
+          const [{ id }] = (await tx.insert(recurring).values(values).returning({ id: recurring.id })) as [
+            { id: number },
+          ];
+          for (const chunk of chunks(months))
+            await tx.insert(recurringMonths).values(chunk.map((month) => ({ recurringId: id, month })));
+        }
+        const written = missing.length + templatesAdded;
+        return { inserted: written + added, updated: 0, skipped: lines.length + templateLines.length - written };
       });
 
     // A file that brings categories stands in for the starter set, so that a
     // restore gives back the colours, and nothing the user had removed.
-    if (names.length > 0) return done(await insteadOfStarterSet(write), changed);
-    await ready();
-    return done(await write(), changed);
+    const restores = names.length > 0;
+    if (!restores) await ready();
+    const result = await (restores ? insteadOfStarterSet(write) : write());
+    if (result.inserted > 0) changed();
+    // The months since the export that its templates still owe.
+    await fillAll();
+    return result;
   };
 }
-
-const done = (result: ImportResult, changed: () => void) => {
-  if (result.inserted > 0) changed();
-  return result;
-};

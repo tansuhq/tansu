@@ -2,12 +2,12 @@ import { IsoDateSchema, MonthSchema } from "@tansuhq/contracts";
 import type { HostApi } from "@tansuhq/sdk";
 import { and, asc, desc, eq, gte, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
+import { fieldErrors, readSpending, type SpendingFields } from "./fields.ts";
 import { type Body, isId, type Refusal } from "./http.ts";
 import { categories, transactions } from "./schema.ts";
 
 const PAGE = 50;
 const MAX_PAGE = 500;
-const MAX_TEXT = { merchant: 200, description: 1000 };
 
 // What each sortable column orders by. Never NULL, so a cursor can always
 // compare; rows with equal values go by id, which makes the order total.
@@ -66,10 +66,7 @@ export function readTransactionQuery(query: Record<string, string | undefined>):
   return { sort: sort as Sort, direction, limit, after, from, to, categoryId, merchant: null };
 }
 
-type Values = Pick<
-  typeof transactions.$inferSelect,
-  "date" | "precision" | "amount" | "categoryId" | "merchant" | "description"
->;
+type Values = SpendingFields & Pick<typeof transactions.$inferSelect, "date" | "precision">;
 type Versioned = { id: number; version: number };
 
 export type TransactionStore = ReturnType<typeof transactionStore>;
@@ -84,27 +81,14 @@ export function transactionStore(
 
   /** The body of a write as a row's values, or every field that is wrong with it. */
   const readValues = async (body: Body, current?: Values): Promise<{ values: Values } | Refusal> => {
-    const { date, amount, categoryId } = body;
-    const fields: Record<string, string> = {};
-    const refuseField = (field: string, key: string) => Object.assign(fields, { [field]: `expenses:errors.${key}` });
-    const text = (field: "merchant" | "description") => {
-      const value = body[field] ?? "";
-      if (typeof value !== "string" || value.trim().length > MAX_TEXT[field]) refuseField(field, field);
-      return typeof value === "string" ? value.trim() || null : null;
-    };
-    if (!IsoDateSchema.safeParse(date).success) refuseField("date", "date");
-    if (!Number.isSafeInteger(amount)) refuseField("amount", "amount");
-    if (!isId(categoryId) || !(await findCategory(categoryId))) refuseField("categoryId", "category");
-    const values = {
-      date: date as string,
-      // The form has no field for it: a date left as it was keeps its precision.
-      precision: current && current.date === date ? current.precision : "day",
-      amount: amount as number,
-      categoryId: categoryId as number,
-      merchant: text("merchant"),
-      description: text("description"),
-    } satisfies Values;
-    return Object.keys(fields).length > 0 ? { refused: "invalid", fields } : { values };
+    const errors = fieldErrors();
+    const { date } = body;
+    if (!IsoDateSchema.safeParse(date).success) errors.add("date", "date");
+    const spending = await readSpending(body, { find: findCategory }, errors);
+    if (errors.any()) return { refused: "invalid", fields: errors.fields };
+    // The form has no field for it: a date left as it was keeps its precision.
+    const precision = current && current.date === date ? current.precision : "day";
+    return { values: { ...spending, date: date as string, precision } };
   };
 
   /** The row a write names, if it is there, at that version and entered by hand. */

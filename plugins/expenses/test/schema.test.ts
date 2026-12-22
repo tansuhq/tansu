@@ -4,7 +4,7 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
 import { nameKey } from "../src/names.ts";
-import { categories, flags, transactions } from "../src/schema.ts";
+import { categories, flags, recurring, recurringMonths, transactions } from "../src/schema.ts";
 
 const dir = new URL("..", import.meta.url).pathname;
 let harness: Harness;
@@ -35,38 +35,41 @@ const refusal = async (write: Promise<unknown>) => {
 };
 
 describe("the expenses tables", () => {
-  it.each([categories, transactions, flags])("are mirrored by the Drizzle definitions (%#)", (table) => {
-    const { name, columns, foreignKeys } = getTableConfig(table);
-    const sql = harness.sql.all(`PRAGMA table_info(${name})`) as {
-      name: string;
-      type: string;
-      notnull: number;
-      pk: number;
-      dflt_value: string | null;
-    }[];
-    expect(
-      sql.map((c) => ({
-        name: c.name,
-        type: c.type,
-        notNull: c.notnull === 1 || c.pk === 1,
-        hasDefault: c.dflt_value !== null,
-      })),
-    ).toEqual(
-      columns.map((c) => ({
-        name: c.name,
-        type: c.getSQLType().toUpperCase(),
-        notNull: c.notNull || c.primary,
-        hasDefault: c.default !== undefined,
-      })),
-    );
-    const links = harness.sql.all(`PRAGMA foreign_key_list(${name})`) as Record<string, string>[];
-    expect(links.map((link) => [link.from, link.table, link.to, link.on_delete])).toEqual(
-      foreignKeys.map((key) => {
-        const { columns: from, foreignTable, foreignColumns: to } = key.reference();
-        return [from[0]?.name, getTableConfig(foreignTable).name, to[0]?.name, key.onDelete?.toUpperCase()];
-      }),
-    );
-  });
+  it.each([categories, transactions, flags, recurring, recurringMonths])(
+    "are mirrored by the Drizzle definitions (%#)",
+    (table) => {
+      const { name, columns, foreignKeys } = getTableConfig(table);
+      const sql = harness.sql.all(`PRAGMA table_info(${name})`) as {
+        name: string;
+        type: string;
+        notnull: number;
+        pk: number;
+        dflt_value: string | null;
+      }[];
+      expect(
+        sql.map((c) => ({
+          name: c.name,
+          type: c.type,
+          notNull: c.notnull === 1 || c.pk === 1,
+          hasDefault: c.dflt_value !== null,
+        })),
+      ).toEqual(
+        columns.map((c) => ({
+          name: c.name,
+          type: c.getSQLType().toUpperCase(),
+          notNull: c.notNull || c.primary,
+          hasDefault: c.default !== undefined,
+        })),
+      );
+      const links = harness.sql.all(`PRAGMA foreign_key_list(${name})`) as Record<string, string>[];
+      expect(links.map((link) => [link.from, link.table, link.to, link.on_delete])).toEqual(
+        foreignKeys.map((key) => {
+          const { columns: from, foreignTable, foreignColumns: to } = key.reference();
+          return [from[0]?.name, getTableConfig(foreignTable).name, to[0]?.name, key.onDelete?.toUpperCase()];
+        }),
+      );
+    },
+  );
 
   it("keep a category's name unique whatever its case, accents included", async () => {
     await addCategory("Città");

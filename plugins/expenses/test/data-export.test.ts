@@ -17,6 +17,7 @@ const send = (harness: Harness, path: string, method: string, body: unknown) =>
   harness.request(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 const coffee = { date: "2030-01-15", amount: 250, categoryId: 4, merchant: "=Bar", description: "Two, please" };
+const rent = { amount: 80_000, day: 31, firstMonth: "2030-01", lastMonth: null, merchant: "Landlord" };
 /** An instance with edited categories, two equal rows entered by hand and two from connectors. */
 const used = async () => {
   const harness = await instance();
@@ -33,6 +34,8 @@ const used = async () => {
       mode: "upsert",
       rows: [{ externalId: "1", date: "2030-03-01", precision: "month", amount: 900, category: "Garden" }],
     });
+  // Dated the 15th of January 2030: one row now, one month already written.
+  await send(harness, "/recurring", "POST", { ...rent, categoryId: 13 });
   return harness;
 };
 const tables = async (harness: Harness) => (await harness.runExport()).tables;
@@ -43,10 +46,10 @@ describe("the expenses export", () => {
   it("restores the same categories and rows in a new instance", async () => {
     const from = await used();
     const file = await from.runExport();
-    expect(file.tables.map(({ name }) => name)).toEqual(["categories", "transactions"]);
+    expect(file.tables.map(({ name }) => name)).toEqual(["categories", "transactions", "recurring"]);
     const to = await instance();
-    // 12 categories (12 starters, one removed, one added) and 5 expenses.
-    expect(await to.runImport(file)).toEqual({ inserted: 17, updated: 0, skipped: 0 });
+    // 12 categories (12 starters, one removed, one added) 6 expenses and a template.
+    expect(await to.runImport(file)).toEqual({ inserted: 19, updated: 0, skipped: 0 });
     expect(await tables(to)).toEqual(file.tables);
     expect(to.emitted).toEqual([{ contractId: "expense-transactions@1" }, { contractId: "monthly-expenses@1" }]);
   });
@@ -55,7 +58,7 @@ describe("the expenses export", () => {
     const from = await used();
     const file = await from.runExport();
     from.emitted.length = 0;
-    expect(await from.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: 5 });
+    expect(await from.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: 7 });
     expect(await tables(from)).toEqual(file.tables);
     expect(from.emitted).toEqual([]);
   });
@@ -66,12 +69,12 @@ describe("the expenses export", () => {
     await send(to, "/transactions", "POST", coffee);
     await send(to, "/categories", "POST", { name: "garden", fixed: false });
     // Two categories are new: the renamed one and none else; Garden is there in another case.
-    expect(await to.runImport(file)).toEqual({ inserted: 5, updated: 0, skipped: 1 });
+    expect(await to.runImport(file)).toEqual({ inserted: 7, updated: 0, skipped: 1 });
     const { rows } = (await (await to.request("/categories")).json()) as {
       rows: { name: string; fixed: boolean; transactions: number }[];
     };
     expect(rows).toHaveLength(14);
-    expect(rows.find(({ name }) => name === "garden")).toMatchObject({ fixed: false, transactions: 2 });
+    expect(rows.find(({ name }) => name === "garden")).toMatchObject({ fixed: false, transactions: 3 });
     expect(rows.find(({ name }) => name === "Restaurants and bars")?.transactions).toBe(3);
   });
 
@@ -92,6 +95,31 @@ describe("the expenses export", () => {
     expect((await tables(to))[0]).toMatchObject({ rows: { length: 13 } });
     const categories = [{ name: " " }, { name: "Odd", fixed: "yes" }, { name: "Fine", fixed: true }];
     expect(await to.runImport(withRows(file, "categories", categories))).toMatchObject({ inserted: 1 });
+  });
+
+  it("writes the months since the export, and skips a template it cannot read", async () => {
+    const file = await (await used()).runExport();
+    const to = await instance();
+    to.clock.set("2030-03-02T09:00:00Z");
+    await to.runImport(file);
+    const landlord = () =>
+      to.sql.all("SELECT date FROM expenses_transactions WHERE merchant = 'Landlord' ORDER BY date");
+    expect(landlord()).toEqual([{ date: "2030-01-31" }, { date: "2030-02-28" }, { date: "2030-03-31" }]);
+
+    const good = { ...rent, category: "Garden", description: null, months: "2030-01" };
+    const bad = [
+      { ...good, day: 32 },
+      { ...good, firstMonth: "2030" },
+      { ...good, lastMonth: "2029-12" },
+      { ...good, months: "January" },
+      { ...good, months: null },
+      { ...good, amount: "1" },
+    ];
+    expect(await to.runImport(withRows(file, "recurring", [...bad, good]))).toEqual({
+      inserted: 0,
+      updated: 0,
+      skipped: 7,
+    });
   });
 
   it("leaves the starter set when an import into a new instance fails", async () => {

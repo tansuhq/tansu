@@ -346,6 +346,7 @@ describe("GET /api/_tansu/jobs", () => {
     expect(response.status).toBe(200);
     const { jobs } = (await response.json()) as { jobs: { plugin: string; name: string; cadence: unknown }[] };
     expect(jobs.map(({ plugin, name, cadence }) => ({ plugin, name, cadence }))).toEqual([
+      { plugin: "expenses", name: "recurring", cadence: { every: "month", day: 1, at: "00:05" } },
       { plugin: "greeting-consumer", name: "tally", cadence: { every: "hour", minute: 0 } },
       { plugin: "tansu", name: "backup", cadence: { every: "day", at: "03:00" } },
     ]);

@@ -2,7 +2,7 @@ import type { HostApi } from "@tansuhq/sdk";
 import { and, asc, count, eq, ne } from "drizzle-orm";
 import { invalid, type Refusal } from "./http.ts";
 import { nameKey } from "./names.ts";
-import { categories, flags, transactions } from "./schema.ts";
+import { categories, flags, recurring, transactions } from "./schema.ts";
 import { STARTER_CATEGORIES } from "./starter-categories.ts";
 
 const MAX_NAME = 100;
@@ -121,28 +121,28 @@ export function categoryStore(api: Pick<HostApi, "db" | "transaction" | "instanc
       return written[0];
     },
 
-    /** Deletes a category; one with transactions needs `moveTo`, the category that takes them over. */
+    /** Deletes a category; one with transactions, or a template that writes them, needs `moveTo`, the category that takes them over. */
     async remove({ id, version, moveTo }: Versioned & { moveTo: number | null }): Promise<{ moved: number } | Refusal> {
       await ready();
       const category = await find(id);
       if (!category) return { refused: "missing" };
       if (category.version !== version) return { refused: "stale" };
       if (moveTo !== null && (moveTo === id || !(await find(moveTo)))) return invalid("moveTo", "categoryTarget");
-      const [used] = await db
-        .select({ id: transactions.id })
-        .from(transactions)
-        .where(eq(transactions.categoryId, id))
-        .limit(1);
-      if (used && moveTo === null) return invalid("moveTo", "categoryInUse");
+      if (moveTo === null)
+        for (const table of [transactions, recurring]) {
+          const used = await db.select({ id: table.id }).from(table).where(eq(table.categoryId, id)).limit(1);
+          if (used.length > 0) return invalid("moveTo", "categoryInUse");
+        }
       const moved = await api.transaction(async (tx) => {
-        const rows =
-          moveTo === null
-            ? []
-            : await tx
-                .update(transactions)
-                .set({ categoryId: moveTo })
-                .where(eq(transactions.categoryId, id))
-                .returning({ id: transactions.id });
+        let rows: { id: number }[] = [];
+        if (moveTo !== null) {
+          rows = await tx
+            .update(transactions)
+            .set({ categoryId: moveTo })
+            .where(eq(transactions.categoryId, id))
+            .returning({ id: transactions.id });
+          await tx.update(recurring).set({ categoryId: moveTo }).where(eq(recurring.categoryId, id));
+        }
         await tx.delete(categories).where(eq(categories.id, id));
         return rows;
       });

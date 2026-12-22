@@ -1,6 +1,7 @@
 import type { HostApi, RouteContext } from "@tansuhq/sdk";
 import type { CategoryStore } from "./categories.ts";
-import { type Body, invalidInput, isId, readBody, refuse, versioned } from "./http.ts";
+import { type Body, invalidInput, isId, type Refusal, readBody, refuse, versioned } from "./http.ts";
+import type { RecurringStore } from "./recurring.ts";
 import { readTransactionQuery, type TransactionStore } from "./transactions.ts";
 
 const categoryEdit = ({ name, fixed }: Body) =>
@@ -45,6 +46,41 @@ export const categoryRoutes =
     });
   };
 
+type App = Parameters<Parameters<HostApi["routes"]>[0]>[0];
+type Outcome<T> = Promise<T | Refusal>;
+type Row = { id: number; version: number };
+
+/** Add, change and delete, for a store that reads a form's body itself. */
+function writeRoutes(
+  app: App,
+  path: string,
+  store: {
+    add(body: Body): Outcome<{ id: number }>;
+    change(row: Row, body: Body): Outcome<Row>;
+    remove(row: Row): Outcome<{ id: number }>;
+  },
+) {
+  app.post(path, async (c: RouteContext) => {
+    const result = await store.add(await readBody(c));
+    return "refused" in result ? refuse(c, result) : c.json(result, 201);
+  });
+
+  app.patch(path, async (c: RouteContext) => {
+    const body = await readBody(c);
+    const row = versioned(body);
+    if (!row) return invalidInput(c, VERSIONED);
+    const result = await store.change(row, body);
+    return "refused" in result ? refuse(c, result) : c.json(result);
+  });
+
+  app.delete(path, async (c: RouteContext) => {
+    const row = versioned(await readBody(c));
+    if (!row) return invalidInput(c, VERSIONED);
+    const result = await store.remove(row);
+    return "refused" in result ? refuse(c, result) : c.json(result);
+  });
+}
+
 /** /transactions: the log, one page at a time, and an expense's add, change and delete. */
 export const transactionRoutes =
   (store: TransactionStore): Parameters<HostApi["routes"]>[0] =>
@@ -61,23 +97,13 @@ export const transactionRoutes =
       });
     });
 
-    app.post("/transactions", async (c: RouteContext) => {
-      const result = await store.add(await readBody(c));
-      return "refused" in result ? refuse(c, result) : c.json(result, 201);
-    });
+    writeRoutes(app, "/transactions", store);
+  };
 
-    app.patch("/transactions", async (c: RouteContext) => {
-      const body = await readBody(c);
-      const row = versioned(body);
-      if (!row) return invalidInput(c, VERSIONED);
-      const result = await store.change(row, body);
-      return "refused" in result ? refuse(c, result) : c.json(result);
-    });
-
-    app.delete("/transactions", async (c: RouteContext) => {
-      const row = versioned(await readBody(c));
-      if (!row) return invalidInput(c, VERSIONED);
-      const result = await store.remove(row);
-      return "refused" in result ? refuse(c, result) : c.json(result);
-    });
+/** /recurring: the templates that write an expense each month. */
+export const recurringRoutes =
+  (store: RecurringStore): Parameters<HostApi["routes"]>[0] =>
+  (app) => {
+    app.get("/recurring", async (c) => c.json({ rows: await store.list() }));
+    writeRoutes(app, "/recurring", store);
   };
