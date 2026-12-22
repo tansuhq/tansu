@@ -4,6 +4,11 @@
     "categoryName": "A name of 1 to 100 characters.",
     "categoryTaken": "Another category has this name.",
     "categoryInUse": "This category has expenses: choose the category that takes them over.",
-    "categoryTarget": "Choose another existing category."
+    "categoryTarget": "Choose another existing category.",
+    "date": "A real date, such as 2030-01-31.",
+    "amount": "An amount in numbers.",
+    "category": "Choose one of the categories.",
+    "merchant": "At most 200 characters.",
+    "description": "At most 1000 characters."
   }
 }

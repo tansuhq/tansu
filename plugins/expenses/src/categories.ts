@@ -1,15 +1,12 @@
 import type { HostApi } from "@tansuhq/sdk";
 import { and, asc, count, eq, ne } from "drizzle-orm";
+import { invalid, type Refusal } from "./http.ts";
 import { nameKey } from "./names.ts";
 import { categories, flags, transactions } from "./schema.ts";
 import { STARTER_CATEGORIES } from "./starter-categories.ts";
 
 const MAX_NAME = 100;
 const STARTER_FLAG = "starter-categories";
-
-/** Why a write was refused: `fields` maps a form field to an i18n key. */
-export type Refusal =
-  { refused: "invalid"; fields: Record<string, string> } | { refused: "stale" } | { refused: "missing" };
 
 type Edit = { name: string; fixed: boolean };
 type Versioned = { id: number; version: number };
@@ -60,6 +57,7 @@ export function categoryStore(api: Pick<HostApi, "db" | "instance">) {
 
   return {
     ready,
+    find,
 
     /** Every category in creation order, with how many transactions it has. */
     async list() {
@@ -127,8 +125,3 @@ export function categoryStore(api: Pick<HostApi, "db" | "instance">) {
     },
   };
 }
-
-const invalid = (field: string, key: string): Refusal => ({
-  refused: "invalid",
-  fields: { [field]: `expenses:errors.${key}` },
-});

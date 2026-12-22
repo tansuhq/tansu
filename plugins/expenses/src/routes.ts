@@ -1,25 +1,8 @@
 import type { HostApi, RouteContext } from "@tansuhq/sdk";
-import type { CategoryStore, Refusal } from "./categories.ts";
+import type { CategoryStore } from "./categories.ts";
+import { type Body, invalidInput, isId, readBody, refuse, versioned } from "./http.ts";
+import { readTransactionQuery, type TransactionStore } from "./transactions.ts";
 
-type Body = Record<string, unknown>;
-const readBody = async (c: RouteContext): Promise<Body> => {
-  const body: unknown = await c.req.json().catch(() => null);
-  return typeof body === "object" && body !== null && !Array.isArray(body) ? (body as Body) : {};
-};
-
-const invalidInput = (c: RouteContext, message: string) => c.json({ error: { code: "invalid_input", message } }, 400);
-
-/** A refusal in the shapes the shell's forms read (docs/ui/declarative-spec.md, form). */
-function refuse(c: RouteContext, refusal: Refusal) {
-  if (refusal.refused === "invalid")
-    return c.json({ error: { code: "validation", message: "some fields are not valid", fields: refusal.fields } }, 422);
-  if (refusal.refused === "stale")
-    return c.json({ error: { code: "stale_version", message: "the row changed since it was read" } }, 409);
-  return c.json({ error: { code: "not_found", message: "no such row" } }, 404);
-}
-
-const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
-const versioned = ({ id, version }: Body) => (isId(id) && isId(version) ? { id, version } : null);
 const categoryEdit = ({ name, fixed }: Body) =>
   typeof name === "string" && (typeof fixed === "boolean" || fixed === undefined)
     ? { name, fixed: fixed ?? false }
@@ -58,6 +41,36 @@ export const categoryRoutes =
       const moveTo = body.moveTo ?? null;
       if (!row || (moveTo !== null && !isId(moveTo))) return invalidInput(c, `${VERSIONED}; moveTo is a category's id`);
       const result = await store.remove({ ...row, moveTo });
+      return "refused" in result ? refuse(c, result) : c.json(result);
+    });
+  };
+
+/** /transactions: the log, one page at a time, and an expense's add, change and delete. */
+export const transactionRoutes =
+  (store: TransactionStore): Parameters<HostApi["routes"]>[0] =>
+  (app) => {
+    app.get("/transactions", async (c) => {
+      const query = readTransactionQuery(c.req.query());
+      return typeof query === "string" ? invalidInput(c, query) : c.json(await store.list(query));
+    });
+
+    app.post("/transactions", async (c: RouteContext) => {
+      const result = await store.add(await readBody(c));
+      return "refused" in result ? refuse(c, result) : c.json(result, 201);
+    });
+
+    app.patch("/transactions", async (c: RouteContext) => {
+      const body = await readBody(c);
+      const row = versioned(body);
+      if (!row) return invalidInput(c, VERSIONED);
+      const result = await store.change(row, body);
+      return "refused" in result ? refuse(c, result) : c.json(result);
+    });
+
+    app.delete("/transactions", async (c: RouteContext) => {
+      const row = versioned(await readBody(c));
+      if (!row) return invalidInput(c, VERSIONED);
+      const result = await store.remove(row);
       return "refused" in result ? refuse(c, result) : c.json(result);
     });
   };

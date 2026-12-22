@@ -4,6 +4,11 @@
     "categoryName": "Un nome da 1 a 100 caratteri.",
     "categoryTaken": "Un'altra categoria ha già questo nome.",
     "categoryInUse": "Questa categoria contiene spese: scegli la categoria a cui passano.",
-    "categoryTarget": "Scegli un'altra categoria esistente."
+    "categoryTarget": "Scegli un'altra categoria esistente.",
+    "date": "Una data esistente, per esempio 31/01/2030.",
+    "amount": "Un importo in cifre.",
+    "category": "Scegli una delle categorie.",
+    "merchant": "Al massimo 200 caratteri.",
+    "description": "Al massimo 1000 caratteri."
   }
 }
