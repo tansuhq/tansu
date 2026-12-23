@@ -16,6 +16,7 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 | `docs/architecture/accepted-risks.md` | filing a finding (it may be a known trade-off), widening an allowlist |
 | `docs/adr/README.md` | changing behaviour an ADR covers (they win over every other doc) |
 | `docs/plugin-api.md` | the SDK, the plugin host, manifests, install, safe mode |
+| `docs/plugin-guide.md`, `.claude/skills/tansu-plugin/SKILL.md` | writing a new plugin, here or outside |
 | `docs/contracts/v1.md` | a contract, a provider or a consumer |
 | `docs/ui/declarative-spec.md` | the shell's renderer, a plugin's pages or widgets |
 | `docs/theming.md` | tokens, themes, components' look |
@@ -38,6 +39,8 @@ npm run verify                          # the one gate: docs, workflows, licence
 npm run format                          # apply Biome's formatting and safe fixes
 npm run build                           # build every workspace, as CI's build job does
 npm run check:packages && npm run smoke:packages  # after a build: the npm packages as packed, and a new plugin against them
+npm run new-plugin -- <dir>             # after a build: a plugin from the template, outside this repo, without npm
+npm run try-plugin -- <dir>             # after a build: that plugin in a scratch instance on port 7171
 node scripts/set-version.mjs <version>  # one version for Tansu, packages and plugins (docs/process.md)
 npm start                               # run the built server under its supervisor (TANSU_DATA_DIR=/tmp/x for a scratch instance)
 npm run check:pr-title -- "docs: ..."   # check a PR title before opening the PR
