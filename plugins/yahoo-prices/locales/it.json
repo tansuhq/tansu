@@ -1,0 +1,9 @@
+{
+  "name": "Prezzi di Yahoo",
+  "config": {
+    "enabled": {
+      "label": "Chiedi i prezzi a Yahoo Finance",
+      "help": "Leggi prima questo. Le condizioni d'uso di Yahoo non permettono di raccogliere i suoi dati con mezzi automatici senza un permesso esplicito, e questo plugin non ce l'ha: se lo attivi, la decisione e la responsabilità sono tue. Tansu non è affiliato a Yahoo. Quando è attivo, questo server manda a Yahoo i simboli che possiedi, mai quantità o importi. Quando è spento non parte nessuna richiesta e puoi inserire i prezzi a mano. Le condizioni: legal.yahoo.com."
+    }
+  }
+}

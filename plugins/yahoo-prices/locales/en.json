@@ -1,0 +1,9 @@
+{
+  "name": "Yahoo prices",
+  "config": {
+    "enabled": {
+      "label": "Ask Yahoo Finance for prices",
+      "help": "Read this first. Yahoo's terms of service do not allow collecting its data by automated means without its express permission, and this plugin has none: if you turn it on, that is your decision and your responsibility. Tansu is not affiliated with Yahoo. Once on, this server sends Yahoo the symbols you hold, never quantities or amounts. Off, no request is made, and you can enter prices by hand. The terms: legal.yahoo.com."
+    }
+  }
+}
