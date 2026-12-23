@@ -1,4 +1,4 @@
-import type { InvestmentKind, IsoDate } from "@tansuhq/contracts";
+import { type InvestmentKind, type IsoDate, type Money, roundMinor } from "@tansuhq/contracts";
 
 // What an instrument's trades add up to. Pure: no table, no clock.
 
@@ -38,4 +38,18 @@ export function shortfall(trades: readonly Trade[]): number {
     missing += short;
   }
   return missing;
+}
+
+/** Units held and what they cost, purchase fees included, at the average cost of all that was bought. */
+export type Position = { units: number; cost: Money; short: number };
+export const NOTHING: Position = { units: 0, cost: 0, short: 0 };
+
+/** The position after a purchase or a sale. A sale takes away its share of the cost, whatever it brought. */
+export function trade(
+  { units, cost, short }: Position,
+  { kind, quantity, amount, fees }: Omit<Trade, "id" | "date"> & { amount: Money; fees: Money },
+): Position {
+  if (kind === "buy") return { units: units + quantity, cost: cost + amount + fees, short };
+  const { left, short: missing } = take(units, quantity);
+  return { units: left, cost: left === 0 ? 0 : roundMinor((cost * left) / units), short: short + missing };
 }

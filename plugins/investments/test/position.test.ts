@@ -1,6 +1,6 @@
 import type { InvestmentKind } from "@tansuhq/contracts";
 import { describe, expect, it } from "vitest";
-import { inOrder, shortfall, take } from "../src/position.ts";
+import { inOrder, NOTHING, shortfall, take, trade } from "../src/position.ts";
 
 type Line = [date: string, kind: InvestmentKind, quantity: number];
 const trades = (...lines: Line[]) =>
@@ -40,5 +40,26 @@ describe("the units an instrument's trades leave", () => {
         ),
       ),
     ).toBe(3);
+  });
+});
+
+describe("the cost of a position", () => {
+  const buy = { kind: "buy", quantity: 10, amount: 100_000, fees: 500 } as const;
+  const sell = { ...buy, kind: "sell" } as const;
+
+  it("is what was paid, fees included, and leaves at the average with each sale", () => {
+    const once = trade(NOTHING, buy);
+    expect(once).toEqual({ units: 10, cost: 100_500, short: 0 });
+    const twice = trade(once, { ...buy, amount: 200_000, fees: 0 });
+    expect(twice).toEqual({ units: 20, cost: 300_500, short: 0 });
+    // A quarter of the units takes a quarter of the cost, whatever the sale brought.
+    expect(trade(twice, { ...sell, quantity: 5, amount: 1 })).toEqual({ units: 15, cost: 225_375, short: 0 });
+    expect(trade(twice, { ...sell, quantity: 3 })).toMatchObject({ cost: 255_425 });
+  });
+
+  it("is nothing once all is sold, and counts what was sold without being held", () => {
+    const thirds = [0.1, 0.2].reduce((held, quantity) => trade(held, { ...buy, quantity }), NOTHING);
+    expect(trade(thirds, { ...sell, quantity: 0.3 })).toEqual(NOTHING);
+    expect(trade(trade(NOTHING, buy), { ...sell, quantity: 12 })).toEqual({ units: 0, cost: 0, short: 2 });
   });
 });
