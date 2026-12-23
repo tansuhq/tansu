@@ -4,81 +4,31 @@ import {
   datasetOf,
   type Field,
   type FieldSource,
+  isWide,
+  type LongMapping,
   type Mapping,
   type Notation,
   wordsIn,
 } from "@tansuhq/sdk/tabular";
-import { type ReactNode, useId } from "react";
 import type { Translate } from "../page-strings.ts";
-import { type Table, unmapped, withField, withHeader, withWord } from "./draft.ts";
+import { Check, Choice, CONTROL, Labelled } from "./controls.tsx";
+import { type Frame, remap, type Table, unmapped, withField, withWord } from "./draft.ts";
+import { WideColumns } from "./WideColumns.tsx";
 
 // The wizard's questions: what the table holds, where its header is, which
 // column fills which field, how it writes numbers and days. It keeps no
 // state: every answer is a new mapping for `onChange`.
 
-export const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
 /** More words than this in a column of codes, and the column is not one. */
 const MAX_WORDS = 30;
 /** Rows offered as the header. */
 const HEADER_ROWS = 30;
 
-export function Labelled({ label, help, children }: { label: string; help?: string; children(id: string): ReactNode }) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm">
-        {label}
-      </label>
-      {children(id)}
-      {help ? <p className="text-sm text-text-muted">{help}</p> : null}
-    </div>
-  );
-}
-
-export type Option = { value: string; label: string };
-
-export function Choice(props: {
-  label: string;
-  help?: string;
-  value: string;
-  options: readonly Option[];
-  onChange(value: string): void;
-}) {
-  const { label, value, options, onChange, ...more } = props;
-  return (
-    <Labelled label={label} {...more}>
-      {(id) => (
-        <select id={id} value={value} onChange={(event) => onChange(event.currentTarget.value)} className={CONTROL}>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      )}
-    </Labelled>
-  );
-}
-
-export function Check(props: { label: string; checked: boolean; onChange(checked: boolean): void }) {
-  return (
-    <label className="flex h-control cursor-pointer items-center gap-2 text-sm">
-      <input
-        type="checkbox"
-        checked={props.checked}
-        onChange={(event) => props.onChange(event.currentTarget.checked)}
-        className="size-5 shrink-0 accent-primary"
-      />
-      {props.label}
-    </label>
-  );
-}
-
 // What a field's select holds besides columns. No header can be equal to it: they are trimmed.
 const NOTHING = "";
 const SAME = " same";
 
-type FieldProps = { name: string; field: Field; table: Table; mapping: Mapping; t: Translate; onChange: Change };
+type FieldProps = { name: string; field: Field; table: Table; mapping: LongMapping; t: Translate; onChange: Change };
 type Change = (mapping: Mapping) => void;
 
 const choiceLabel = (t: Translate, dataset: DatasetId, code: string) => t(`mapping:choices.${dataset}.${code}`);
@@ -181,6 +131,13 @@ export function MappingEditor({
       .join(" · ")
       .slice(0, 80)}`,
   }));
+  const again = (part: Partial<Frame>) => onChange(remap(table, { ...mapping, ...part }, usual));
+  const nameOf = (name: string) =>
+    mapping.shape === "long"
+      ? t(`mapping:fields.${dataset}.${name}`)
+      : name === "columns" || name === "month"
+        ? t(`mapping:${name}`)
+        : name;
   const write = (part: Partial<Notation>) => onChange({ ...mapping, notation: { ...notation, ...part } });
   return (
     <div className="flex flex-col gap-grid">
@@ -190,14 +147,25 @@ export function MappingEditor({
             label={t("mapping:dataset")}
             value={dataset}
             options={datasets.map((id) => ({ value: id, label: t(`mapping:datasets.${id}`) }))}
-            onChange={(id) => onChange(withHeader(table, id as DatasetId, headerRow, usual))}
+            onChange={(id) => again({ dataset: id as DatasetId })}
+          />
+        ) : null}
+        {isWide(dataset) ? (
+          <Choice
+            label={t("mapping:shape")}
+            value={mapping.shape}
+            options={[
+              { value: "long", label: t("mapping:shapes.long") },
+              { value: "wide", label: t(`mapping:shapes.wide.${dataset}`) },
+            ]}
+            onChange={(shape) => again({ shape: shape as Mapping["shape"] })}
           />
         ) : null}
         <Choice
           label={t("mapping:headerRow")}
           value={String(headerRow)}
           options={heads}
-          onChange={(row) => onChange(withHeader(table, dataset, Number(row), usual))}
+          onChange={(row) => again({ headerRow: Number(row) })}
         />
         <Choice
           label={t("mapping:decimal")}
@@ -218,12 +186,16 @@ export function MappingEditor({
           onChange={(dates) => write({ dates: dates as Notation["dates"] })}
         />
       </div>
-      <fieldset className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
-        <legend className="pb-2 text-sm text-text-muted">{t("mapping:columns")}</legend>
-        {Object.entries(datasetOf(dataset).fields).map(([name, field]) => (
-          <FieldEditor key={`${dataset} ${name}`} {...{ name, field, table, mapping, t, onChange }} />
-        ))}
-      </fieldset>
+      {mapping.shape === "wide" ? (
+        <WideColumns {...{ table, mapping, t, onChange }} onHeaderRows={(headerRows) => again({ headerRows })} />
+      ) : (
+        <fieldset className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
+          <legend className="pb-2 text-sm text-text-muted">{t("mapping:fillers")}</legend>
+          {Object.entries(datasetOf(dataset).fields).map(([name, field]) => (
+            <FieldEditor key={`${dataset} ${name}`} {...{ name, field, table, mapping, t, onChange }} />
+          ))}
+        </fieldset>
+      )}
       {dataset === "expenses" ? (
         <div className="flex flex-col">
           <Check
@@ -240,7 +212,7 @@ export function MappingEditor({
       ) : null}
       {missing.length > 0 ? (
         <p role="status" className="text-sm text-bad">
-          {t("mapping:unmapped", { fields: missing.map((name) => t(`mapping:fields.${dataset}.${name}`)).join(", ") })}
+          {t("mapping:unmapped", { fields: missing.map(nameOf).join(", ") })}
         </p>
       ) : null}
     </div>

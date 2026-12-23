@@ -1,7 +1,7 @@
 import { nameKey } from "../rows.ts";
-import { type DatasetId, datasetOf } from "./datasets.ts";
-import { columnsOf, type FieldSource } from "./mapping.ts";
-import { type Cell, isBlank, type Notation, readDate, readMoney } from "./values.ts";
+import { type DatasetId, datasetOf, WIDE_DATASETS, type WideDatasetId } from "./datasets.ts";
+import { columnsOf, type FieldSource, headerOf, type WideColumn, type WideMapping } from "./mapping.ts";
+import { type Cell, isBlank, type Notation, readDate, readMoney, readMonth } from "./values.ts";
 
 // First guesses for the mapping wizard, from the table itself. The user sees
 // them applied in the preview and corrects them: nothing is imported on a
@@ -33,7 +33,7 @@ const WORDS: Record<string, readonly string[]> = {
   account: ["account", "conto", "name", "nome"],
   class: ["class", "classe", "type", "tipo"],
   balance: ["balance", "saldo", "value", "valore", "amount", "importo"],
-  costBasis: ["cost basis", "invested", "cost", "versato", "investito", "costo"],
+  costBasis: ["cost basis", "paid in", "invested", "cost", "versato", "investito", "costo"],
   symbol: ["symbol", "ticker", "simbolo", "titolo"],
   exchange: ["exchange", "market", "borsa", "mercato"],
   isin: ["isin"],
@@ -80,12 +80,14 @@ export function wordsIn(table: Table, headerRow: number, column: string): string
   return [...words.values()];
 }
 
+type Columns = Readonly<Record<string, FieldSource>>;
+
 /** The notation that reads the most cells of the mapped columns; `usual` when several do. */
 export function guessNotation(
   table: Table,
   headerRow: number,
   dataset: DatasetId,
-  fields: Readonly<Record<string, FieldSource>>,
+  fields: Columns,
   usual: Notation,
 ): Notation {
   const places = new Map(columnsOf(table[headerRow - 1] ?? []).map(({ name, index }) => [nameKey(name), index]));
@@ -96,16 +98,66 @@ export function guessNotation(
       if (index === undefined || !kind || !kinds.includes(kind)) return [];
       return table.slice(headerRow, headerRow + SAMPLE).map((row) => row[index]);
     });
+  return notationThatReads(cellsOf(["money", "number"]), cellsOf(["date", "month"]), usual);
+}
+
+function notationThatReads(numbers: readonly Cell[], days: readonly Cell[], usual: Notation): Notation {
   const best = <T>(choices: readonly [T, T], cells: readonly Cell[], reads: (cell: Cell, choice: T) => unknown): T => {
     const [first, second] = choices.map((choice) => cells.filter((cell) => reads(cell, choice) !== undefined).length);
     return (second as number) > (first as number) ? choices[1] : choices[0];
   };
   return {
-    decimal: best(usual.decimal === "," ? [",", "."] : [".", ","], cellsOf(["money", "number"]), (cell, decimal) =>
+    decimal: best(usual.decimal === "," ? [",", "."] : [".", ","], numbers, (cell, decimal) =>
       readMoney(cell, { ...usual, decimal }, 2),
     ),
-    dates: best(usual.dates === "dmy" ? ["dmy", "mdy"] : ["mdy", "dmy"], cellsOf(["date", "month"]), (cell, dates) =>
+    dates: best(usual.dates === "dmy" ? ["dmy", "mdy"] : ["mdy", "dmy"], days, (cell, dates) =>
       readDate(cell, { dates }),
     ),
   };
+}
+
+const TOTALS = /^(sub-?)?(total[ei]?|sum|somma|average|media)\b/i;
+/** The amounts of a wide table's name that its lower header may say. */
+const AMOUNTS = ["balance", "costBasis", "payment", "interest"];
+
+/**
+ * A wide table's columns: the month's, and what each other one is about.
+ * Totals and columns without numbers are left out. Null when no column
+ * holds months. A kind or a class is the user's to say.
+ */
+export function guessWide(
+  table: Table,
+  { dataset, headerRow, headerRows }: Pick<WideMapping, "dataset" | "headerRow" | "headerRows">,
+  usual: Notation,
+): Pick<WideMapping, "month" | "columns" | "notation"> | null {
+  const header = headerOf(table, { headerRow, headerRows });
+  const below = table.slice(headerRow, headerRow + SAMPLE);
+  const cellsOf = (index: number) => below.map((row) => row[index]).filter((cell) => !isBlank(cell));
+  /** How much of a column a reader understands. */
+  const share = (cells: readonly Cell[], reads: (cell: Cell) => unknown) =>
+    cells.length === 0 ? 0 : cells.filter((cell) => reads(cell) !== undefined).length / cells.length;
+  const month = header
+    // A number reads as a day of a sheet's calendar, so only text says that a column is one of months.
+    .filter(({ index }) => cellsOf(index).some((cell) => typeof cell === "string"))
+    .find(({ index }) => share(cellsOf(index), (cell) => readMonth(cell, usual)) > 0.5);
+  if (!month) return null;
+  const others = header.filter((column) => column !== month);
+  const notation = notationThatReads(
+    others.flatMap(({ index }) => cellsOf(index)),
+    cellsOf(month.index),
+    usual,
+  );
+  const amounts = WIDE_DATASETS[dataset as WideDatasetId].amounts as readonly string[];
+  const fieldIn = (text: string) =>
+    AMOUNTS.find((field) => amounts.includes(field) && WORDS[field]?.includes(nameKey(text)));
+  const texts = others.map(({ text }) => nameKey(text));
+  const about = ({ name, index, text, group }: (typeof others)[number]): WideColumn | null => {
+    if (TOTALS.test(text) || TOTALS.test(group) || share(cellsOf(index), (cell) => readMoney(cell, notation, 2)) <= 0.5)
+      return null;
+    const field = group === "" ? undefined : fieldIn(text);
+    if (field) return { name: group, ...(field !== datasetOf(dataset).value && { field }) };
+    const alone = texts.filter((other) => other === nameKey(text)).length === 1;
+    return { name: text !== "" && alone ? text : name };
+  };
+  return { month: month.name, notation, columns: Object.fromEntries(others.map((c) => [c.name, about(c)])) };
 }

@@ -8,11 +8,27 @@
     "debts": "Debiti e piani di rimborso"
   },
   "headerRow": "Riga con i nomi delle colonne",
+  "shape": "Come è disposto",
+  "shapes": {
+    "long": "Una riga per ogni voce",
+    "wide": {
+      "expenses": "Una riga per mese, una colonna per categoria",
+      "income": "Una riga per mese, una colonna per fonte",
+      "balances": "Una riga per mese, una colonna per conto",
+      "debts": "Una riga per mese, una colonna per debito"
+    }
+  },
+  "headerRows": "Righe con i nomi delle colonne",
+  "oneRow": "Una",
+  "twoRows": "Due: quella sopra raggruppa le colonne",
+  "month": "Colonna con il mese",
+  "columns": "Che cosa contiene ogni altra colonna",
+  "leaveOut": "Lasciala fuori",
   "decimal": "Come scrive i numeri",
   "dates": "Come scrive i giorni",
   "dmy": "Giorno, mese, anno",
   "mdy": "Mese, giorno, anno",
-  "columns": "Quale colonna riempie ogni campo. * è obbligatorio.",
+  "fillers": "Quale colonna riempie ogni campo. * è obbligatorio.",
   "nothing": "Nessuna",
   "same": "Uguale per tutte le righe",
   "sameValue": "{{field}}, per tutte le righe",
@@ -28,6 +44,7 @@
   "problems": "Righe che non si riescono a leggere e non saranno scritte: {{count}}.",
   "more": "E altre {{count}}.",
   "noColumn": "La tabella non ha una colonna di nome {{columns}}.",
+  "newColumns": "Colonne non lette, perché non è detto che cosa contengono: {{columns}}.",
   "problem": {
     "missing": "Riga {{line}}: {{field}} è vuoto.",
     "unreadable": "Riga {{line}}: “{{text}}” non si legge come {{field}}.",

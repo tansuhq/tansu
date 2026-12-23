@@ -1,9 +1,17 @@
 import { CONTRACTS } from "@tansuhq/contracts";
 import { describe, expect, it } from "vitest";
-import { columnsOf, DATASETS, type Mapping, MappingSchema, mapTable, parseCsv } from "../../src/tabular/index.ts";
+import {
+  columnsOf,
+  DATASETS,
+  type LongMapping,
+  type Mapping,
+  MappingSchema,
+  mapTable,
+  parseCsv,
+} from "../../src/tabular/index.ts";
 
 const notation = { decimal: ",", dates: "dmy" } as const;
-const expenses: Mapping = {
+const expenses: LongMapping = {
   shape: "long",
   dataset: "expenses",
   headerRow: 1,
@@ -68,7 +76,7 @@ describe("mapTable", () => {
 
   it("reads nothing when a column is gone, and says which", () => {
     const renamed = read(FILE.replace("Importo", "Euro").replace("Negozio", "Dove"));
-    expect(renamed).toEqual({ rows: [], problems: [], skipped: 0, noColumn: ["Importo", "Negozio"] });
+    expect(renamed).toEqual({ rows: [], problems: [], skipped: 0, newColumns: [], noColumn: ["Importo", "Negozio"] });
     expect(mapTable([], expenses, 2).noColumn).toHaveLength(4);
   });
 
@@ -136,7 +144,7 @@ describe("mapTable", () => {
   });
 
   it("reads trades by price and signed units, or by value and kind", () => {
-    const trades = (fields: Mapping["fields"]): Mapping => ({ ...expenses, dataset: "investments", fields });
+    const trades = (fields: LongMapping["fields"]): Mapping => ({ ...expenses, dataset: "investments", fields });
     const column = (name: string) => ({ column: name });
     const signed = trades({
       ...{ date: column("Data"), symbol: column("Titolo"), quantity: column("Quote"), price: column("Prezzo") },

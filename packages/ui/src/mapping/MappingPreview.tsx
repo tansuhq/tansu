@@ -39,11 +39,11 @@ function Problems({ dataset, problems, t }: { dataset: DatasetId; problems: read
     <div className="flex flex-col gap-1 text-sm">
       <p className="text-bad">{t("mapping:problems", { count: String(rows) })}</p>
       <ul className="list-disc ps-5">
-        {problems.slice(0, SHOWN).map(({ line, field, problem, text }) => (
-          <li key={`${line} ${field}`}>
+        {problems.slice(0, SHOWN).map(({ line, field, problem, text, column = "" }) => (
+          <li key={`${line} ${field} ${column}`}>
             {t(`mapping:problem.${problem}`, {
               line: String(line),
-              field: t(`mapping:fields.${dataset}.${field}`),
+              field: column || t(`mapping:fields.${dataset}.${field}`),
               text,
             })}
           </li>
@@ -65,7 +65,7 @@ export function MappingPreview({
   format: FormatOptions;
   t: Translate;
 }) {
-  const { rows, problems, skipped, noColumn } = mapped;
+  const { rows, problems, skipped, noColumn, newColumns } = mapped;
   if (noColumn.length > 0)
     return (
       <p role="alert" className="text-sm text-bad">
@@ -100,8 +100,8 @@ export function MappingPreview({
               </tr>
             </thead>
             <tbody>
-              {rows.slice(0, SHOWN).map(({ line, values }) => (
-                <tr key={line}>
+              {rows.slice(0, SHOWN).map(({ externalId, values }) => (
+                <tr key={externalId}>
                   {fields.map((name) => (
                     <td key={name} className={`${CELL} ${number(name) ? "tabular text-end whitespace-nowrap" : ""}`}>
                       {shown(dataset, name, values, format, t)}
@@ -112,6 +112,9 @@ export function MappingPreview({
             </tbody>
           </table>
         </div>
+      ) : null}
+      {newColumns.length > 0 ? (
+        <p className="text-sm">{t("mapping:newColumns", { columns: newColumns.join(", ") })}</p>
       ) : null}
       {problems.length > 0 ? <Problems {...{ dataset, problems, t }} /> : null}
     </div>

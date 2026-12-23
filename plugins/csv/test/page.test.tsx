@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { type MappedRow, mapTable } from "@tansuhq/sdk/tabular";
+import { type MappedRow, type Mapping, mapTable, type WideMapping } from "@tansuhq/sdk/tabular";
 import { mappingStrings } from "@tansuhq/ui/mapping";
 import { type Strings, translator } from "@tansuhq/ui/page";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
@@ -72,6 +72,21 @@ describe("a file", () => {
     expect(other.mapping.headerRow).toBe(2);
     expect(withSource(next, null, SETUP)).toMatchObject({ source: null, mapping: { headerRow: 3 } });
   });
+});
+
+it("warns about a wide file only when a name changes: a row is its month and its name", () => {
+  const draft = openFile("wide.csv", bytes("Title\nMonth;Food;Rent\n2030-01;1;2"), SETUP) as Draft;
+  const mapping = draft.mapping as WideMapping;
+  expect(mapping.shape).toBe("wide");
+  const source = { id: 1, name: "W", mapping, fileName: "", importedAt: "2030-01-01T00:00:00.000Z", rowCount: 1 };
+  const later = openFile("later.csv", bytes("Month;Food;Rent;Fun\n2030-01;1;2;3"), SETUP) as Draft;
+  const next = withSource(later, source, SETUP);
+  expect(next.mapping.headerRow).toBe(1);
+  expect(readsAnew(next)).toBe(false);
+  const columns = { ...mapping.columns, Fun: { name: "Fun" } };
+  expect(readsAnew({ ...next, mapping: { ...mapping, columns } })).toBe(false);
+  expect(readsAnew({ ...next, mapping: { ...mapping, columns: { ...columns, Food: { name: "Meals" } } } })).toBe(true);
+  expect(readsAnew({ ...next, mapping: bank().mapping })).toBe(true);
 });
 
 describe("the importer", () => {
@@ -219,7 +234,7 @@ describe("the page", () => {
     expect(button(sending.tree, "Import rows (3)").disabled).toBe(true);
     expect(sending.html).toContain("Sent 1 of 3.");
     const { mapping } = bank();
-    expect(editor({ ...bank(), mapping: { ...mapping, fields: {} } }).html).not.toContain("Preview");
+    expect(editor({ ...bank(), mapping: { ...mapping, fields: {} } as Mapping }).html).not.toContain("Preview");
   });
 
   it("warns when a continued import reads its files another way", () => {
