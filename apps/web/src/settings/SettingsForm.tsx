@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { describedBy } from "../a11y.tsx";
 import { checkedChange, clearKey, type Field, type FormValues } from "./form.ts";
 
 // The generated form. Pure: values, errors and events come from the page.
@@ -23,11 +24,18 @@ type Props = {
   onChange: (path: string, value: string | boolean) => void;
 };
 
-function Control({ field, values, onChange }: { field: Field & { kind: "input" } } & Omit<Props, "fields" | "errors">) {
+function Control({ field, values, errors, onChange }: { field: Field & { kind: "input" } } & Omit<Props, "fields">) {
   const { t } = useTranslation();
   const value = values[field.path];
   const text = typeof value === "string" ? value : "";
-  const common = { id: field.path, name: field.path, required: field.required };
+  const error = Boolean(errors[field.path]);
+  const common = {
+    id: field.path,
+    name: field.path,
+    required: field.required,
+    "aria-invalid": error || undefined,
+    "aria-describedby": describedBy(field.path, { help: Boolean(field.help), error }),
+  };
   switch (field.input) {
     case "toggle":
       return (
@@ -109,7 +117,7 @@ export function SettingsFields({ fields, values, errors, onChange }: Props) {
               {field.required ? " *" : ""}
               {SUFFIX[field.input] ? ` (${SUFFIX[field.input]})` : ""}
             </label>
-            <Control field={field} values={values} onChange={onChange} />
+            <Control field={field} values={values} errors={errors} onChange={onChange} />
             {field.secret?.set ? (
               <label className="flex items-center gap-2 text-sm text-text-muted">
                 <input
@@ -123,9 +131,13 @@ export function SettingsFields({ fields, values, errors, onChange }: Props) {
               </label>
             ) : null}
             {field.input === "list" ? <p className="text-sm text-text-muted">{t("settings.onePerLine")}</p> : null}
-            {field.help ? <p className="text-sm text-text-muted">{field.help}</p> : null}
+            {field.help ? (
+              <p id={`${field.path}-help`} className="text-sm text-text-muted">
+                {field.help}
+              </p>
+            ) : null}
             {errors[field.path] ? (
-              <p role="alert" className="text-sm text-bad">
+              <p id={`${field.path}-error`} role="alert" className="text-sm text-bad">
                 {t(errors[field.path] as string)}
               </p>
             ) : null}

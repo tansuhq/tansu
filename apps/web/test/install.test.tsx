@@ -229,7 +229,7 @@ describe("InstallDialogView", () => {
 
   it("shows the dry run, the unverified warning and the trust statement before install", async () => {
     const html = await view({ phase: "confirm", check, verified: false });
-    expect(html).toContain('role="dialog"');
+    expect(html).toContain('<dialog tabindex="-1" aria-labelledby="install-dialog-title"');
     expect(html).toContain("Install tansu-plugin-good 1.2.0");
     expect(html).toContain("greeting@1: available");
     expect(html).toContain("other@1: missing");
@@ -354,6 +354,6 @@ describe("the catalog's install buttons", () => {
     const html = await render(<PluginCatalog />);
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("Install a package by name");
-    expect(html).not.toContain('role="dialog"');
+    expect(html).not.toContain("<dialog");
   });
 });

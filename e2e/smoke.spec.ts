@@ -93,7 +93,7 @@ test("set up, log in, install a plugin and use it", async ({ page }) => {
     await nav.getByRole("link", { name: "Fixture board" }).click();
     await expect(page.getByRole("heading", { name: "Fixture board" })).toBeVisible();
     await expect(nav).toBeHidden();
-    await expect(menu).toBeFocused();
+    await expect(page.getByRole("main")).toBeFocused();
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(nav).toBeVisible();
     await expect(menu).toBeHidden();

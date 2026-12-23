@@ -6,6 +6,7 @@ import {
   cartesianOption,
   chartColours,
   chartOption,
+  chartTable,
   itemRole,
   pieOption,
   sankeyOption,
@@ -200,9 +201,48 @@ describe("mountChart", () => {
 
 describe("Chart", () => {
   it("renders a labelled image box that the effect draws into", () => {
-    expect(renderToStaticMarkup(createElement(Chart, { option: {}, label: "Spending" }))).toBe(
-      '<div role="img" aria-label="Spending" class="h-64 w-full"></div>',
+    const html = renderToStaticMarkup(createElement(Chart, { option: {}, label: "Spending" }));
+    expect(html).toContain('<div role="img" aria-label="Spending" class="h-64 w-full"></div>');
+    expect(html).toContain('<div class="sr-only"><table><caption>Spending</caption><tbody></tbody></table></div>');
+  });
+
+  it("gives its numbers as a table to whoever cannot see it", () => {
+    const table = chartTable(cartesianOption(chart, data, colours, format, labels));
+    expect(table.head).toEqual([
+      "",
+      "[ledger:fixed]",
+      "[ledger:flexible]",
+      "[ledger:lastYear]",
+      "trend of [ledger:fixed]",
+    ]);
+    expect(table.rows).toHaveLength(3);
+    expect(table.rows[0]?.[0]).toBe("Jan 2026");
+    expect(table.rows[0]).toHaveLength(5);
+    // The trend passes between two cents, and still reads as money.
+    const cents = { x: ["2026-01", "2026-02", "2026-03"], series: [{ key: "fixed", values: [1, 2, 2] }] };
+    const drawn = cartesianOption({ ...chart, y: { format: "money" } }, cents, colours, format, labels);
+    expect(chartTable(drawn).rows.map((row) => row[4]?.replace(/\s/g, " "))).toEqual(["0,01 €", "0,02 €", "0,02 €"]);
+    const html = renderToStaticMarkup(
+      createElement(Chart, { option: cartesianOption(chart, data, colours, format, labels), label: "Spending" }),
     );
+    expect(html).toContain('<thead><tr><td></td><th scope="col">[ledger:fixed]</th>');
+    expect(html).toContain('<th scope="row">Jan 2026</th>');
+  });
+
+  it("lists slices, the parts of a group after it, and what flows between two nodes", () => {
+    const of = (kind: "pie" | "treemap" | "sankey", given: PieData | TreemapData | SankeyData) =>
+      chartTable(chartOption({ kind, format: "number", role: "identity" }, given, colours, format, labels)).rows;
+    expect(of("pie", { items: [{ key: "a", label: "Home", value: 3 }] })).toEqual([["Home", "3"]]);
+    const children = [{ key: "b", label: "Rent", value: 2 }];
+    expect(of("treemap", { items: [{ key: "a", label: "Home", value: 3, children }] })).toEqual([
+      ["Home", "3"],
+      ["Home, Rent", "2"],
+    ]);
+    const nodes = [
+      { key: "in", label: "Salary" },
+      { key: "out", label: "Home" },
+    ];
+    expect(of("sankey", { nodes, links: [{ source: "in", target: "out", value: 3 }] })).toEqual([["Salary → Home: 3"]]);
   });
 });
 

@@ -10,6 +10,7 @@
     "count_other": "{{count}} plugin"
   },
   "nav": {
+    "skip": "Vai al contenuto",
     "label": "Principale",
     "menu": "Menu",
     "home": "Home",

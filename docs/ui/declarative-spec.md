@@ -112,6 +112,8 @@ Cartesian charts in detail: `y` (and `y2`, for series with `axis: "right"`) is `
 
 What the shell applies to every chart, whatever the spec says: no animation, no hover emphasis on cartesian series, the theme's axes, grid, legend and tooltip, formatters from the format table (rule 25).
 
+Every chart carries its numbers as a table that only assistive technology meets, named by the chart's title: a row per x value with a column per series, a row per slice, or a line per link. A custom page that draws with `Chart` gets it too.
+
 ### `table`
 
 ```json

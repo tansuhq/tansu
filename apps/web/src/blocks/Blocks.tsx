@@ -23,11 +23,11 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Dialog } from "../a11y.tsx";
 import { chartEmpty, missingSeries, modeOf, themeColours, watchMode } from "./chart.ts";
 import { FiltersContext, FormatContext, useScope } from "./context.ts";
 import { type BlockView, blockView, startLoad } from "./data.ts";
@@ -250,25 +250,8 @@ export function TableView({
 /** A row's form over the page; Escape or the close button leaves it. */
 export function RowDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useTranslation();
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Focus moves into the dialog, and Escape leaves it from anywhere on the page.
-    const dialog = box.current;
-    (dialog?.querySelector<HTMLElement>("input, select, textarea") ?? dialog?.querySelector("button"))?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
   return (
-    <div
-      ref={box}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(title)}
-      className="fixed inset-0 z-10 flex items-center justify-center bg-background/80 p-grid"
-    >
+    <Dialog label={t(title)} onClose={onClose}>
       <div className="flex max-h-full w-full max-w-xl flex-col gap-2 overflow-y-auto border-hairline bg-surface-raised p-4">
         <div className="flex justify-end">
           <button type="button" onClick={onClose} className={ROW_ACTION}>
@@ -277,7 +260,7 @@ export function RowDialog({ title, onClose, children }: { title: string; onClose
         </div>
         {children}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
