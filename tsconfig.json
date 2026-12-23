@@ -38,6 +38,15 @@
       "path": "plugins/greeting-provider/tsconfig.test.json"
     },
     {
+      "path": "plugins/csv"
+    },
+    {
+      "path": "plugins/csv/tsconfig.pages.json"
+    },
+    {
+      "path": "plugins/csv/tsconfig.test.json"
+    },
+    {
       "path": "plugins/fi"
     },
     {

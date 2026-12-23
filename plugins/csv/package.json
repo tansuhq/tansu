@@ -1,0 +1,74 @@
+{
+  "name": "@tansuhq/plugin-csv",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json tsconfig.pages.json && vite build"
+  },
+  "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
+    "@tansuhq/sdk": "0.0.0",
+    "drizzle-orm": "1.0.0-rc.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tansuhq/ui": "0.0.0",
+    "@types/react": "19.3.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "csv",
+    "kind": "connector",
+    "optional": [
+      "expenses.ingest@1",
+      "income.ingest@1",
+      "asset-balances.ingest@1",
+      "investments.ingest@1",
+      "debts.ingest@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "migrations": "migrations",
+    "locales": "locales",
+    "ui": {
+      "sdk": "^0.0.0",
+      "css": "dist/pages/pages.css",
+      "pages": [
+        {
+          "id": "import",
+          "title": "csv:pages.import",
+          "module": "dist/pages/import.js",
+          "role": "editor"
+        }
+      ],
+      "nav": [
+        {
+          "page": "import",
+          "icon": "upload",
+          "weight": 90
+        }
+      ]
+    }
+  }
+}
