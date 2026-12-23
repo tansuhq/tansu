@@ -1,9 +1,10 @@
-import { type Month, roundMinor } from "@tansuhq/contracts";
+import { type Month, monthsBetween, roundMinor } from "@tansuhq/contracts";
 import type { HostApi, Instance } from "@tansuhq/sdk";
-import { readHousehold } from "./household.ts";
+import { type Household, readHousehold } from "./household.ts";
 import { currentLevel, type Growth, observedGrowth } from "./level.ts";
-import { type Parameters, type Problem, type Query, readParameters } from "./parameters.ts";
-import { type Missing, missingRules } from "./rules.ts";
+import { blocksSimulationOnly, type Parameters, type Problem, type Query, readParameters } from "./parameters.ts";
+import { type Missing, missingRules, planFund, type Rules, readRules } from "./rules.ts";
+import { type Simulation, simulate } from "./simulate.ts";
 
 // One question, one answer: the parameters go in, every figure of the page
 // comes out. An input that cannot be used is named, and what depends on it is
@@ -21,12 +22,54 @@ export type Answer = {
   /** Shown beside the parameter, never projected. */
   growth: Growth | null;
   instance: Pick<Instance, "baseCurrency" | "currencyExponent" | "numberLocale">;
+  /** The state pension's own assumptions, in the country pack's words. */
+  assumptions: Rules["assumptions"];
+  simulation: Simulation | null;
 };
 
 /** What a usual month shows, never below nothing. */
 const level = (values: readonly number[]) => Math.max(0, currentLevel(values) ?? 0);
 
 type Api = Pick<HostApi, "config" | "contracts" | "clock" | "instance">;
+
+/** The simulation of one life: `workEnds`, what a month costs and what comes in are the caller's. */
+async function live(
+  api: Api,
+  household: Household,
+  parameters: Parameters,
+  life: { workEnds: Month; end: Month; spending: number; otherIncome: number; statePension: boolean },
+) {
+  const { now } = household;
+  const { workEnds, end } = life;
+  const { rules, missing } = await readRules(api, parameters, { now, workEnds, end });
+  const plan = planFund(rules.fund?.windows ?? [], parameters, { now, workEnds, end });
+  const { fundSince } = parameters;
+  const simulation = simulate({
+    now,
+    end,
+    workEnds,
+    pools: household.pools,
+    monthlySavings: parameters.monthlySavings ?? 0,
+    fundContribution: parameters.fundContribution + rules.employerContribution / 12,
+    spending: life.spending,
+    instalments: household.instalments,
+    otherIncome: life.otherIncome,
+    pension: life.statePension ? rules.pension : [],
+    expenseGrowth: parameters.expenseGrowth,
+    inflation: parameters.inflation,
+    investmentReturn: parameters.investmentReturn,
+    fundReturn: parameters.fundReturn,
+    gainsTax: rules.gainsTax,
+    fundReturnsTax: rules.fund?.returnsTax ?? 0,
+    payoutTax(month) {
+      const rates = rules.fund?.payoutTax ?? [];
+      const years = fundSince ? Math.floor(monthsBetween(fundSince, month) / 12) : 0;
+      return rates[Math.min(Math.max(0, years), rates.length - 1)] ?? 0;
+    },
+    fundPlan: life.statePension ? plan : { ...plan, payout: null },
+  });
+  return { simulation, rules, missing };
+}
 
 export async function answer(api: Api, query: Query): Promise<Answer> {
   const { parameters: given, problems } = readParameters(api.config, query, api.clock.month());
@@ -53,6 +96,22 @@ export async function answer(api: Api, query: Query): Promise<Answer> {
     parameters,
     growth: observedGrowth(outgoings.map(({ month, total }) => ({ month, value: total }))),
     instance: { baseCurrency, currencyExponent, numberLocale },
+    assumptions: [],
+    simulation: null,
   };
+  if (!problems.every(blocksSimulationOnly)) return result;
+
+  const { workEnds, simulationEnds } = parameters;
+  if (problems.length === 0 && workEnds && simulationEnds) {
+    const { simulation, rules, missing } = await live(api, household, parameters, {
+      workEnds,
+      end: simulationEnds,
+      // The instalments are apart: they end, and do not grow.
+      spending: level(outgoings.map(({ total, loans }) => total - loans)),
+      otherIncome: parameters.incomeAfterWork ?? 0,
+      statePension: true,
+    });
+    Object.assign(result, { simulation, missing, assumptions: rules.assumptions });
+  }
   return result;
 }
