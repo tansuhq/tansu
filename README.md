@@ -8,10 +8,10 @@
 
 Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept at home rather than in a bank. Tansu is a self-hosted, plugin-based personal finance dashboard: a small core hosts plugins, the way Homebridge hosts accessory plugins.
 
-> **Status: pre-alpha.** The platform, the finance plugins, the connectors to files and spreadsheets and read-only access for AI assistants are done; preparing the first release comes next. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. Five finance plugins keep expenses, income, investments, what the household owns and what it owes; one can fetch market prices, one knows the Italian tax and pension rules, and one simulates financial independence from what the others know. Two connectors bring rows in from CSV files and Google Sheets. Beside them are two toy ones that greet people by name. The screenshots are on synthetic data. The [roadmap](docs/roadmap.md) says what comes next. The architecture, the decisions and the plan are in [`docs/`](docs/).
+> **Status: pre-alpha.** The platform, the finance plugins, the connectors to files and spreadsheets and read-only access for AI assistants are done; preparing the first release comes next. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. Five finance plugins keep expenses, income, investments, what the household owns and what it owes; one can fetch market prices, one knows the Italian tax and pension rules, and one simulates financial independence from what the others know. Two connectors bring rows in from CSV files and Google Sheets. The screenshots are on synthetic data. The [roadmap](docs/roadmap.md) says what comes next. The architecture, the decisions and the plan are in [`docs/`](docs/).
 
 <p align="center">
-  <img src="docs/assets/screenshots/analysis-light.png" width="860" alt="The expense analysis: this month and last month against a year before, spending by month and by category, and a diagram of income flowing into categories and savings">
+  <img src="docs/assets/screenshots/home.png" width="860" alt="Home, with widgets from several plugins: net worth, spending this month, progress to independence, net worth by month, spending by category, income and spending by month">
 </p>
 
 ## What it will be
@@ -41,10 +41,10 @@ The core and the shell have no finance in them: each feature exists so that the 
 
 | | |
 |---|---|
-| ![The expense analysis in the dark scheme](docs/assets/screenshots/analysis-dark.png) | ![The Home grid while it is being arranged: each widget has buttons to move, resize and remove it](docs/assets/screenshots/home-arrange.png) |
-| Dark scheme, from the system setting | Arranging Home: buttons, keyboard or drag |
-| ![Settings, Plugins: the installed plugins, their scheduled jobs and the catalog](docs/assets/screenshots/settings-plugins.png) | ![Settings, Backups: the schedule, the list of backups and the export](docs/assets/screenshots/settings-backups.png) |
-| Plugins, their scheduled jobs and the catalog | Backups, export and restore |
+| ![The Home grid while it is being arranged: each widget has buttons to move, resize and remove it](docs/assets/screenshots/home-arrange.png) | ![Settings, Plugins: the ten plugins that come with Tansu, with their settings and a button to disable each](docs/assets/screenshots/settings-plugins.png) |
+| Arranging Home: buttons, keyboard or drag | The plugins that come with Tansu |
+| ![The expense analysis: this month and last month against a year before, spending by month and by category, and a diagram of income flowing into categories and savings](docs/assets/screenshots/analysis-light.png) | ![The expense analysis in the dark scheme](docs/assets/screenshots/analysis-dark.png) |
+| Where the money goes, by month and category | Dark scheme, from the system setting |
 | ![The expense log: filters by period and category, a form to add an expense, and the table](docs/assets/screenshots/expenses-log.png) | ![The income page: last month against a year before, income by month and kind, a form to add an entry, and the table](docs/assets/screenshots/income.png) |
 | The expense log, with its filters and form | Income by month and kind, with its entries |
 | ![The net-worth overview: net worth and liquid assets against a year before, assets, debts and net worth by month, assets by class, and the table of accounts](docs/assets/screenshots/net-worth.png) | ![The debts page: what is still owed, what was paid this month, the balance up to the last instalment, a form to add a debt, and the table](docs/assets/screenshots/debts.png) |
@@ -53,6 +53,8 @@ The core and the shell have no finance in them: each feature exists so that the 
 | The portfolio, its return and its falls | Every purchase, sale and dividend |
 | ![The independence page: a slider for each assumption, progress to independence, how long the assets last, and what the household owns month by month](docs/assets/screenshots/independence.png) | ![Further down the independence page: what pays for each year after work, and the assets against their target](docs/assets/screenshots/independence-years.png) |
 | Independence: assumptions and answers | What pays for each year after work |
+| ![Settings, Backups: the schedule, the list of backups and the export](docs/assets/screenshots/settings-backups.png) | |
+| Backups, export and restore | |
 
 ## Try it
 
