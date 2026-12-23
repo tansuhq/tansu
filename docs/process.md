@@ -41,7 +41,7 @@ Every non-merge commit carries a `Signed-off-by:` trailer whose address matches 
 
 ## Versions
 
-Tansu, its npm packages and the plugins in this repository share one version. `node scripts/set-version.mjs <version>` writes it in every place it appears: each `package.json`, the exact versions the packages depend on each other with, `engines.tansu` and `ui.sdk` of the plugins and themes here (`^<version>`), `VERSION` in `@tansuhq/ui`, and the lockfile. `npm run check:versions`, inside `verify`, fails when one of them is out of step (rule 35). Changing the version publishes nothing: tags and publishing stay with the maintainer.
+Tansu, its npm packages and the plugins in this repository share one version. `node scripts/set-version.mjs <version>` writes it in every place it appears: each `package.json`, the exact versions the packages depend on each other with, `engines.tansu` and `ui.sdk` of the plugins and themes here (`^<version>`), `VERSION` in `@tansuhq/ui`, and the lockfile. `npm run check:versions`, inside `verify`, fails when one of them is out of step (rule 35). Changing the version publishes nothing: tags and publishing stay with the maintainer, as [releasing.md](releasing.md) describes.
 
 ## The PR body
 
@@ -118,6 +118,7 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 | `dependency audit` (audit-ci at moderate and above, on PRs, `main` and weekly; the allowlist in `audit-ci.json` is cross-checked with accepted-risks.md by `npm run check:audit`) | [`audit.yml`](../.github/workflows/audit.yml) | M1 |
 | `CodeQL (javascript-typescript)`, `CodeQL (actions)` (code scanning, on PRs, `main` and weekly; the ruleset requires its results, rule 31) | [`codeql.yml`](../.github/workflows/codeql.yml) | M1 |
 | `e2e` (the image with a fixture plugin installed from a local Verdaccio, driven by Playwright through setup, login, install and the plugin's page, widget and settings, then axe on every screen, rule 34: [`scripts/e2e-smoke.sh`](../scripts/e2e-smoke.sh), [`e2e/`](../e2e/smoke.spec.ts)) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
+| `release` (on a `v*` tag, after the maintainer approves: image, npm packages, GitHub release, version manifest; by hand, a dry run: [releasing.md](releasing.md)) | [`release.yml`](../.github/workflows/release.yml) | M9 |
 
 Workflow rules, checked by [`scripts/check-workflows.mjs`](../scripts/check-workflows.mjs) inside `verify`: every workflow declares top-level `permissions`; every action is pinned to a full commit SHA with its version in a comment; local actions and digest-pinned Docker images are allowed. Workflows also cancel superseded runs.
 
@@ -135,5 +136,5 @@ Done by the maintainer, checked before gate 1:
 - a ruleset on `main`: PR required, the required checks above, no force push, no deletion;
 - the labels above;
 - private vulnerability reporting, secret scanning with push protection, and Dependabot security updates enabled;
-- the npm organisation `tansuhq` registered, with trusted publishing configured before the first release;
+- the npm organisation `tansuhq` registered, with trusted publishing configured before the first release, and the `release` environment, the tag ruleset and Pages ([releasing.md](releasing.md#once-before-the-first-release));
 - optionally, a `CLAUDE_CODE_OAUTH_TOKEN` secret for a review workflow triggered by a `/claude review` comment.

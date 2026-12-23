@@ -1,0 +1,274 @@
+name: release
+
+# A `v*` tag releases Tansu (docs/releasing.md): the image for amd64 and
+# arm64, the npm packages, a GitHub release and the version manifest that the
+# update check reads. Started by hand it is a dry run: every step but the
+# publishing ones, with the image pushed to a registry that lives in the job.
+#
+# The jobs that build and test code hold no permission. Those that publish run
+# none of the code they publish, wait for the maintainer's approval (the
+# `release` environment) and use tokens that end with the job.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/tansuhq/tansu
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      latest: ${{ steps.plan.outputs.latest }}
+      npm-tag: ${{ steps.plan.outputs.npm-tag }}
+      image-tags: ${{ steps.plan.outputs.image-tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # Every tag, and main, to compare the released one with.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - id: plan
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: |
+          node scripts/release.mjs plan "$TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The same checks as a pull request, on the commit that is released.
+  ci:
+    needs: plan
+    uses: ./.github/workflows/ci.yml
+  audit:
+    needs: plan
+    uses: ./.github/workflows/audit.yml
+
+  packages:
+    name: packages
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run check:packages
+      - run: node scripts/release.mjs pack "$RUNNER_TEMP/packages"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Built and smoke-tested on a machine of its own architecture; what is
+  # published later is this very image, not a second build.
+  image:
+    name: image (${{ matrix.arch }})
+    needs: plan
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    env:
+      TAG: tansu:release-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: build
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          docker build --file apps/server/Dockerfile --tag "$TAG" --provenance=false \
+            --label "org.opencontainers.image.title=Tansu" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/tansuhq/tansu" \
+            --label "org.opencontainers.image.licenses=AGPL-3.0-only" .
+      - run: scripts/smoke-image.sh "$TAG"
+      - run: docker save "$TAG" | gzip > "$RUNNER_TEMP/image-${{ matrix.arch }}.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.arch }}
+          path: ${{ runner.temp }}/image-${{ matrix.arch }}.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  # The publishing steps, against a registry in this job and npm's dry run.
+  rehearse:
+    name: rehearse
+    needs: [plan, packages, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      registry:
+        image: mirror.gcr.io/library/registry:3@sha256:5632e29d4a6e320ed59c1a137df0eb5180f5902d27f737f7ff0e337b5c4efa04
+        ports: ["5000:5000"]
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      IMAGE_TAGS: ${{ needs.plan.outputs.image-tags }}
+      NPM_TAG: ${{ needs.plan.outputs.npm-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+      - run: node scripts/release.mjs npm "$RUNNER_TEMP/release" "$NPM_TAG" --dry-run
+      - run: for file in "$RUNNER_TEMP"/release/image-*.tar.gz; do docker load --input "$file"; done
+      - run: node scripts/release.mjs image localhost:5000/tansu "$VERSION"
+      - name: move the tags
+        run: |
+          read -ra tags <<< "$IMAGE_TAGS"
+          node scripts/release.mjs image-tags localhost:5000/tansu "$VERSION" "${tags[@]}"
+      - run: docker buildx imagetools inspect "localhost:5000/tansu:$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/release.mjs manifest "$VERSION" "$RUNNER_TEMP/pages" && cat "$RUNNER_TEMP/pages/versions.json"
+
+  publish-image:
+    name: publish the image
+    if: needs.plan.outputs.publish == 'true'
+    needs: [plan, ci, audit, rehearse]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+      # Signed provenance, stored with GitHub and beside the image.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      IMAGE_TAGS: ${{ needs.plan.outputs.image-tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+      - run: for file in "$RUNNER_TEMP"/release/image-*.tar.gz; do docker load --input "$file"; done
+      - name: sign in to ghcr.io
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - id: push
+        run: node scripts/release.mjs image "$IMAGE" "$VERSION"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      # Last, so that nobody pulls `latest` before its provenance is there.
+      - name: move the tags
+        run: |
+          read -ra tags <<< "$IMAGE_TAGS"
+          node scripts/release.mjs image-tags "$IMAGE" "$VERSION" "${tags[@]}"
+
+  publish-npm:
+    name: publish the npm packages
+    if: needs.plan.outputs.publish == 'true'
+    needs: [plan, ci, audit, rehearse]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      # npm's trusted publishing: no npm token exists anywhere.
+      id-token: write
+    env:
+      NPM_TAG: ${{ needs.plan.outputs.npm-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: ${{ runner.temp }}/release
+      - run: node scripts/release.mjs npm "$RUNNER_TEMP/release" "$NPM_TAG"
+
+  github-release:
+    name: GitHub release
+    needs: [plan, publish-image, publish-npm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+      LATEST: ${{ needs.plan.outputs.latest }}
+    steps:
+      - run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG has a release already"; exit 0; fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes \
+            --prerelease="$PRERELEASE" --latest="$LATEST"
+
+  # https://tansuhq.github.io/tansu/versions.json, which running instances
+  # read once a day (ADR 0015): last, when there is something to update to.
+  version-manifest:
+    name: version manifest
+    if: needs.plan.outputs.latest == 'true'
+    needs: [plan, github-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: github-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - run: node scripts/release.mjs manifest "$VERSION" "$RUNNER_TEMP/pages"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/pages
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
