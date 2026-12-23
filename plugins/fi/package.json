@@ -1,0 +1,51 @@
+{
+  "name": "@tansuhq/plugin-fi",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
+    "@tansuhq/sdk": "0.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "fi",
+    "kind": "analysis",
+    "requires": [
+      "monthly-expenses@1",
+      "monthly-income@1",
+      "net-worth-series@1",
+      "asset-balances@1",
+      "liabilities@1"
+    ],
+    "optional": [
+      "income-tax@1",
+      "capital-gains-tax@1",
+      "state-pension-estimate@1",
+      "pension-fund-rules@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "configSchema": "config.schema.json",
+    "locales": "locales"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "workEnds": {
+      "type": "string",
+      "format": "month",
+      "x-tansu-label": "fi:settings.workEnds",
+      "x-tansu-help": "fi:settings.workEndsHelp",
+      "x-tansu-order": 1
+    },
+    "simulationEnds": {
+      "type": "string",
+      "format": "month",
+      "x-tansu-label": "fi:settings.simulationEnds",
+      "x-tansu-help": "fi:settings.simulationEndsHelp",
+      "x-tansu-order": 2
+    },
+    "withdrawalRate": {
+      "type": "number",
+      "minimum": 0.005,
+      "maximum": 0.2,
+      "default": 0.04,
+      "x-tansu-widget": "percent",
+      "x-tansu-label": "fi:settings.withdrawalRate",
+      "x-tansu-help": "fi:settings.withdrawalRateHelp",
+      "x-tansu-order": 3
+    },
+    "expenseGrowth": {
+      "type": "number",
+      "minimum": -0.05,
+      "maximum": 0.2,
+      "default": 0.02,
+      "x-tansu-widget": "percent",
+      "x-tansu-label": "fi:settings.expenseGrowth",
+      "x-tansu-help": "fi:settings.expenseGrowthHelp",
+      "x-tansu-order": 4
+    },
+    "inflation": {
+      "type": "number",
+      "minimum": -0.05,
+      "maximum": 0.2,
+      "default": 0.02,
+      "x-tansu-widget": "percent",
+      "x-tansu-label": "fi:settings.inflation",
+      "x-tansu-help": "fi:settings.inflationHelp",
+      "x-tansu-order": 5
+    },
+    "investmentReturn": {
+      "type": "number",
+      "minimum": -0.1,
+      "maximum": 0.2,
+      "default": 0.05,
+      "x-tansu-widget": "percent",
+      "x-tansu-label": "fi:settings.investmentReturn",
+      "x-tansu-help": "fi:settings.investmentReturnHelp",
+      "x-tansu-order": 6
+    },
+    "monthlySavings": {
+      "type": "integer",
+      "x-tansu-widget": "money",
+      "x-tansu-label": "fi:settings.monthlySavings",
+      "x-tansu-help": "fi:settings.monthlySavingsHelp",
+      "x-tansu-order": 7
+    },
+    "incomeAfterWork": {
+      "type": "integer",
+      "minimum": 0,
+      "x-tansu-widget": "money",
+      "x-tansu-label": "fi:settings.incomeAfterWork",
+      "x-tansu-help": "fi:settings.incomeAfterWorkHelp",
+      "x-tansu-order": 8
+    },
+    "loansInExpenses": {
+      "type": "boolean",
+      "default": true,
+      "x-tansu-label": "fi:settings.loansInExpenses",
+      "x-tansu-help": "fi:settings.loansInExpensesHelp",
+      "x-tansu-order": 9
+    },
+    "fundReturn": {
+      "type": "number",
+      "minimum": -0.1,
+      "maximum": 0.2,
+      "default": 0.03,
+      "x-tansu-widget": "percent",
+      "x-tansu-label": "fi:settings.fundReturn",
+      "x-tansu-help": "fi:settings.fundReturnHelp",
+      "x-tansu-order": 10
+    },
+    "fundContribution": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "x-tansu-widget": "money",
+      "x-tansu-label": "fi:settings.fundContribution",
+      "x-tansu-help": "fi:settings.fundContributionHelp",
+      "x-tansu-order": 11
+    },
+    "fundSince": {
+      "type": "string",
+      "format": "month",
+      "x-tansu-label": "fi:settings.fundSince",
+      "x-tansu-help": "fi:settings.fundSinceHelp",
+      "x-tansu-order": 12
+    },
+    "grossSalary": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "x-tansu-widget": "money",
+      "x-tansu-label": "fi:settings.grossSalary",
+      "x-tansu-help": "fi:settings.grossSalaryHelp",
+      "x-tansu-order": 13
+    },
+    "salaryGrowth": {
+      "type": "number",
+      "minimum": -0.1,
+      "maximum": 0.2,
+      "default": 0,
+      "x-tansu-widget": "percent",
+      "x-tansu-label": "fi:settings.salaryGrowth",
+      "x-tansu-help": "fi:settings.salaryGrowthHelp",
+      "x-tansu-order": 14
+    },
+    "earliestPension": {
+      "type": "boolean",
+      "default": false,
+      "x-tansu-label": "fi:settings.earliestPension",
+      "x-tansu-help": "fi:settings.earliestPensionHelp",
+      "x-tansu-order": 15
+    },
+    "earlyIncome": {
+      "type": "boolean",
+      "default": true,
+      "x-tansu-label": "fi:settings.earlyIncome",
+      "x-tansu-help": "fi:settings.earlyIncomeHelp",
+      "x-tansu-order": 16
+    },
+    "redemption": {
+      "type": "boolean",
+      "default": false,
+      "x-tansu-label": "fi:settings.redemption",
+      "x-tansu-help": "fi:settings.redemptionHelp",
+      "x-tansu-order": 17
+    }
+  }
+}
