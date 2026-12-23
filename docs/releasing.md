@@ -39,7 +39,7 @@ Remove what says that nothing is published yet: the note at the top of the [quic
 
 ## Each time
 
-1. Open a PR that sets the version: `node scripts/set-version.mjs 1.2.0`. Merge it and wait until `main` is green.
+1. Open a PR that sets the version: `node scripts/set-version.mjs 1.2.0`. If the interface changed, take the README's pictures again in the same PR: `docker build -f apps/server/Dockerfile -t tansu:shots . && node scripts/screenshots.mjs tansu:shots`. They show the invented household of `scripts/demo-data` and nothing else; look at each one before you commit it. Merge the PR and wait until `main` is green.
 2. **Dry run.** Actions → release → Run workflow, on `main`. It runs the checks of a pull request, builds and smoke-tests both images, pushes them to a registry inside the job and packs the npm packages with `npm publish --dry-run`. It publishes nothing.
 3. **Tag** the merge commit and push the tag:
 
