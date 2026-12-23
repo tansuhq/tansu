@@ -108,7 +108,6 @@ export interface HostApi {
   /** `fetch` with a timeout, a body limit and no cookies; see `createHttpClient`. */
   readonly http: { fetch: HttpFetch };
   readonly logger: Logger;
-  readonly i18n: { t(key: string, params?: Record<string, string | number>): string };
   readonly instance: Instance;
   readonly clock: Clock;
   readonly signal: AbortSignal;

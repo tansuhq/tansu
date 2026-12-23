@@ -158,11 +158,6 @@ describe("createHostApi", () => {
     expect(() => api.emit("contract.changed", { contractId: "demo-data@1" })).not.toThrow();
   });
 
-  it("says which services are not available yet", () => {
-    const { api } = handle();
-    expect(() => api.i18n.t("k")).toThrow(/M1-20/);
-  });
-
   it("sends api.http.fetch through the SDK's client, logged under the plugin", async () => {
     const lines: string[] = [];
     const seen: Request[] = [];

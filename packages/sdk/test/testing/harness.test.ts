@@ -315,7 +315,6 @@ describe("createHarness", () => {
       /YYYY-MM/,
     );
     await expect(harness.api.http.fetch("https://example.invalid")).rejects.toThrow(/fetch option/);
-    expect(harness.api.i18n.t("tide-log:title", { n: 1 })).toBe("tide-log:title");
     expect(harness.api.signal.aborted).toBe(false);
     harness.close();
     expect(harness.api.signal.aborted).toBe(true);
