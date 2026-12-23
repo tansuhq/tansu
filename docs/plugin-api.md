@@ -4,7 +4,7 @@ The contract between the core and a plugin: the manifest, the lifecycle, the hos
 
 The decisions behind it: [ADR 0003](adr/0003-plugin-registration.md) (registration), [0004](adr/0004-trust-model.md) (trust), [0005](adr/0005-plugin-interop.md) (contracts), [0006](adr/0006-storage.md) (storage), [0007](adr/0007-plugin-roles.md) (roles), [0009](adr/0009-plugin-ui.md) (UI), [0022](adr/0022-runtime-plugin-install.md) (install).
 
-> Status: specification. The SDK that implements it arrives in Phase 1; names may still move until then.
+> Status: implemented by `@tansuhq/sdk` and the core. Names may still move until 1.0.0.
 
 ## A plugin in one screen
 
@@ -122,7 +122,7 @@ discovered → validated → migrated → set up → resolved → ready ⇄ runn
 4. **Set up.** The core imports the entry and calls `setup(api)` once. `setup` may be async and must finish within 10 seconds. It registers everything the plugin does; after it returns, registration methods throw.
 5. **Resolved.** The core wires contracts across all plugins ([ADR 0005](adr/0005-plugin-interop.md)). A plugin whose `requires` cannot be met is disabled.
 6. **Running.** Routes answer, jobs run, listeners receive events.
-7. **Stopped.** On shutdown or restart, `api.signal` aborts; the plugin has 5 seconds to finish in-flight work.
+7. **Stopped.** On shutdown or restart, `api.signal` aborts; the plugin has 3 seconds to finish in-flight work.
 
 A third-party plugin that fails in steps 2–5 is disabled with the error recorded, and the server still becomes ready. A plugin that crashes the process is handled by the supervisor ([Safe mode](#safe-mode)). A standard plugin that fails is a bug and fails the boot.
 

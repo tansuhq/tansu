@@ -1,10 +1,10 @@
 # Contributing to Tansu
 
-Tansu is pre-alpha. The design lives in [`docs/`](docs/), and the decisions in [`docs/adr/`](docs/adr/README.md). Read the ADR for the area you want to change before you open a pull request: if you think a decision is wrong, say so in an issue with the evidence, rather than working around it in code.
+The design lives in [`docs/`](docs/), and the decisions in [`docs/adr/`](docs/adr/README.md). Read the ADR for the area you want to change before you open a pull request: if you think a decision is wrong, say so in an issue with the evidence, rather than working around it in code.
 
 ## Ground rules
 
-- **No real financial data, anywhere.** Not in code, fixtures, issues, pull requests, logs or screenshots: not yours, not anyone's. Tests use synthetic fixtures; demo data will come from a synthetic household generator. If you report a bug, attach the redacted diagnostics bundle (once it exists), never your database.
+- **No real financial data, anywhere.** Not in code, fixtures, issues, pull requests, logs or screenshots: not yours, not anyone's. Tests use synthetic fixtures; demo data comes from the synthetic household generator ([`scripts/demo-data`](scripts/demo-data/household.mjs)). If you report a bug, attach the [diagnostics bundle](docs/operations.md#diagnostics), never your database.
 - **English** for code, docs, commits and issues. Every UI string ships in English and Italian.
 - **The core knows nothing about finance.** Finance logic belongs in a plugin. See [ADR 0003](docs/adr/0003-plugin-registration.md) and [the plugin API](docs/plugin-api.md).
 

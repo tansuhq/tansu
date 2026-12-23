@@ -89,7 +89,7 @@ Take the lowest-numbered `ready` issue in the current milestone → write the te
 
 ### `npm run verify`
 
-The one local gate, green before every push to a PR, and the first CI job, which installs with `npm ci --ignore-scripts` from the committed lockfile. It runs the docs check, the workflow check, the licence check ([`scripts/check-licences.mjs`](../scripts/check-licences.mjs)), the migrations check ([`scripts/check-migrations.mjs`](../scripts/check-migrations.mjs), against the merge base with `origin/main`), the process tooling's own tests, Biome format and lint (`biome ci`), the typecheck (`tsc -b`) and the unit tests with coverage (at least 80% of lines per logic file). Phase 1 adds, as their code arrives: the portability test, manifest validation, and the i18n completeness test. Each one is a numbered rule in the [rules registry](architecture/rules-registry.md).
+The one local gate, green before every push to a PR, and the first CI job, which installs with `npm ci --ignore-scripts` from the committed lockfile. It runs the docs check, the workflow check, the licence check ([`scripts/check-licences.mjs`](../scripts/check-licences.mjs)), the migrations check ([`scripts/check-migrations.mjs`](../scripts/check-migrations.mjs), against the merge base with `origin/main`), the process tooling's own tests, Biome format and lint (`biome ci`), the typecheck (`tsc -b`) and the unit tests with coverage (at least 80% of lines per logic file). It also runs the version, audit-allowlist, plugin-manifest, portability, i18n, token and theme checks. Each one is a numbered rule in the [rules registry](architecture/rules-registry.md).
 
 ### Claude Code hooks
 
@@ -106,7 +106,7 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 
 ### CI
 
-| Job | Workflow | Status |
+| Job | Workflow | Since |
 |---|---|---|
 | `verify` | [`ci.yml`](../.github/workflows/ci.yml) | Phase 0 |
 | `PR title` | [`pr.yml`](../.github/workflows/pr.yml) | Phase 0 |

@@ -507,7 +507,7 @@
   },
   "setup": {
     "title": "Set up Tansu",
-    "intro": "Create the administrator account and choose how this instance shows money and time. You can change the instance settings later.",
+    "intro": "Create the administrator account and choose how this instance shows money and time. Take care with the currency and the time zone: this version cannot change them later.",
     "code": "Setup code",
     "codeHelp": "Whoever runs this server set it. Without it nobody can create the administrator.",
     "username": "Administrator username",

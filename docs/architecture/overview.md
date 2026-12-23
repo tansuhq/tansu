@@ -45,8 +45,9 @@ npm workspaces. Licences per [ADR 0014](../adr/0014-licensing.md).
 | `packages/sdk` | `definePlugin`, host API types, plugin test harness | MIT | portable |
 | `packages/contracts` | contract types, zod schemas, conformance suites, money helpers | MIT | portable |
 | `packages/ui` (`@tansuhq/ui`) | tokens, components, chart wrapper, declarative-spec schemas, the connectors' mapping wizard | MIT | browser |
-| `packages/cli` | `create-tansu-plugin`, `tansu plugin validate`, `tansu theme check` | MIT | Node only |
-| `plugins/<id>` | the ten standard plugins ([ADR 0013](../adr/0013-standard-plugins.md)) | AGPL-3.0 | portable |
+| `packages/cli` | `tansu plugin validate`, `tansu theme check` | MIT | Node only |
+| `packages/create-tansu-plugin` | `npm create tansu-plugin`: the plugin template and the command that copies it | MIT | Node only |
+| `plugins/<id>` | the ten standard plugins ([ADR 0013](../adr/0013-standard-plugins.md)), and two greeting toys that only the tests use | AGPL-3.0 | portable |
 | `themes/default` | the default theme | MIT | data only |
 
 **Portable** means Web APIs only: no `node:*` import. A Biome rule and a bundling test enforce it, so a Cloudflare Workers + D1 target stays possible in v2 ([ADR 0001](../adr/0001-runtime.md)). Platform services reach portable code through adapter interfaces defined in `packages/core`.
