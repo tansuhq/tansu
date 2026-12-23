@@ -26,7 +26,7 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 
 ## State
 
-Pre-alpha, M1 to M5 done (`docs/roadmap.md`): the platform runs, with the finance plugins `plugins/expenses`, `plugins/income`, `plugins/net-worth`, `plugins/debts`, `plugins/investments` and the price feed `plugins/yahoo-prices` (off by default, AR-11) beside the two greeting toys. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
+Pre-alpha, M1 to M6 done (`docs/roadmap.md`): the platform runs, with the finance plugins `plugins/expenses`, `plugins/income`, `plugins/net-worth`, `plugins/debts`, `plugins/investments`, the price feed `plugins/yahoo-prices` (off by default, AR-11), the Italian rules `plugins/country-it` and the simulator `plugins/fi` (its model: `plugins/fi/docs/model.md`) beside the two greeting toys. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
 
 ```bash
 npm ci --ignore-scripts                 # install from the lockfile, as CI does

@@ -172,6 +172,8 @@ Done on 23 December 2026. `yahoo-prices` ships switched off, because Yahoo's ter
 
 M6-12 was added while M6-09 was written: a custom page had no way to draw a chart but to bring its own ECharts.
 
+Done on 23 December 2026. The state-pension estimate covers employees whose first contribution is after 1995, and the rules are those in force in December 2026 ([`country-it`](../plugins/country-it/docs/rules.md)). The model and its simplifications are in [`fi`](../plugins/fi/docs/model.md).
+
 ## M7: Connectors
 
 | # | Slice | Done when | |
