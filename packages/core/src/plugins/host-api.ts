@@ -120,9 +120,6 @@ export function createHostApi(options: {
       if (!open) throw new RegistrationClosedError(id, method);
       register(...args);
     };
-  const later = (member: string, slice: string) => () => {
-    throw new Error(`${id}: api.${member} is not available yet (${slice})`);
-  };
 
   const api: HostApi = {
     provide: during("provide", (contractId, implementation) => {
@@ -178,7 +175,6 @@ export function createHostApi(options: {
       logger,
     }),
     logger,
-    i18n: { t: later("i18n.t", "i18n, M1-20") },
     get instance() {
       return instance;
     },

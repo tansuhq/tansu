@@ -343,8 +343,6 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       logger,
     }),
     logger,
-    // Locale files are checked by the i18n slice (M1-20); here a key is its own text.
-    i18n: { t: (key) => key },
     instance,
     clock: { now: () => new Date(now), today, month: () => today().slice(0, 7) },
     signal: controller.signal,
