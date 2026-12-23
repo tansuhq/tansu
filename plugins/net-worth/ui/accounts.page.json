@@ -1,0 +1,21 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "net-worth:pages.accounts",
+  "blocks": [
+    {
+      "block": "ui/add-account.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/accounts.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

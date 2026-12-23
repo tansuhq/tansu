@@ -1,0 +1,68 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "net-worth:tables.accounts",
+  "data": {
+    "path": "accounts"
+  },
+  "columns": [
+    {
+      "field": "name",
+      "label": "net-worth:fields.name",
+      "sortable": true
+    },
+    {
+      "field": "class",
+      "label": "net-worth:fields.class",
+      "values": [
+        {
+          "value": "cash",
+          "label": "net-worth:classes.cash"
+        },
+        {
+          "value": "investments",
+          "label": "net-worth:classes.investments"
+        },
+        {
+          "value": "pension",
+          "label": "net-worth:classes.pension"
+        },
+        {
+          "value": "property",
+          "label": "net-worth:classes.property"
+        },
+        {
+          "value": "vehicle",
+          "label": "net-worth:classes.vehicle"
+        },
+        {
+          "value": "other",
+          "label": "net-worth:classes.other"
+        }
+      ]
+    },
+    {
+      "field": "liquid",
+      "label": "net-worth:fields.liquid"
+    },
+    {
+      "field": "elsewhereFrom",
+      "label": "net-worth:fields.elsewhereFrom",
+      "format": "month"
+    },
+    {
+      "field": "balances",
+      "label": "net-worth:fields.balances",
+      "format": "number",
+      "align": "end",
+      "sortable": true
+    }
+  ],
+  "empty": "net-worth:empty.accounts",
+  "edit": {
+    "form": "ui/edit-account.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-account.form.json"
+  }
+}

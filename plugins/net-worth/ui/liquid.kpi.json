@@ -1,0 +1,12 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "net-worth:kpi.liquid",
+  "data": {
+    "path": "kpi/liquid"
+  },
+  "format": "money",
+  "good": "up",
+  "caption": "net-worth:kpi.vsLastYear",
+  "empty": "net-worth:empty.holdings"
+}

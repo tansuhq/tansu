@@ -46,6 +46,65 @@
       "workerd"
     ],
     "migrations": "migrations",
-    "locales": "locales"
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "overview",
+          "title": "net-worth:pages.overview",
+          "spec": "ui/overview.page.json"
+        },
+        {
+          "id": "balances",
+          "title": "net-worth:pages.balances",
+          "spec": "ui/balances.page.json"
+        },
+        {
+          "id": "accounts",
+          "title": "net-worth:pages.accounts",
+          "spec": "ui/accounts.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "now",
+          "title": "net-worth:kpi.now",
+          "spec": "ui/now.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "trend",
+          "title": "net-worth:charts.trend",
+          "spec": "ui/trend.chart.json",
+          "size": {
+            "w": 8,
+            "h": 3
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "overview",
+          "icon": "landmark",
+          "weight": 10,
+          "group": "net-worth:name"
+        },
+        {
+          "page": "balances",
+          "icon": "coins",
+          "weight": 11,
+          "group": "net-worth:name"
+        },
+        {
+          "page": "accounts",
+          "icon": "wallet",
+          "weight": 12,
+          "group": "net-worth:name"
+        }
+      ]
+    }
   }
 }

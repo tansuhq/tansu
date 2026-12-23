@@ -1,4 +1,78 @@
 {
+  "name": "Net worth",
+  "pages": {
+    "overview": "Overview",
+    "balances": "Balances",
+    "accounts": "Accounts"
+  },
+  "kpi": {
+    "now": "Net worth",
+    "liquid": "Liquid assets",
+    "vsLastYear": "vs a year ago"
+  },
+  "charts": {
+    "trend": "Net worth by month",
+    "byClass": "Assets by class"
+  },
+  "series": {
+    "netWorth": "Net worth",
+    "assets": "Assets",
+    "liabilities": "Debts"
+  },
+  "classes": {
+    "cash": "Cash",
+    "investments": "Investments",
+    "pension": "Pension",
+    "property": "Property",
+    "vehicle": "Vehicles",
+    "other": "Other"
+  },
+  "tables": {
+    "holdings": "What you own now",
+    "balances": "Balances",
+    "accounts": "Accounts"
+  },
+  "fields": {
+    "name": "Name",
+    "class": "Class",
+    "liquid": "Liquid",
+    "elsewhereFrom": "Tracked elsewhere from",
+    "balances": "Balances",
+    "month": "Month",
+    "account": "Account",
+    "balance": "Balance",
+    "costBasis": "Paid in",
+    "plugin": "Plugin",
+    "withBalances": "Delete its balances too"
+  },
+  "help": {
+    "account": "Add yours under Accounts.",
+    "balance": "What the account was worth at the end of the month. Zero closes it.",
+    "costBasis": "What you put in so far, if you know it.",
+    "class": "Cash and investments start as liquid: edit the account to change it.",
+    "liquid": "You can spend or sell it within a month without a penalty.",
+    "elsewhereFrom": "The first month another plugin reports this account. From then on it counts as zero here, so it is not counted twice.",
+    "withBalances": "Needed only when the account has balances."
+  },
+  "forms": {
+    "addAccount": "Add an account",
+    "editAccount": "Edit the account",
+    "removeAccount": "Delete the account",
+    "addBalance": "Add a balance",
+    "editBalance": "Edit the balance",
+    "removeBalance": "Delete the balance"
+  },
+  "actions": {
+    "add": "Add",
+    "edit": "Save",
+    "remove": "Delete"
+  },
+  "empty": {
+    "holdings": "Nothing yet. Add an account, then its balance.",
+    "period": "No assets or debts in this period.",
+    "balances": "No balances in this selection.",
+    "accounts": "No accounts yet. Add what you own: a bank account, a fund, a home."
+  },
   "errors": {
     "account": "Choose an account.",
     "accountInUse": "This account has balances. Tick the box to delete them with it.",
