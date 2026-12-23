@@ -59,6 +59,12 @@
       "path": "plugins/income/tsconfig.test.json"
     },
     {
+      "path": "plugins/net-worth"
+    },
+    {
+      "path": "plugins/net-worth/tsconfig.test.json"
+    },
+    {
       "path": "e2e"
     }
   ]

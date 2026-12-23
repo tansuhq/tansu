@@ -1,0 +1,15 @@
+{
+  "errors": {
+    "account": "Scegli un conto.",
+    "accountInUse": "Questo conto ha dei saldi. Spunta la casella per eliminarli insieme al conto.",
+    "accountName": "Inserisci un nome di al massimo 100 caratteri.",
+    "accountTaken": "Un altro conto ha già questo nome.",
+    "balance": "Inserisci un importo pari o superiore a zero.",
+    "class": "Scegli una classe.",
+    "costBasis": "Inserisci un importo pari o superiore a zero, oppure lascia vuoto.",
+    "liquid": "Indica se il conto è liquido.",
+    "month": "Inserisci un mese.",
+    "monthAhead": "Questo mese non è ancora iniziato.",
+    "monthTaken": "Questo conto ha già un saldo per questo mese."
+  }
+}
