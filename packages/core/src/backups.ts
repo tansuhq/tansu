@@ -62,26 +62,33 @@ export function checkBackupSchedule(
   return { ok: true, schedule: { time: time as string, keep: keep as number } };
 }
 
-/** The stored schedule; the default when there is none or it no longer checks (as M2-26 reads settings). */
-export async function readBackupSchedule(db: Database): Promise<BackupSchedule> {
+async function readSetting(db: Database, key: string): Promise<unknown> {
   const row = await db
     .select({ value: settings.value })
     .from(settings)
-    .where(and(eq(settings.owner, CORE_SETTINGS_OWNER), eq(settings.key, SCHEDULE_KEY)))
+    .where(and(eq(settings.owner, CORE_SETTINGS_OWNER), eq(settings.key, key)))
     .get();
   // _tansu_settings holds valid JSON only (a CHECK constraint).
-  const checked = row ? checkBackupSchedule(JSON.parse(row.value)) : null;
-  return checked?.ok ? checked.schedule : DEFAULT_BACKUP_SCHEDULE;
+  return row ? JSON.parse(row.value) : undefined;
 }
 
-export async function writeBackupSchedule(db: Database, schedule: BackupSchedule, at: Date): Promise<void> {
-  const value = JSON.stringify(schedule);
+async function writeSetting(db: Database, key: string, content: unknown, at: Date): Promise<void> {
+  const value = JSON.stringify(content);
   const updatedAt = at.toISOString();
   await db
     .insert(settings)
-    .values({ owner: CORE_SETTINGS_OWNER, key: SCHEDULE_KEY, value, updatedAt })
+    .values({ owner: CORE_SETTINGS_OWNER, key, value, updatedAt })
     .onConflictDoUpdate({ target: [settings.owner, settings.key], set: { value, updatedAt } });
 }
+
+/** The stored schedule; the default when there is none or it no longer checks (as M2-26 reads settings). */
+export async function readBackupSchedule(db: Database): Promise<BackupSchedule> {
+  const checked = checkBackupSchedule(await readSetting(db, SCHEDULE_KEY));
+  return checked.ok ? checked.schedule : DEFAULT_BACKUP_SCHEDULE;
+}
+
+export const writeBackupSchedule = (db: Database, schedule: BackupSchedule, at: Date): Promise<void> =>
+  writeSetting(db, SCHEDULE_KEY, schedule, at);
 
 /** Newest first; the name breaks a tie, so the order is stable. */
 export const newestFirst = (a: BackupFile, b: BackupFile) => b.at.localeCompare(a.at) || b.name.localeCompare(a.name);
@@ -111,3 +118,31 @@ export function backupsToPrune(
   }
   return prune;
 }
+
+/**
+ * The backups the second folder lacks (M9-07), oldest first: scheduled and
+ * manual ones, and only those its own retention would keep, so that none is
+ * copied to be deleted at once.
+ */
+export function backupsToCopy(files: readonly BackupFile[], there: readonly BackupFile[], keep: number): BackupFile[] {
+  const present = new Set(there.map((file) => file.name));
+  const missing = files.filter((file) => file.kind !== "change" && !present.has(file.name));
+  const all = [...there.filter((file) => file.kind !== "change"), ...missing];
+  const pruned = new Set(backupsToPrune(all, keep, { changePending: false }));
+  return missing.filter((file) => !pruned.has(file.name)).sort((a, b) => newestFirst(b, a));
+}
+
+export const COPY_FAILURES = ["missing", "denied", "full", "failed"] as const;
+/** Why the last copy to the second folder failed: not there, not writable, full, or anything else. */
+export type CopyFailure = (typeof COPY_FAILURES)[number];
+/** When the second folder last held every backup it should, and how the copy failed since. */
+export type CopyRecord = { copiedAt: string | null; failed: { at: string; reason: CopyFailure } | null };
+
+const COPY_KEY = "backup-copy";
+
+export async function readCopyRecord(db: Database): Promise<CopyRecord> {
+  return ((await readSetting(db, COPY_KEY)) as CopyRecord | undefined) ?? { copiedAt: null, failed: null };
+}
+
+export const writeCopyRecord = (db: Database, record: CopyRecord): Promise<void> =>
+  writeSetting(db, COPY_KEY, record, new Date());

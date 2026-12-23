@@ -8,7 +8,13 @@ type Result<T> = { ok: true; value: T } | { ok: false; code: string; fields?: Re
 export type BackupKind = "scheduled" | "manual" | "change";
 export type Backup = { name: string; kind: BackupKind; at: string; bytes: number };
 export type BackupSchedule = { time: string; keep: number };
-export type BackupsData = { backups: Backup[]; schedule: BackupSchedule };
+/** The copies in the second folder (TANSU_BACKUP_COPY_DIR); null when the server has none. */
+export type BackupCopy = {
+  copiedAt: string | null;
+  failed: { at: string; reason: "missing" | "denied" | "full" | "failed" } | null;
+  running: boolean;
+};
+export type BackupsData = { backups: Backup[]; schedule: BackupSchedule; copy: BackupCopy | null };
 
 /** The schedule as typed: `keep` stays a string until it is sent. */
 export type Draft = { time: string; keep: string };
@@ -20,6 +26,7 @@ export type BackupsState =
       phase: "ready";
       backups: Backup[];
       schedule: BackupSchedule;
+      copy: BackupCopy | null;
       draft: Draft;
       busy: boolean;
       code?: string;
@@ -78,8 +85,8 @@ function refused(
 export function backupsReducer(state: BackupsState, action: BackupsAction): BackupsState {
   if (action.type === "loaded") {
     if (!action.result.ok) return { phase: "failed", code: action.result.code };
-    const { backups, schedule } = action.result.value;
-    return { phase: "ready", backups, schedule, draft: draftOf(schedule), busy: false };
+    const { backups, schedule, copy } = action.result.value;
+    return { phase: "ready", backups, schedule, copy, draft: draftOf(schedule), busy: false };
   }
   if (state.phase !== "ready") return state;
   const { code: _code, fields: _fields, done: _done, ...rest } = state;
@@ -94,7 +101,7 @@ export function backupsReducer(state: BackupsState, action: BackupsAction): Back
         : refused(rest, action.result);
     case "taken":
       return action.result.ok
-        ? { ...rest, busy: false, backups: action.result.value.backups, done: "taken" }
+        ? { ...rest, busy: false, backups: action.result.value.backups, copy: action.result.value.copy, done: "taken" }
         : refused(rest, action.result);
   }
 }

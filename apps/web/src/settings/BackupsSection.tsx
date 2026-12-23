@@ -2,6 +2,7 @@ import { useEffect, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import type { CatalogInstance } from "../catalog.ts";
 import {
+  type BackupCopy,
   type BackupsEvents,
   type BackupsState,
   backupHref,
@@ -37,6 +38,27 @@ const BUTTON =
   "h-control border-hairline px-3 text-text pressable hover:bg-surface-sunken active:opacity-80 disabled:opacity-50";
 const PRIMARY =
   "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
+
+/** How the copies in the second folder went, or that there is no second folder. */
+function CopyLine({ copy, when }: { copy: BackupCopy | null; when: (at: string) => string }) {
+  const { t } = useTranslation();
+  if (!copy) return <p className="max-w-xl text-text-muted">{t("settings.backups.copy.off")}</p>;
+  const { copiedAt, failed, running } = copy;
+  return (
+    <>
+      <p className="max-w-xl text-text-muted">
+        {copiedAt ? t("settings.backups.copy.done", { at: when(copiedAt) }) : t("settings.backups.copy.none")}
+        {running ? ` ${t("settings.backups.copy.running")}` : null}
+      </p>
+      {failed ? (
+        <p role="alert" className="max-w-xl text-sm text-bad">
+          {t("settings.backups.copy.failed", { at: when(failed.at) })}{" "}
+          {t(`settings.backups.copy.reasons.${failed.reason}`)}
+        </p>
+      ) : null}
+    </>
+  );
+}
 
 const browserFetch = (url: string, init?: RequestInit) => globalThis.fetch(url, init);
 
@@ -115,6 +137,7 @@ export function BackupsView({
           {t(`settings.backups.${state.done}`)}
         </p>
       ) : null}
+      <CopyLine copy={state.copy} when={(at) => formatWhen(at, instance.numberLocale, instance.timeZone)} />
       <h3 className="text-base">{t("settings.backups.list")}</h3>
       {state.backups.length === 0 ? (
         <p className="text-text-muted">{t("settings.backups.none")}</p>

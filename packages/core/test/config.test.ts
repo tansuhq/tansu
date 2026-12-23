@@ -24,6 +24,7 @@ describe("parseConfig", () => {
         trustedHeader: null,
         trustedProxies: [],
         setupCode: null,
+        backupCopyDir: null,
         safeMode: false,
         updateCheck: true,
       },
@@ -59,6 +60,7 @@ describe("parseConfig", () => {
         trustedHeader: null,
         trustedProxies: [],
         setupCode: null,
+        backupCopyDir: null,
         safeMode: false,
         updateCheck: true,
       },
@@ -247,5 +249,20 @@ describe("the setup code", () => {
       ok: false,
       errors: ["TANSU_SETUP_CODE: must have 8 to 256 characters"],
     });
+  });
+});
+
+describe("the second folder for backups", () => {
+  it("is an absolute path that neither holds the data directory nor lies in it", () => {
+    const config = (copy: string, data = "/data") => parseConfig({ TANSU_BACKUP_COPY_DIR: copy, TANSU_DATA_DIR: data });
+    for (const copy of ["/copies", "/database", "/mnt/nas/tansu"])
+      expect(config(copy)).toMatchObject({ ok: true, config: { backupCopyDir: copy } });
+    for (const copy of ["/", "/data", "/data/", "/data/backups", "/mnt/../data/x", "//data/./y"])
+      expect(config(copy), copy).toMatchObject({
+        ok: false,
+        errors: ["TANSU_BACKUP_COPY_DIR must be outside TANSU_DATA_DIR, and not a parent of it"],
+      });
+    expect(config("/srv", "/srv/tansu")).toMatchObject({ ok: false });
+    expect(config("copies")).toMatchObject({ ok: false, errors: ["TANSU_BACKUP_COPY_DIR: must be an absolute path"] });
   });
 });

@@ -5,20 +5,21 @@ import { type Npm, npmFlags } from "./plugin-tree.ts";
 
 // The server under Node's permission model (issue 130, report in issue 129):
 // the supervisor spawns it with read access to the app and the data
-// directory, write access to the data directory, and the network, and
-// nothing else: no child processes, no native addons, no worker threads.
+// directory, write access to the data directory, both to the second folder
+// for backups when there is one (ADR 0032), and the network, and nothing else: no child processes, no native addons, no worker threads.
 // Plugin code runs in the server, so it gets the same profile. npm, which
 // the install pipeline needs, runs in the supervisor instead: the server
 // asks for it over the IPC channel, and the supervisor runs only the exact
 // calls the pipeline makes.
 
 /** The flags the server process runs with. */
-export function serverPermissions(appDir: string, dataDir: string): string[] {
+export function serverPermissions(appDir: string, dataDir: string, copyDir: string | null = null): string[] {
   return [
     "--permission",
     `--allow-fs-read=${appDir}`,
     `--allow-fs-read=${dataDir}`,
     `--allow-fs-write=${dataDir}`,
+    ...(copyDir ? [`--allow-fs-read=${copyDir}`, `--allow-fs-write=${copyDir}`] : []),
     "--allow-net",
   ];
 }

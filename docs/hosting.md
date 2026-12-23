@@ -12,7 +12,7 @@ Measured on 2026-12-23, on the amd64 image of `main` at `bb9d191`, with Docker o
 | Image | 99 MB compressed, 396 MB unpacked. Not published yet ([#353](https://github.com/tansuhq/tansu/issues/353)). |
 | CPUs | amd64 and arm64. |
 | Port | 7070, plain HTTP (`TANSU_PORT` changes it). The proxy in front does TLS. One port; no WebSocket, no server-sent events. |
-| Volume | `/data`, and nothing else: database, backups, installed plugins. |
+| Volume | `/data`, and nothing else: database, backups, installed plugins. An owner may have the backups copied to a second one ([operations](operations.md#a-second-folder)); a host's own backup of `/data` does the same. |
 | User | uid and gid 1000. Another one works if it owns `/data`. |
 | Memory | 256 MB is enough, 512 MB is comfortable. |
 | CPU | Idle but for a few daily jobs. Ready in 2 seconds with 2 cores, in 5 with half a core. |
@@ -72,7 +72,6 @@ When something breaks, the [diagnostics command](operations.md#diagnostics) prin
 |---|---|
 | No published image | [#353](https://github.com/tansuhq/tansu/issues/353) |
 | An unclear error when `/data` is not writable | [#364](https://github.com/tansuhq/tansu/issues/364) |
-| Backups stay on the same volume | [#349](https://github.com/tansuhq/tansu/issues/349); a host's own backup of `/data` covers it |
 
 Contacting a host is the maintainer's decision ([process](process.md#permissions)). PikaPods publishes [what it asks of an app](https://help.pikapods.com/faq/app-developers.html): an open licence that allows commercial hosting, an official image, one container and one port, a login on by default, active development and modest resources. Tansu lacks the official image. It also asks authors to wait until the app is established, and it does not go back to older versions, as Tansu does not.
 

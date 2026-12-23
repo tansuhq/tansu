@@ -355,7 +355,7 @@
       "failed": "Non è stato possibile salvare la theme: {{message}}"
     },
     "backups": {
-      "intro": "Tansu copia il suo database ogni giorno e tiene le copie più recenti. Fa una copia anche prima di ogni modifica ai plugin e di ogni aggiornamento del database. I backup restano nella cartella dei dati: copiali anche altrove.",
+      "intro": "Tansu copia il suo database ogni giorno e tiene le copie più recenti. Fa una copia anche prima di ogni modifica ai plugin e di ogni aggiornamento del database.",
       "time": "Backup giornaliero alle",
       "keep": "Backup giornalieri da tenere",
       "save": "Salva pianificazione",
@@ -379,6 +379,19 @@
       "errors": {
         "validation": "Inserisci un orario HH:MM e un numero da 1 a 365.",
         "offline": "Il server non risponde."
+      },
+      "copy": {
+        "off": "I backup stanno sullo stesso disco dei dati: se perdi quel disco, perdi entrambi. Copiali anche altrove, o fallo fare al server: vedi TANSU_BACKUP_COPY_DIR nella guida operativa.",
+        "done": "La seconda cartella aveva tutti i backup il {{at}}.",
+        "none": "La seconda cartella non ha ancora copie. Le fa il prossimo backup.",
+        "running": "Copia in corso.",
+        "failed": "La copia nella seconda cartella è fallita il {{at}}. I backup qui sotto sono completi.",
+        "reasons": {
+          "missing": "La cartella non c'è: controlla che il suo disco o la condivisione siano montati.",
+          "denied": "Tansu non può scriverci: controlla proprietario e permessi, e riavvia Tansu se la cartella è stata creata dopo il suo avvio.",
+          "full": "Il suo disco è pieno.",
+          "failed": "Il suo disco o la condivisione ha risposto con un errore."
+        }
       }
     },
     "restore": {

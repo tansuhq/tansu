@@ -60,19 +60,20 @@ Entry numbers are stable. An allowlisted dependency-audit advisory gets an entry
 - **Limits.** `TANSU_UPDATE_CHECK=false` turns it off, and the docs say what the host sees.
 - **Trigger.** A user report that the check is unwanted by default in a deployment context we support (for example a managed host).
 
-## AR-9. Backups live on the same volume as the database
+## AR-9. Backups live on the same volume as the database, unless a second folder is set
 
 - **Risk.** A lost or corrupted disk takes the database and its backups together.
-- **Why accepted.** Automatic backups protect against Tansu's own failures (a bad migration, a broken plugin), which are the ones Tansu causes. Off-box targets need credentials and a destination per user.
-- **Limits.** Settings and the docs tell the user to copy `/data/backups` elsewhere; the admin can download the database file and a full export.
-- **Trigger.** M9 release readiness: decide whether an off-box target (a mounted path at least) ships in v1.
+- **Why accepted.** Automatic backups protect against Tansu's own failures (a bad migration, a broken plugin), which are the ones Tansu causes. Only the operator knows where another disk is, so nothing can be on by default. A cloud target needs credentials and a client per provider ([ADR 0032](../adr/0032-second-folder-for-backups.md)).
+- **Limits.** `TANSU_BACKUP_COPY_DIR` copies each scheduled and manual backup to a second folder ([operations](../operations.md#a-second-folder)). Without it, Settings → Backups says that the disk is shared; with it, when the folder last had every backup and why a copy failed.
+- **Trigger.** A user who set the folder and still lost data, or several asking for a target that no mounted folder covers.
 
 ## AR-10. Plugin secrets are stored unencrypted
 
 - **Risk.** Settings marked `x-tansu-secret` (an API key, a service-account key) sit in plain text in `/data/tansu.sqlite` and in every backup. Anyone who copies the volume or a backup gets them.
 - **Why accepted.** The key to encrypt them would live on the same volume or in an environment variable the same person controls, so encryption would protect against little; and the database already holds the financial data those secrets give access to. Encryption is cryptography, which needs a human design review ([plugin API](../plugin-api.md#configuration)).
-- **Limits.** Secrets are write-only through the API and replaced with `[secret]` in every log line the server writes ([plugin API](../plugin-api.md#configuration)); they are redacted from the diagnostics bundle. The database download and every backup still hold them.
-- **Trigger.** Backups leave the volume (an off-box target, AR-9), or a user asks to share a backup for support.
+- **Limits.** Secrets are write-only through the API and replaced with `[secret]` in every log line the server writes ([plugin API](../plugin-api.md#configuration)); they are redacted from the diagnostics bundle. The database download, every backup and its copy in a second folder still hold them; the copies are readable only by the user Tansu runs as, and the docs say what they hold and what to do if one leaks.
+- **Looked at again** on 2026-12-23, when backups could first leave the volume (AR-9). Nothing changed in the reason: a copy without its key would be useless after the disk with the key is lost, so the key would have to travel with it or be kept by the user, who would then need it to restore.
+- **Trigger.** A user asks to share a backup for support, or for encrypted copies with a passphrase they keep.
 
 ## AR-11. yahoo-prices reads an undocumented endpoint that Yahoo's terms do not open to it
 

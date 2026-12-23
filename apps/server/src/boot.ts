@@ -34,6 +34,7 @@ import {
 } from "@tansuhq/core";
 import type { Instance, PluginManifest } from "@tansuhq/sdk";
 import type { Hono } from "hono";
+import { createBackupCopier } from "./backup-copy.ts";
 import { BACKUP_JOB, backupRoutes, createBackupService } from "./backups.ts";
 import { dataExportRoutes, IMPORT_UPLOAD } from "./data-export.ts";
 import { buildDiagnostics, createRecentLog, diagnosticsRoutes, type LineSource } from "./diagnostics.ts";
@@ -119,6 +120,7 @@ export async function boot({
   updateFetch,
   npm = npmRunner(),
   restart = () => {},
+  backupCopyDir = null,
   safeMode = false,
   variables = {},
 }: {
@@ -157,6 +159,8 @@ export async function boot({
   /** How the update check reaches it; the global fetch by default. */
   updateFetch?: typeof fetch;
   npm?: Npm;
+  /** TANSU_BACKUP_COPY_DIR: a second folder that gets a copy of each backup; none when unset. */
+  backupCopyDir?: string | null;
   /** TANSU_SAFE_MODE: the core and the standard plugins only; third-party plugins are listed, never run. */
   safeMode?: boolean;
   /** How each TANSU_* variable was given, for the diagnostics bundle. */
@@ -269,11 +273,15 @@ export async function boot({
       await writeUpdateCheck(database.db, check);
     };
     updateRoutes(api, { db: database.db, enabled: updateCheck, current: version });
+    const copier = backupCopyDir
+      ? createBackupCopier({ db: database.db, dir: backupDir, copyDir: backupCopyDir, log: sink })
+      : null;
     const backups = createBackupService({
       database,
       dir: backupDir,
       changePending: () => readPendingChange(join(dataDir, "plugins")) !== null,
       log: sink,
+      copier,
     });
     const backupSchedule = await readBackupSchedule(database.db);
     scheduler = createScheduler({
@@ -308,7 +316,7 @@ export async function boot({
       log: sink,
     });
     jobRoutes(api, scheduler);
-    backupRoutes(api, { db: database.db, dir: backupDir, service: backups, scheduler });
+    backupRoutes(api, { db: database.db, dir: backupDir, service: backups, copier, scheduler });
     const location = new Map(discovered.map((plugin) => [plugin.packageJson.name, plugin.location]));
     const sources = host.plugins.flatMap((plugin) => {
       const dir = location.get(plugin.packageName);

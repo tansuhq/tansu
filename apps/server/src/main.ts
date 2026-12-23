@@ -32,6 +32,7 @@ boot({
   updateCheck: config.updateCheck,
   verified: readVerified(verifiedFile, (line) => console.error(line)),
   // The 202 is on its way; the supervisor starts the server again at once.
+  backupCopyDir: config.backupCopyDir,
   safeMode: config.safeMode,
   variables: variableStates(process.env),
   // Under the supervisor, npm runs there: this process may not start one.
