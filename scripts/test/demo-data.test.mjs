@@ -35,6 +35,8 @@ describe("the synthetic household", () => {
     assert.deepEqual(older(later.expenses), older(data.expenses));
     assert.deepEqual(older(later.income), older(data.income));
     assert.deepEqual(older(later.balances), older(data.balances));
+    assert.deepEqual(older(later.trades), older(data.trades));
+    assert.deepEqual(older(later.prices), older(data.prices));
   });
 
   it("has rows the ingestion contracts accept", () => {
@@ -55,8 +57,22 @@ describe("the synthetic household", () => {
       assert.ok(["cash", "investments", "pension", "property", "vehicle"].includes(row.class));
       assert.equal(typeof row.liquid, "boolean");
     }
-    for (const rows of [data.expenses, data.income, data.balances])
+    for (const rows of [data.expenses, data.income, data.balances, data.trades])
       assert.equal(new Set(rows.map((row) => row.externalId)).size, rows.length);
+  });
+
+  it("trades two holdings, with whole units bought and a price for each day of a purchase", () => {
+    assert.deepEqual([...new Set(data.trades.map(({ kind }) => kind))].sort(), ["buy", "dividend"]);
+    for (const { kind, quantity, amount, fees, date, instrument } of data.trades) {
+      assert.ok(isRealDate(date) && date <= today, date);
+      assert.equal(Number.isInteger(quantity) && quantity > 0, kind === "buy");
+      assert.ok(Number.isSafeInteger(amount) && amount > 0 && Number.isSafeInteger(fees));
+      assert.ok(data.instruments.some(({ symbol }) => symbol === instrument.symbol));
+      const priced = data.prices.some((price) => price.date === date && price.symbol === instrument.symbol);
+      assert.ok(kind !== "buy" || priced, date);
+    }
+    const early = household({ today: "2022-01-09" });
+    assert.deepEqual([early.instruments.length, early.trades, early.prices], [1, [], []]);
   });
 
   it("has a refund, month-precision rows, a cost without a merchant and an income gap", () => {

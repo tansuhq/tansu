@@ -20,6 +20,12 @@ export const PLUGIN_EXPORTS = {
       entries: byHand(income).map(({ kind: _kind, ...row }) => row),
     }),
   debts: ({ today, loans }) => file("debts", today, { liabilities: loans }),
+  investments: ({ today, instruments, trades, prices }) =>
+    file("investments", today, {
+      instruments,
+      transactions: byHand(trades).map(({ instrument, ...row }) => ({ ...row, ...instrument })),
+      prices,
+    }),
   "net-worth": ({ today, balances }) =>
     file("net-worth", today, {
       accounts: [

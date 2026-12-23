@@ -2,8 +2,9 @@
 // screenshots, e2e runs and docs. Every name, merchant and amount below was
 // invented for this file; none comes from a real person's records.
 //
-// Rows have the shape of `expenses.ingest@1`, `income.ingest@1` and
-// `asset-balances.ingest@1` (docs/contracts/v1.md); a loan is its terms. A
+// Rows have the shape of `expenses.ingest@1`, `income.ingest@1`,
+// `asset-balances.ingest@1` and `investments.ingest@1`
+// (docs/contracts/v1.md); a loan is its terms, a price one of the day. A
 // month depends only on the seed and on itself, so moving `today` forward
 // adds rows and never changes the older ones.
 
@@ -205,6 +206,31 @@ const LOANS = [
   },
 ];
 
+/**
+ * What they trade themselves, apart from the fund above: one purchase every
+ * `every` months of about `amount`, on the 10th. `worth(age, random)` is a
+ * unit's price in currency units, `age` months after `since`.
+ */
+const HOLDINGS = [
+  {
+    since: "2022-01",
+    instrument: { symbol: "LRKFD", exchange: "XMIL" },
+    name: "Larkfield World Shares",
+    every: 3,
+    amount: 90_000,
+    dividend: 6,
+    worth: (age, random) => 52 * (1 + age * 0.006 + Math.sin(age / 4) * 0.09 + random() * 0.04),
+  },
+  {
+    since: "2022-07",
+    instrument: { symbol: "MTHWG", exchange: "XETR" },
+    name: "Mothwing Short Bonds",
+    every: 6,
+    amount: 60_000,
+    worth: (age, random) => 98 * (1 + age * 0.002 + random() * 0.01),
+  },
+];
+
 /** A generator of numbers in [0, 1) that depends only on `text` (FNV-1a into mulberry32). */
 function randomFrom(text) {
   let state = 0x811c9dc5;
@@ -303,6 +329,34 @@ function balancesOf({ year, month }, seed) {
   });
 }
 
+/** The month's trades and dividends, and what a unit of each holding was worth on the 10th and at its end. */
+function portfolioOf({ year, month }, seed) {
+  const id = `${pad(year, 4)}-${pad(month)}`;
+  const [trades, prices] = [[], []];
+  for (const { since, instrument, every, amount, dividend, worth } of HOLDINGS) {
+    const { symbol } = instrument;
+    const age = (year - Number(since.slice(0, 4))) * 12 + month - Number(since.slice(5));
+    if (age < 0) continue;
+    const priceAt = (day, at) => Math.round(worth(at, randomFrom(`${seed}/${id}/${symbol}/${day}`)) * 10_000) / 10_000;
+    const last = daysIn(year, month);
+    const bought = priceAt(10, age);
+    prices.push({ date: `${id}-10`, ...instrument, price: bought });
+    prices.push({ date: `${id}-${last}`, ...instrument, price: priceAt(last, age + 0.6) });
+    const row = { instrument, quantity: 0, fees: 0 };
+    if (age % every === 0) {
+      const quantity = Math.round(amount / 100 / bought);
+      const trade = { quantity, amount: Math.round(quantity * bought * 100), fees: 250 };
+      trades.push({ externalId: `${id}/${symbol}-buy`, date: `${id}-10`, ...row, kind: "buy", ...trade });
+    }
+    if (dividend && age > 0 && age % dividend === 0)
+      trades.push({
+        ...{ externalId: `${id}/${symbol}-dividend`, date: `${id}-20`, ...row },
+        ...{ kind: "dividend", amount: age * 110 },
+      });
+  }
+  return { trades, prices };
+}
+
 /**
  * `months` months of an invented household, the last one being `today`'s,
  * cut at `today` as a month in progress is. The same arguments give the same
@@ -316,6 +370,8 @@ export function household({ today, months = 36, seed = "tansu" }) {
   if (!Number.isInteger(months) || months < 1 || months > 600)
     throw new RangeError(`household: months must be a whole number from 1 to 600, not ${months}`);
   const range = monthsUpTo(month, months);
+  const portfolio = range.map((m) => portfolioOf(m, seed));
+  const past = (rows) => rows.filter(({ date }) => date <= today);
   return {
     seed,
     today,
@@ -323,5 +379,11 @@ export function household({ today, months = 36, seed = "tansu" }) {
     income: range.flatMap((m) => incomeOf(m, seed)),
     balances: range.flatMap((m) => balancesOf(m, seed)),
     loans: LOANS.filter(({ since }) => since <= month).map(({ since: _since, ...loan }) => loan),
+    instruments: HOLDINGS.filter(({ since }) => since <= month).map(({ instrument, name }) => ({
+      ...instrument,
+      name,
+    })),
+    trades: past(portfolio.flatMap(({ trades }) => trades)),
+    prices: past(portfolio.flatMap(({ prices }) => prices)),
   };
 }
