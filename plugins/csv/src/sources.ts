@@ -10,6 +10,7 @@ import { sources } from "./schema.ts";
 // the rows it repeats are recognised.
 
 export const MAX_NAME = 100;
+export const MAX_FILE_NAME = 255;
 
 export type Source = {
   id: number;
@@ -76,7 +77,7 @@ export function sourceStore(api: Api) {
       if (!clientOf(api, mapping.dataset)) return NO_PLUGIN;
       const last = {
         mapping,
-        fileName: typeof body.fileName === "string" ? body.fileName.slice(0, 255) : "",
+        fileName: typeof body.fileName === "string" ? body.fileName.slice(0, MAX_FILE_NAME) : "",
         importedAt: clock.now().toISOString(),
       };
       if (body.id !== undefined) {

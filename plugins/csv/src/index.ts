@@ -1,4 +1,5 @@
 import { definePlugin } from "@tansuhq/sdk";
+import { exportImports, importImports } from "./data-export.ts";
 import { csvRoutes } from "./routes.ts";
 import { sourceStore } from "./sources.ts";
 
@@ -7,5 +8,7 @@ import { sourceStore } from "./sources.ts";
 export default definePlugin({
   setup(api) {
     api.routes(csvRoutes(api, sourceStore(api)));
+    api.exportData(() => exportImports(api));
+    api.importData(importImports(api));
   },
 });
