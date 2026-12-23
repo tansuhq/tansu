@@ -1,0 +1,51 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "debts:forms.addBalance",
+  "fields": [
+    {
+      "name": "liabilityId",
+      "label": "debts:fields.liability",
+      "input": "select",
+      "required": true,
+      "options": {
+        "path": "liabilities/options"
+      },
+      "help": "debts:help.liability"
+    },
+    {
+      "name": "month",
+      "label": "debts:fields.month",
+      "input": "month",
+      "required": true,
+      "default": "this-month"
+    },
+    {
+      "name": "balance",
+      "label": "debts:fields.balance",
+      "input": "money",
+      "help": "debts:help.balance",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "payment",
+      "label": "debts:fields.payment",
+      "input": "money",
+      "help": "debts:help.payment",
+      "min": 0
+    },
+    {
+      "name": "interest",
+      "label": "debts:fields.interest",
+      "input": "money",
+      "help": "debts:help.interest",
+      "min": 0
+    }
+  ],
+  "submit": {
+    "method": "POST",
+    "path": "balances",
+    "label": "debts:actions.add"
+  }
+}

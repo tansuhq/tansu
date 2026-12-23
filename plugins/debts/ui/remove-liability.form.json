@@ -1,0 +1,18 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "debts:forms.removeLiability",
+  "fields": [
+    {
+      "name": "withBalances",
+      "label": "debts:fields.withBalances",
+      "input": "toggle",
+      "help": "debts:help.withBalances"
+    }
+  ],
+  "submit": {
+    "method": "DELETE",
+    "path": "liabilities",
+    "label": "debts:actions.remove"
+  }
+}

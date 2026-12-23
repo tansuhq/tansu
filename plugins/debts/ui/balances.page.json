@@ -1,0 +1,38 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "debts:pages.balances",
+  "filters": [
+    {
+      "id": "period",
+      "input": "month-range",
+      "default": {
+        "last": 12
+      }
+    },
+    {
+      "id": "liability",
+      "input": "select",
+      "label": "debts:fields.liability",
+      "options": {
+        "path": "liabilities/options"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": "ui/add-balance.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/balances.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

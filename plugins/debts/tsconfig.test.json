@@ -12,6 +12,7 @@
   "references": [
     { "path": "./tsconfig.json" },
     { "path": "../../packages/sdk/tsconfig.testing.json" },
-    { "path": "../../packages/contracts" }
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/ui" }
   ]
 }
