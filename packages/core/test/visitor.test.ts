@@ -29,6 +29,12 @@ describe("visitorAddress", () => {
     expect(visitorAddress("172.18.0.3", "198.51.100.1, nonsense, 172.18.0.9", PROXIES)).toBe("172.18.0.9");
   });
 
+  it("counts an IPv6 visitor by their /64, whatever address in it they use", () => {
+    const one = visitorAddress("2001:db8:1:2::1", undefined, []);
+    expect(visitorAddress("2001:db8:1:2:ffff:ffff:ffff:ffff", undefined, [])).toBe(one);
+    expect(visitorAddress("2001:db8:1:3::1", undefined, [])).not.toBe(one);
+  });
+
   it("spells an address one way", () => {
     const one = visitorAddress("172.18.0.3", "2001:db8::1", PROXIES);
     expect(visitorAddress("172.18.0.3", "2001:0DB8:0:0::0001", PROXIES)).toBe(one);

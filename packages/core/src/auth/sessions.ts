@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, lte, or } from "drizzle-orm";
 import type { Database } from "../database.ts";
 import { sha256Hex } from "../migrations.ts";
 import { sessions, users } from "./schema.ts";
@@ -27,6 +27,7 @@ export function newSessionToken(): string {
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
+/** Starts a session, and clears away the ones that ended without being used again. */
 export async function createSession(
   db: Database,
   userId: number,
@@ -35,6 +36,8 @@ export async function createSession(
   const token = newSessionToken();
   const expiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_MS);
   const stamp = now.toISOString();
+  const idle = new Date(now.getTime() - SESSION_IDLE_MS).toISOString();
+  await db.delete(sessions).where(or(lte(sessions.expiresAt, stamp), lte(sessions.lastSeenAt, idle)));
   await db.insert(sessions).values({
     idHash: await sha256Hex(token),
     userId,

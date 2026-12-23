@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createUser, type Role } from "@tansuhq/core";
+import { createUser, LOGIN_ACCOUNT_LIMIT, type Role } from "@tansuhq/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { type Booted, boot } from "../src/boot.ts";
 
@@ -76,6 +76,7 @@ const ROUTES: Record<string, Role | "public"> = {
   "POST /api/_tansu/totp/confirm": "viewer",
   "POST /api/_tansu/totp/disable": "viewer",
   "POST /api/_tansu/login/totp": "public",
+  "POST /api/_tansu/password": "viewer",
   "GET /api/_tansu/tokens": "viewer",
   "POST /api/_tansu/tokens": "viewer",
   "DELETE /api/_tansu/tokens/:id": "viewer",
@@ -224,5 +225,73 @@ describe("user administration", () => {
       { token, username: "zed", password: PASSWORD },
     );
     expect(again.status).toBe(404);
+  });
+
+  it("withdraws the unused invites of an admin who is demoted or disabled", async () => {
+    const server = await start();
+    const ada = await signIn(server, "ada");
+    for (const change of [{ role: "editor" }, { disabled: true }]) {
+      expect((await call(server, "PATCH", "/api/_tansu/users/2", ada, { role: "admin", disabled: false })).status).toBe(
+        200,
+      );
+      const eve = await signIn(server, "eve");
+      const invited = await call(server, "POST", "/api/_tansu/users/invites", eve, { role: "admin" });
+      const { token } = (await invited.json()) as { token: string };
+      expect((await call(server, "GET", `/api/_tansu/invites/${token}`, {})).status).toBe(200);
+      expect((await call(server, "PATCH", "/api/_tansu/users/2", ada, change)).status).toBe(200);
+      const accept = { token, username: "mallory", password: PASSWORD };
+      expect((await call(server, "POST", "/api/_tansu/invites/accept", {}, accept)).status).toBe(404);
+    }
+  });
+});
+
+describe("POST /api/_tansu/password", () => {
+  const NEW = "another fifteen chars";
+  const change = (server: Booted, headers: Record<string, string>, current: string, password: string) =>
+    call(server, "POST", "/api/_tansu/password", headers, { current, password });
+
+  it("changes the user's own password, ends their other sessions, tokens and invites, and keeps them signed in", async () => {
+    const server = await start();
+    const here = await signIn(server, "ada");
+    const elsewhere = await signIn(server, "ada");
+    const eve = await signIn(server, "eve");
+    await call(server, "POST", "/api/_tansu/tokens", here, { name: "laptop", days: 30 });
+    const invited = await call(server, "POST", "/api/_tansu/users/invites", here, { role: "admin" });
+    const { token } = (await invited.json()) as { token: string };
+
+    const changed = await change(server, here, PASSWORD, NEW);
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toEqual({ user: { id: 1, username: "ada", role: "admin" } });
+    const now = { cookie: changed.headers.get("Set-Cookie")?.split(";")[0] ?? "" };
+    expect((await call(server, "GET", "/api/_tansu/me", now)).status).toBe(200);
+    for (const old of [here, elsewhere]) expect((await call(server, "GET", "/api/_tansu/me", old)).status).toBe(401);
+    expect((await call(server, "GET", "/api/_tansu/me", eve)).status).toBe(200);
+    expect(await (await call(server, "GET", "/api/_tansu/tokens", now)).json()).toEqual({ tokens: [] });
+    expect((await call(server, "GET", `/api/_tansu/invites/${token}`, {})).status).toBe(404);
+
+    const login = async (password: string) =>
+      (await call(server, "POST", "/api/_tansu/login", {}, { username: "ada", password })).status;
+    expect(await login(PASSWORD)).toBe(401);
+    expect(await login(NEW)).toBe(200);
+  });
+
+  it("refuses a wrong current password, counted as a failed login, and a new one too short, which is not", async () => {
+    const server = await start();
+    const vic = await signIn(server, "vic");
+    expect((await call(server, "POST", "/api/_tansu/password", vic, { password: NEW })).status).toBe(400);
+    for (let i = 0; i < 6; i++) {
+      const short = await change(server, vic, "wrong", "short");
+      expect(short.status).toBe(422);
+      expect(await short.json()).toMatchObject({ error: { fields: { password: "password" } } });
+    }
+    for (let i = 0; i < LOGIN_ACCOUNT_LIMIT.limit; i++) {
+      const wrong = await change(server, vic, "wrong", NEW);
+      expect(wrong.status).toBe(422);
+      expect(await wrong.json()).toMatchObject({ error: { fields: { current: "current" } } });
+    }
+    const locked = await change(server, vic, PASSWORD, NEW);
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect((await call(server, "GET", "/api/_tansu/me", vic)).status).toBe(200);
   });
 });

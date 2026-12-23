@@ -1,10 +1,10 @@
-import { and, count, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, lte, ne, sql } from "drizzle-orm";
 import type { Database } from "../database.ts";
 import { sha256Hex } from "../migrations.ts";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./password.ts";
 import { invites, type Role, sessions, users } from "./schema.ts";
 import { newSessionToken } from "./sessions.ts";
-import { PasswordSchema, RoleSchema, type User, UserError, UsernameSchema } from "./users.ts";
+import { PasswordSchema, RoleSchema, type User, UserError, UsernameSchema, withdrawInvites } from "./users.ts";
 
 // What an admin does to other accounts (M2-02, docs/security-model.md):
 // list them, invite by a one-time link, change a role, disable and enable.
@@ -50,7 +50,8 @@ const serial = <T>(run: () => Promise<T>): Promise<T> => {
 
 /**
  * Changes a user's role, disables or enables them. Either change revokes
- * their sessions. The last enabled admin cannot be demoted or disabled.
+ * their sessions, and an admin who stops being one leaves no invite behind.
+ * The last enabled admin cannot be demoted or disabled.
  */
 export function updateUser(
   db: Database,
@@ -75,6 +76,7 @@ export function updateUser(
       .set({ role, disabledAt: disabled ? (current.disabled ? undefined : stamp) : null, updatedAt: stamp })
       .where(eq(users.id, userId));
     await db.delete(sessions).where(eq(sessions.userId, userId));
+    if (losesAdmin) await withdrawInvites(db, userId);
     return { ...current, role, disabled };
   });
 }
@@ -90,6 +92,7 @@ export async function createInvite(
   const token = newSessionToken();
   const at = now();
   const expiresAt = new Date(at.getTime() + INVITE_TTL_MS).toISOString();
+  await db.delete(invites).where(lte(invites.expiresAt, at.toISOString()));
   await db.insert(invites).values({
     tokenHash: await sha256Hex(token),
     role: input.role,
@@ -138,7 +141,9 @@ export function acceptInvite(
         "invalid_password",
         `a password has ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`,
       );
-    if (!TOKEN.test(input.token)) throw new UserError("invalid_invite", "this invite is not valid any more");
+    // Before the hash, which is slow on purpose: anyone can call this.
+    if (!(await inviteRole(db, input.token, now())))
+      throw new UserError("invalid_invite", "this invite is not valid any more");
     const passwordHash = await hasher.hash(password.data);
     const tokenHash = await sha256Hex(input.token);
     const stamp = now().toISOString();

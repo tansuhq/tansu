@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type PasskeysEvents,
@@ -10,6 +10,7 @@ import {
   type WebAuthn,
 } from "../auth/passkeys.ts";
 import { browserWebAuthn } from "../auth/webauthn.ts";
+import { PasswordSection } from "./PasswordSection.tsx";
 import { TokensSection } from "./TokensSection.tsx";
 import { TotpSection } from "./TotpSection.tsx";
 
@@ -98,10 +99,15 @@ export function PasskeysView({ state, events }: { state: PasskeysState; events: 
 export function AccountSection({ username, webauthn = browserWebAuthn }: { username: string; webauthn?: WebAuthn }) {
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(passkeysReducer, { phase: "loading" });
+  // A new password revokes the tokens: the list is read again.
+  const [changes, setChanges] = useState(0);
   useEffect(() => startPasskeys(browserFetch, webauthn, dispatch), [webauthn]);
   return (
     <>
       <p>{t("settings.account.signedInAs", { name: username })}</p>
+      <h3 className="text-base">{t("settings.password.title")}</h3>
+      <p className="text-sm text-text-muted">{t("settings.password.intro")}</p>
+      <PasswordSection username={username} changed={() => setChanges((count) => count + 1)} />
       <h3 className="text-base">{t("settings.passkeys.title")}</h3>
       <p className="text-sm text-text-muted">{t("settings.passkeys.intro")}</p>
       <PasskeysView state={state} events={passkeysEvents(state, dispatch, browserFetch, webauthn)} />
@@ -110,7 +116,7 @@ export function AccountSection({ username, webauthn = browserWebAuthn }: { usern
       <TotpSection />
       <h3 className="text-base">{t("settings.tokens.title")}</h3>
       <p className="text-sm text-text-muted">{t("settings.tokens.intro")}</p>
-      <TokensSection />
+      <TokensSection key={changes} />
     </>
   );
 }

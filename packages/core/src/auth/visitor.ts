@@ -7,9 +7,15 @@ import { type Cidr, insideAny, parseAddress, parseCidr } from "./cidr.ts";
 // an operator lists in TANSU_TRUSTED_PROXIES are believed about the address
 // they add to X-Forwarded-For; nobody else is.
 
-/** One spelling per address, so a count cannot be split by writing it another way. */
+/**
+ * One spelling per visitor, so a count cannot be split. An IPv6 visitor is
+ * their /64: a provider hands out at least that much, and whoever has one
+ * could try from a new address each time.
+ */
 const spelled = (address: Uint8Array): string =>
-  address.length === 4 ? address.join(".") : Array.from(address, (b) => b.toString(16).padStart(2, "0")).join("");
+  address.length === 4
+    ? address.join(".")
+    : `${Array.from(address.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("")}/64`;
 
 /**
  * The nearest address that is not one of `proxies`: the peer itself, or the

@@ -108,6 +108,22 @@
     "account": {
       "signedInAs": "Signed in as {{name}}."
     },
+    "password": {
+      "title": "Password",
+      "intro": "Changing it signs you out everywhere else, revokes your tokens for AI assistants and withdraws the invite links nobody has used. Passkeys stay: remove below any you do not recognise.",
+      "current": "Current password",
+      "next": "New password",
+      "nextHelp": "At least 15 characters. A few unrelated words make a good one.",
+      "change": "Change password",
+      "changing": "Changing…",
+      "changed": "Password changed.",
+      "errors": {
+        "current": "This is not your current password.",
+        "password": "A password has 15 to 1,024 characters.",
+        "too_many_attempts": "Too many failed attempts. Wait a few minutes, then try again.",
+        "offline": "The server cannot be reached. Try again."
+      }
+    },
     "passkeys": {
       "title": "Passkeys",
       "intro": "A passkey signs you in with your device's screen lock or a security key, without a password.",

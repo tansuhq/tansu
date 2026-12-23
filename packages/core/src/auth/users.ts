@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../database.ts";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./password.ts";
-import { apiTokens, ROLES, type Role, sessions, users } from "./schema.ts";
+import { apiTokens, invites, ROLES, type Role, sessions, users } from "./schema.ts";
 import { clearSecondFactor } from "./totp.ts";
 
 export type User = { id: number; username: string; role: Role };
@@ -110,7 +110,16 @@ export async function countUsers(db: Database): Promise<number> {
   return (await db.$count(users)) as number;
 }
 
-/** Sets a new password and revokes every session and API token of the user, the caller's included. */
+/** Withdraws the invites this user made that nobody has used yet. */
+export async function withdrawInvites(db: Database, userId: number): Promise<void> {
+  await db.delete(invites).where(and(eq(invites.createdBy, userId), isNull(invites.usedAt)));
+}
+
+/**
+ * Sets a new password, and ends what whoever knew the old one may have left:
+ * every session, API token and unused invite of the user, the caller's
+ * session included.
+ */
 export async function changePassword(
   db: Database,
   hasher: PasswordHasher,
@@ -128,6 +137,7 @@ export async function changePassword(
   if (!updated.length) throw new UserError("no_such_user", "no such user");
   await db.delete(sessions).where(eq(sessions.userId, userId));
   await db.delete(apiTokens).where(eq(apiTokens.userId, userId));
+  await withdrawInvites(db, userId);
 }
 
 /**
