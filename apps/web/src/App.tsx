@@ -102,10 +102,47 @@ export function signOut(
 }
 
 /**
+ * While someone is signed in, asks again who they are after a 401: once for
+ * a page whose blocks all fail together. A wrong code in Settings answers 401
+ * too, and then nothing changes. Returns the cancel, for an effect's cleanup.
+ */
+export function followExpiry(
+  userId: number | null,
+  subscribe: ((listener: () => void) => () => void) | undefined,
+  fetch: Fetch,
+  ended: (session: Session) => void,
+): (() => void) | undefined {
+  if (userId === null || !subscribe) return undefined;
+  let asking = false;
+  let live = true;
+  const unsubscribe = subscribe(() => {
+    if (asking) return;
+    asking = true;
+    startSession(fetch, (session) => {
+      asking = false;
+      // A server that cannot be reached says nothing about the session.
+      if (live && session.phase !== "offline" && !(session.phase === "signed-in" && session.user.id === userId))
+        ended(session);
+    });
+  });
+  return () => {
+    live = false;
+    unsubscribe();
+  };
+}
+
+/**
  * Finds out who is here, sends them to setup or login when needed, and
  * once someone is signed in loads their catalog and the plugins' strings.
  */
-export function App({ fetch = browserFetch }: { fetch?: Fetch }) {
+export function App({
+  fetch = browserFetch,
+  onUnauthorized,
+}: {
+  fetch?: Fetch;
+  /** Subscribes to 401 answers (auth/expiry.ts). */
+  onUnauthorized?: (listener: () => void) => () => void;
+}) {
   const { i18n } = useTranslation();
   const pathname = usePathname();
   const [session, setSession] = useState<Session>({ phase: "checking" });
@@ -116,6 +153,14 @@ export function App({ fetch = browserFetch }: { fetch?: Fetch }) {
   useEffect(() => followLanguage(i18n, language), [language, i18n]);
   const userId = session.phase === "signed-in" ? session.user.id : null;
   useEffect(() => watchSignedIn(userId, fetch, i18n, setCatalog), [fetch, i18n, userId]);
+  useEffect(
+    () =>
+      followExpiry(userId, onUnauthorized, fetch, (next) => {
+        setCatalog({ catalog: EMPTY_CATALOG, failed: false });
+        setSession(next);
+      }),
+    [fetch, onUnauthorized, userId],
+  );
   // Read at each render: usePathname re-renders on every navigation.
   const search = globalThis.location?.search ?? "";
   return (
