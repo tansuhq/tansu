@@ -12,7 +12,7 @@ Status: **active** (enforced now), **planned** (the gate arrives with the milest
 | 2 | Merges happen only through auto-merge, except a `clean` Dependabot minor or patch PR with a pinned head SHA. | Hook [`guards/merge.mjs`](../../.claude/hooks/guards/merge.mjs), failing closed; the ruleset on `main` | active |
 | 3 | Migrations are hand-written SQL; `drizzle-kit generate` never runs. | Hook [`guards/drizzle.mjs`](../../.claude/hooks/guards/drizzle.mjs) | active |
 | 4 | Every relative link, anchor and image in Markdown resolves; every path cited in `CLAUDE.md`, `AGENTS.md` and `.claude/` exists. | [`scripts/check-docs.mjs`](../../scripts/check-docs.mjs) in `verify`; hook [`post-edit-docs.mjs`](../../.claude/hooks/post-edit-docs.mjs) after edits | active |
-| 5 | PR titles follow Conventional Commits (types, kebab-case scope, lower-case imperative, ≤ 72 characters). | [`scripts/check-pr-title.mjs`](../../scripts/check-pr-title.mjs), job `PR title` | active |
+| 5 | PR titles follow Conventional Commits (types, kebab-case scope, lower-case imperative, ≤ 72 characters). A PR opened by Dependabot is exempt from the lower case and the length. | [`scripts/check-pr-title.mjs`](../../scripts/check-pr-title.mjs), job `PR title` | active |
 | 6 | Every non-merge commit is signed off by its author (DCO). | [`scripts/check-dco.mjs`](../../scripts/check-dco.mjs), job `DCO` | active |
 | 7 | No secret enters the repository. | gitleaks, job `secret scan`, on PRs, `main` and weekly | active |
 | 8 | Workflows declare top-level `permissions` and pin every action to a full commit SHA with its version in a comment. | [`scripts/check-workflows.mjs`](../../scripts/check-workflows.mjs) in `verify`; actionlint | active |
