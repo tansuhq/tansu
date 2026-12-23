@@ -94,7 +94,7 @@ describe("checkInstallCandidate", () => {
   const base = {
     name: "tansu-plugin-hello",
     version: "1.0.0",
-    engines: { tansu: "0.x" },
+    engines: { tansu: ">=0.0.0" },
     tansu: { manifest: 1, id: "hello", kind: "domain", runtimes: ["node"], requires: ["greeting@1"] },
   };
   const check = (doc: Record<string, unknown>) =>
@@ -163,7 +163,7 @@ describe("candidateDetails", () => {
   const doc = (extra: Record<string, unknown> = {}, tansu: Record<string, unknown> = {}) => ({
     name: "tansu-plugin-hello",
     version: "1.0.0",
-    engines: { tansu: "0.x" },
+    engines: { tansu: ">=0.0.0" },
     tansu: { manifest: 1, id: "hello", kind: "domain", runtimes: ["node"], ...tansu },
     ...extra,
   });
@@ -173,7 +173,7 @@ describe("candidateDetails", () => {
     expect(details(doc({}, { provides: ["x@1"], requires: ["greeting@1", "other@1"] }))).toEqual({
       pluginId: "hello",
       kind: "domain",
-      engines: "0.x",
+      engines: ">=0.0.0",
       enginesSatisfied: true,
       provides: ["x@1"],
       // other@1 comes from the package being replaced, so it does not count.

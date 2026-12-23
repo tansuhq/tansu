@@ -47,6 +47,10 @@ jobs:
           node-version-file: .node-version
       - run: npm ci --ignore-scripts
       - run: npm run build
+      # The npm packages, as packed: their files (rule 35), and a new plugin
+      # that builds and passes its tests against them. Nothing is published.
+      - run: npm run check:packages
+      - run: npm run smoke:packages
 
   # The container image (ADR 0016): amd64 on pull requests, amd64 and arm64
   # on main, each on a native runner. Nothing is pushed anywhere.

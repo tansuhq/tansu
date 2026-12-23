@@ -1,8 +1,22 @@
 {
   "name": "@tansuhq/sdk",
   "version": "0.0.0",
+  "description": "What a Tansu plugin is written with: definePlugin, the manifest, tables, routes, and a test harness.",
   "license": "MIT",
+  "homepage": "https://github.com/tansuhq/tansu/tree/main/packages/sdk#readme",
+  "bugs": "https://github.com/tansuhq/tansu/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tansuhq/tansu.git",
+    "directory": "packages/sdk"
+  },
   "type": "module",
+  "files": [
+    "dist/src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "@tansuhq/source": "./src/index.ts",

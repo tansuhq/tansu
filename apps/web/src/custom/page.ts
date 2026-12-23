@@ -17,7 +17,7 @@ const browserImport: Load = (url) => import(/* @vite-ignore */ url);
 /** Whether a page built against the `@tansuhq/ui` range `sdk` may run on `version`. */
 export function compatible(sdk: string, version: string = VERSION): boolean {
   try {
-    return satisfies(version, sdk);
+    return satisfies(version, sdk, { includePrerelease: true });
   } catch {
     return false;
   }

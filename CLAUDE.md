@@ -34,6 +34,8 @@ npm ci --ignore-scripts                 # install from the lockfile, as CI does
 npm run verify                          # the one gate: docs, workflows, licences, migrations, process tests, biome ci, tsc -b, vitest --coverage
 npm run format                          # apply Biome's formatting and safe fixes
 npm run build                           # build every workspace, as CI's build job does
+npm run check:packages && npm run smoke:packages  # after a build: the npm packages as packed, and a new plugin against them
+node scripts/set-version.mjs <version>  # one version for Tansu, packages and plugins (docs/process.md)
 npm start                               # run the built server under its supervisor (TANSU_DATA_DIR=/tmp/x for a scratch instance)
 npm run check:pr-title -- "docs: ..."   # check a PR title before opening the PR
 docker compose up --build               # build and run the image on a fresh volume; CI smoke-tests it with scripts/smoke-image.sh
