@@ -1,8 +1,7 @@
 {
   "name": "Google Sheets",
   "page": {
-    "start": "Prima di iniziare",
-    "startIntro": "Tansu legge i tuoi fogli con un account di servizio Google: un indirizzo che vede solo i fogli che condividi con lui.",
+    "start": "A Tansu serve un modo per entrare nel tuo foglio. Ce ne sono due: uno script che incolli nel foglio, oppure un progetto Google Cloud.",
     "step1": "In Google Cloud crea un progetto e attiva la Google Sheets API.",
     "step2": "Nello stesso progetto crea un account di servizio, poi una sua chiave di tipo JSON.",
     "step3": "Chiedi a un amministratore di incollare tutto il file in Impostazioni, Plugin, Google Sheets.",
@@ -25,7 +24,15 @@
     "noPlugins": "Nessun plugin di questa istanza tiene dati che un foglio possa riempire. Attiva prima Spese, Entrate, Patrimonio, Investimenti o Debiti.",
     "mirror": "Copia Tansu in un foglio",
     "mirrorIntro": "Tansu aggiunge a un foglio due schede sue, le tue spese e i totali di ogni mese, e le aggiorna ogni ora. Le tue formule possono leggerle. Tansu non scrive altrove nel foglio, e quello che scrivi in quelle schede non torna indietro.",
-    "shareEditor": "Condividi il foglio con questo indirizzo come editor, poi incolla il suo link: {{account}}"
+    "shareEditor": "Condividi il foglio con questo indirizzo come editor, poi incolla il suo link: {{account}}",
+    "shareScript": "Incolla il link di un foglio che ha lo script di Tansu. Per un altro foglio, prima crea il suo script qui sotto.",
+    "bridge": "Con uno script nel foglio",
+    "bridgeIntro": "Il modo più rapido, e legge soltanto. Tansu scrive uno script per un foglio; tu lo incolli lì e lo pubblichi. Incolla il link del foglio per avere il suo script.",
+    "newSheet": "Nuovo foglio",
+    "script": "Lo script",
+    "scriptUrl": "Indirizzo dell’app web",
+    "cloud": "Con un progetto Google Cloud",
+    "cloudIntro": "Più passaggi, una volta sola per tutti i fogli. Tansu ha un indirizzo suo, vede solo i fogli che condividi con lui e può anche copiare i tuoi dati in uno di questi."
   },
   "actions": {
     "open": "Apri",
@@ -41,13 +48,18 @@
     "cancel": "Annulla",
     "mirror": "Copia qui",
     "copy": "Copia ora",
-    "stop": "Smetti di copiare"
+    "stop": "Smetti di copiare",
+    "bridge": "Crea lo script",
+    "publish": "Controlla e collega",
+    "renew": "Nuovo script",
+    "forget": "Rimuovi"
   },
   "confirm": {
     "release": "Tansu legge il foglio un’ultima volta. Poi le righe diventano come se le avessi inserite a mano: puoi modificarle, e il foglio non viene più letto. Collegarlo di nuovo aggiungerebbe le righe una seconda volta.",
     "left": "Righe che non si riescono a leggere e che non arriveranno: {{count}}.",
     "remove": "Cancella da Tansu le righe arrivate da questa scheda. Il foglio resta com’è.",
-    "stop": "Le due schede restano nel foglio come sono ora. Per ricominciare nello stesso foglio, prima cancellale o rinominale."
+    "stop": "Le due schede restano nel foglio come sono ora. Per ricominciare nello stesso foglio, prima cancellale o rinominale.",
+    "forget": "Tansu dimentica lo script e il suo segreto, e non legge più questo foglio da lì. Lo script resta nel foglio: cancellalo lì."
   },
   "report": {
     "done": "Sincronizzato il {{at}}. Aggiunte: {{inserted}}. Aggiornate: {{updated}}. Cancellate: {{deleted}}. Invariate: {{unchanged}}.",
@@ -65,7 +77,9 @@
     "removed": "Foglio scollegato. Righe cancellate: {{deleted}}.",
     "released": "Foglio lasciato. Righe ora tue: {{released}}.",
     "dropped": "Lasciate fuori, perché c’era già una tua voce: {{dropped}}.",
-    "stopped": "La copia è ferma."
+    "stopped": "La copia è ferma.",
+    "published": "Lo script risponde. Puoi collegare le schede del foglio.",
+    "forgotten": "Script rimosso."
   },
   "problems": {
     "credentials": "Tansu non ha una chiave valida per Google. Un amministratore può incollarla nelle impostazioni del plugin.",
@@ -86,7 +100,11 @@
     "failed": "Qualcosa è andato storto su questo server. Il log dice di più.",
     "not_editor": "L’indirizzo di Tansu può leggere questo foglio ma non scriverci. Condividilo di nuovo come editor.",
     "tab_taken": "Nel foglio c’è già una scheda con il nome che serve a Tansu, e non l’ha aggiunta Tansu. Cancellala o rinominala, poi copia di nuovo.",
-    "formula": "Qualcuno ha scritto una formula in una delle schede di Tansu, e Tansu non ci scrive sopra. Spostala in un’altra scheda, poi copia di nuovo."
+    "formula": "Qualcuno ha scritto una formula in una delle schede di Tansu, e Tansu non ci scrive sopra. Spostala in un’altra scheda, poi copia di nuovo.",
+    "script_access": "A questo indirizzo Google chiede di accedere. Pubblica di nuovo lo script, con accesso a Chiunque.",
+    "script_gone": "A questo indirizzo non c’è più nessuno script. Pubblicalo di nuovo, oppure creane uno nuovo.",
+    "script_secret": "Lo script nel foglio non è l’ultimo creato da Tansu. Incolla di nuovo il testo e pubblica una nuova versione.",
+    "script_version": "Lo script nel foglio è di un’altra versione. Creane uno nuovo e pubblicalo."
   },
   "errors": {
     "url": "Questo non è il link di un foglio Google.",
@@ -100,7 +118,9 @@
     "emptyTab": "Questa scheda non ha righe sotto i nomi delle colonne.",
     "lastSync": "L’ultima sincronizzazione non è riuscita, quindi le righe restano del foglio. Il motivo è qui sotto.",
     "leftRows": "Le righe che non si riescono a leggere sono più di prima, quindi tutte restano del foglio. Correggile, oppure conferma di nuovo per lasciarle indietro.",
-    "mirrored": "Tansu copia già in questo foglio."
+    "mirrored": "Tansu copia già in questo foglio.",
+    "scriptUrl": "Questo non è l’indirizzo di un’app web: comincia con https://script.google.com/macros/s/ e finisce con /exec.",
+    "otherSheet": "Questo script è in un altro foglio."
   },
   "totals": {
     "expenses": "spese",
@@ -112,5 +132,14 @@
       "label": "Chiave dell’account di servizio",
       "help": "Tutto il contenuto del file JSON che Google Cloud dà quando crei una chiave per un account di servizio. Resta su questa istanza, non viene più mostrata e serve a raggiungere i fogli che condividi con l’indirizzo dell’account."
     }
+  },
+  "script": {
+    "paste": "Nel foglio scegli Estensioni, Apps Script. Cancella quello che c’è e incolla tutto lo script.",
+    "deploy": "Scegli Esegui il deployment, Nuovo deployment, e App web come tipo.",
+    "access": "Esegui come: Me. Chi ha accesso: Chiunque. Senza il segreto di Tansu l’indirizzo non risponde nulla.",
+    "allow": "Esegui il deployment e consenti l’accesso. Google avvisa che non ha verificato l’app: è lo script che hai appena incollato.",
+    "address": "Copia l’indirizzo dell’app web, che finisce con /exec, e incollalo qui.",
+    "replace": "Nel foglio scegli Estensioni, Apps Script, e sostituisci tutto con questo script.",
+    "redeploy": "Scegli Esegui il deployment, Gestisci deployment, Modifica, e Nuova versione. L’indirizzo resta lo stesso, e fino ad allora il vecchio script continua a funzionare."
   }
 }

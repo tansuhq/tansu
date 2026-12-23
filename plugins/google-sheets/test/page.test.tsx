@@ -1,15 +1,19 @@
 import { readFileSync } from "node:fs";
 import type { Cell } from "@tansuhq/sdk/tabular";
+import { createHarness } from "@tansuhq/sdk/testing";
 import { mappingStrings } from "@tansuhq/ui/mapping";
 import { type Strings, translator } from "@tansuhq/ui/page";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import type { BridgeInfo } from "../src/bridges.ts";
+import plugin from "../src/index.ts";
 import { createPanel, type Draft, type Panel } from "../src/pages/panel.ts";
 import SheetsPage from "../src/pages/sheets.tsx";
 import { Connect, LastSync, Page } from "../src/pages/view.tsx";
 import type { Link, Mirror } from "../src/schema.ts";
 import type { Report } from "../src/sync.ts";
+import { appsScript, EXEC } from "./apps-script.ts";
 import { keeper, mapping, SPENDING, sheet, start, URL_OF } from "./fake.ts";
 import { google, household, startGoogle } from "./google.ts";
 
@@ -43,7 +47,7 @@ function elements(node: ReactNode): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap(elements);
   if (!isValidElement<Props>(node)) return [];
   const { type, props } = node;
-  if (typeof type === "function" && /^(Page|Card|Connect|DraftEditor|Links|SheetForm|Mirrors)$/.test(type.name))
+  if (typeof type === "function" && /^(Page|Card|Connect|DraftEditor|Links|SheetForm|Mirrors|Bridges)$/.test(type.name))
     return elements((type as (props: unknown) => ReactNode)(props));
   return [node, ...(typeof props.children === "function" ? [] : elements(props.children))];
 }
@@ -67,7 +71,7 @@ describe("the page", () => {
     const { html } = await page(null, false);
     expect(html()).toContain("create a service account");
     expect(html()).toContain("No plugin of this instance");
-    expect(html()).not.toContain("Link to the sheet");
+    expect(html()).not.toContain(">Open</button>");
   });
 
   it("goes from a link to a synced tab", async () => {
@@ -176,6 +180,43 @@ describe("the page", () => {
     expect(renderToStaticMarkup(<Page {...{ panel, state: more, language: "en", t }} />)).toContain(
       "already there: 2.",
     );
+  });
+
+  it("puts a script in a sheet, step by step, then reads the sheet", async () => {
+    const { state, transport } = appsScript({ Spese: SPENDING });
+    const harness = await createHarness({
+      dir: new URL("..", import.meta.url).pathname,
+      plugin,
+      fetch: transport as unknown as typeof fetch,
+    });
+    const panel = createPanel((url, init) => harness.request(url.replace("/api/p/google-sheets", ""), init ?? {}));
+    const html = () => show(panel);
+    await panel.start();
+    expect(html()).toContain("Tansu needs a way into your sheet.");
+    await panel.bridge(URL_OF);
+    const [bridge] = panel.state().bridges as [BridgeInfo];
+    expect(html()).toContain("New sheet");
+    expect(html()).toContain("Who has access: Anyone");
+    expect(html()).toContain("@OnlyCurrentDoc");
+    await panel.publish(bridge, EXEC);
+    expect(html()).toContain("There is no script at this address");
+    state.script = bridge.script;
+    await panel.publish(bridge, EXEC);
+    expect(html()).toContain("The script answers.");
+    expect(html()).toContain("Paste the link of a sheet that has Tansu’s script");
+    expect(html()).not.toContain("@OnlyCurrentDoc");
+    await panel.open(URL_OF);
+    expect(html()).toContain("Tab of Household");
+    await press(panel, "New script");
+    expect(html()).toContain("Manage deployments");
+    expect(html()).toContain(`value="${EXEC}"`);
+    await press(panel, "Remove");
+    expect(html()).toContain("Tansu forgets the script");
+    await press(panel, "Cancel");
+    await press(panel, "Remove");
+    await press(panel, "Remove");
+    expect(panel.state()).toMatchObject({ bridges: [], outcome: { kind: "forgotten" } });
+    expect(html()).toContain("Script removed.");
   });
 
   it("copies Tansu's data to a sheet, says how it went, and stops", async () => {

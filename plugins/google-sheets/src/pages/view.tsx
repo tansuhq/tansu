@@ -13,6 +13,7 @@ import {
 } from "@tansuhq/ui/mapping";
 import type { Translate } from "@tansuhq/ui/page";
 import { behind } from "../batches.ts";
+import type { BridgeInfo } from "../bridges.ts";
 import { sheetUrl } from "../client.ts";
 import type { Setup } from "../routes.ts";
 import type { Link, Mirror } from "../schema.ts";
@@ -25,11 +26,11 @@ const key = (name: string) => `google-sheets:${name}`;
 const MONTHS = "months";
 type Look = { setup: Setup; language: string; t: Translate };
 
-/** What to do before any sheet can be read. */
-export function FirstSteps({ t }: { t: Translate }) {
+/** The way in through a Google Cloud project, which also lets Tansu write. */
+export function CloudSteps({ t }: { t: Translate }) {
   return (
-    <Card title={t(key("page.start"))}>
-      <p>{t(key("page.startIntro"))}</p>
+    <Card title={t(key("page.cloud"))}>
+      <p className="text-sm">{t(key("page.cloudIntro"))}</p>
       <ol className="list-decimal ps-5 text-sm">
         {["step1", "step2", "step3"].map((step) => (
           <li key={step}>{t(key(`page.${step}`))}</li>
@@ -39,9 +40,16 @@ export function FirstSteps({ t }: { t: Translate }) {
   );
 }
 
-/** Asks for a spreadsheet's link. */
-function SheetForm(props: { action: "open" | "mirror"; busy: boolean; t: Translate; onSubmit(url: string): void }) {
-  const { action, busy, t, onSubmit } = props;
+/** Asks for a spreadsheet's link, or for another address. */
+function SheetForm(props: {
+  action: "open" | "mirror" | "bridge" | "publish";
+  label?: string;
+  start?: string;
+  busy: boolean;
+  t: Translate;
+  onSubmit(url: string): void;
+}) {
+  const { action, label = "url", start = "", busy, t, onSubmit } = props;
   return (
     <form
       className="flex flex-wrap items-end gap-2"
@@ -51,8 +59,10 @@ function SheetForm(props: { action: "open" | "mirror"; busy: boolean; t: Transla
       }}
     >
       <div className="grow">
-        <Labelled label={t(key("page.url"))}>
-          {(id) => <input id={id} name="url" type="url" required maxLength={500} className={CONTROL} />}
+        <Labelled label={t(key(`page.${label}`))}>
+          {(id) => (
+            <input id={id} name="url" type="url" required maxLength={500} defaultValue={start} className={CONTROL} />
+          )}
         </Labelled>
       </div>
       <button type="submit" className={BUTTON.primary} disabled={busy}>
@@ -63,7 +73,7 @@ function SheetForm(props: { action: "open" | "mirror"; busy: boolean; t: Transla
 }
 
 export function Connect(props: {
-  account: string;
+  account: string | null;
   opened: Opened | null;
   draft: Draft | null;
   busy: boolean;
@@ -76,7 +86,9 @@ export function Connect(props: {
   const months = opened?.tabs.filter(({ title }) => tabMonth(title)).length ?? 0;
   return (
     <Card title={t(key("page.connect"))}>
-      <p className="text-sm wrap-anywhere">{t(key("page.share"), { account })}</p>
+      <p className="text-sm wrap-anywhere">
+        {account === null ? t(key("page.shareScript")) : t(key("page.share"), { account })}
+      </p>
       <SheetForm action="open" busy={busy} t={t} onSubmit={onOpen} />
       {opened ? (
         <Choice
@@ -244,7 +256,7 @@ export function Links(props: Look & { links: readonly Link[]; asked: Asked | nul
           </p>
           {link.paused ? <p className="text-sm">{t(key("page.paused"))}</p> : null}
           <LastSync link={link} {...look} />
-          {askedOf === link.id && what && what !== "stop" ? (
+          {askedOf === link.id && (what === "release" || what === "remove") ? (
             <div role="alert" className="flex flex-col gap-2">
               <p className="text-sm">
                 {t(key(`confirm.${what}`))}
@@ -269,6 +281,80 @@ export function Links(props: Look & { links: readonly Link[]; asked: Asked | nul
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The scripts in the user's sheets, and how to put one in. */
+export function Bridges(props: {
+  bridges: readonly BridgeInfo[];
+  asked: Asked | null;
+  busy: boolean;
+  t: Translate;
+  panel: Panel;
+}) {
+  const { bridges, asked, busy, t, panel } = props;
+  const button = buttons(busy, t);
+  return (
+    <Card title={t(key("page.bridge"))}>
+      <p className="text-sm">{t(key("page.bridgeIntro"))}</p>
+      <SheetForm action="bridge" busy={busy} t={t} onSubmit={panel.bridge} />
+      <ul className="flex flex-col gap-grid">
+        {bridges.map((bridge) => (
+          <li key={bridge.id} className="flex flex-col gap-2">
+            <p>
+              <span className="font-bold">{bridge.spreadsheetTitle ?? t(key("page.newSheet"))}</span>{" "}
+              <OpenSheet href={sheetUrl(bridge.spreadsheetId)} t={t} />
+            </p>
+            {bridge.script === null ? null : (
+              <>
+                <ol className="list-decimal ps-5 text-sm">
+                  {(bridge.url === null
+                    ? ["paste", "deploy", "access", "allow", "address"]
+                    : ["replace", "redeploy", "address"]
+                  ).map((step) => (
+                    <li key={step}>{t(key(`script.${step}`))}</li>
+                  ))}
+                </ol>
+                <Labelled label={t(key("page.script"))}>
+                  {(id) => (
+                    <textarea
+                      id={id}
+                      readOnly
+                      rows={8}
+                      value={bridge.script ?? ""}
+                      onFocus={(event) => event.currentTarget.select()}
+                      className="w-full border-hairline bg-surface-sunken p-2 font-mono text-sm text-text"
+                    />
+                  )}
+                </Labelled>
+                <SheetForm
+                  action="publish"
+                  label="scriptUrl"
+                  start={bridge.url ?? ""}
+                  busy={busy}
+                  t={t}
+                  onSubmit={(url) => panel.publish(bridge, url)}
+                />
+              </>
+            )}
+            {asked?.what === "forget" && asked.id === bridge.id ? (
+              <div role="alert" className="flex flex-col gap-2">
+                <p className="text-sm">{t(key("confirm.forget"))}</p>
+                <div className="flex flex-wrap gap-2">
+                  {button("forget", () => panel.forget(bridge), "primary")}
+                  {button("cancel", () => panel.ask(null))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {bridge.script === null ? button("renew", () => panel.bridge(bridge.spreadsheetId)) : null}
+                {button("forget", () => panel.ask({ id: bridge.id, what: "forget" }))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -357,17 +443,18 @@ export function Result({ outcome, t }: { outcome: Outcome; t: Translate }) {
 /** The whole page; empty until its words and the plugin's first answer are here. */
 export function Page(props: { state: State; panel: Panel; language: string; t: Translate | null }) {
   const { state, panel, language, t } = props;
-  const { setup, links, mirrors, opened, draft, outcome, asked, busy } = state;
+  const { setup, links, mirrors, bridges, opened, draft, outcome, asked, busy } = state;
   const result = outcome && t ? <Result outcome={outcome} t={t} /> : null;
   if (!t || !setup) return result ?? <div aria-busy="true" />;
   const look = { setup, language, t };
+  const canRead = setup.account !== null || bridges.some(({ url }) => url !== null);
   return (
     <div className="flex flex-col gap-grid" aria-busy={busy}>
       {setup.datasets.length === 0 ? <p role="alert">{t(key("page.noPlugins"))}</p> : null}
-      {setup.account === null ? (
-        <FirstSteps t={t} />
-      ) : (
+      {canRead ? (
         <Connect {...{ account: setup.account, opened, draft, busy, t }} onOpen={panel.open} onChoose={panel.choose} />
+      ) : (
+        <p>{t(key("page.start"))}</p>
       )}
       {result}
       {draft ? (
@@ -378,10 +465,15 @@ export function Page(props: { state: State; panel: Panel; language: string; t: T
           onCancel={panel.cancel}
         />
       ) : null}
-      <Card title={t(key("page.links"))}>
-        <Links {...{ links, asked, busy, panel, ...look }} />
-      </Card>
-      {setup.account === null ? null : (
+      {canRead || links.length > 0 ? (
+        <Card title={t(key("page.links"))}>
+          <Links {...{ links, asked, busy, panel, ...look }} />
+        </Card>
+      ) : null}
+      <Bridges {...{ bridges, asked, busy, t, panel }} />
+      {setup.account === null ? (
+        <CloudSteps t={t} />
+      ) : (
         <Mirrors {...{ account: setup.account, mirrors, asked, busy, panel, ...look }} />
       )}
     </div>

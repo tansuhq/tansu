@@ -9,7 +9,8 @@ import { links } from "./schema.ts";
 // The plugin's part of the instance's export, and its way back: which tabs
 // are connected and how they are read. The key for Google is a setting, and
 // no setting is in an export. Neither is the last report, which quotes cells,
-// nor the copies: two instances would write over each other's tabs.
+// nor the copies: two instances would write over each other's tabs. Nor are
+// the scripts in the sheets, which go with a secret.
 
 /** `api.exportData`: `links`, in the order they were connected. */
 export const exportLinks = async ({ db }: Pick<HostApi, "db">): Promise<ExportTable[]> => {
