@@ -33,6 +33,10 @@ Tagging, approving the run and everything in "Once" are the maintainer's ([proce
 4. **Pages.** Settings → Pages → Source: GitHub Actions. In the `github-pages` environment, allow tags `v*`: by default it accepts the default branch only.
 5. **After the first image**, check that the package `tansu` in the organisation is public, and make it so if it is not. Then pull it signed out: `docker logout ghcr.io && docker pull ghcr.io/tansuhq/tansu:<version>`.
 
+## Once, with 1.0.0
+
+Remove what says that nothing is published yet: the note at the top of the [quick start](quick-start.md), "Try it" in the README and the gap in [hosting](hosting.md#what-is-missing). Do it in the PR that sets the version.
+
 ## Each time
 
 1. Open a PR that sets the version: `node scripts/set-version.mjs 1.2.0`. Merge it and wait until `main` is green.

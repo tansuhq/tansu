@@ -21,6 +21,7 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 | `docs/theming.md` | tokens, themes, components' look |
 | `docs/security-model.md` | auth, sessions, tokens, headers, the plugin pipeline |
 | `docs/mcp.md` | `/mcp`, a plugin's tools, the tokens |
+| `docs/quick-start.md` | what an owner does: install, upgrade, restore, move (each command there was run) |
 | `docs/operations.md` | adding or changing a `TANSU_*` variable (every one is listed there) |
 | `docs/hosting.md` | the image, the volume, memory, what a managed host relies on |
 | `docs/releasing.md` | a version, a tag, `release.yml` or anything published |

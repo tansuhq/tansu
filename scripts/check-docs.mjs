@@ -5,6 +5,8 @@
 // 2. In the agent-facing files (CLAUDE.md, AGENTS.md, .claude/**), every
 //    backticked repository path exists. Docs elsewhere may name planned paths
 //    in backticks; agent instructions may not.
+// 3. The table in docs/operations.md lists the TANSU_* variables that
+//    packages/core/src/config.ts reads, and no other.
 // docs/history/ holds archived documents and is skipped.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -121,9 +123,26 @@ export function pathLike(token) {
   return null;
 }
 
+const CONFIG = join("packages", "core", "src", "config.ts");
+const OPERATIONS = join("docs", "operations.md");
+
+/** The variables the server reads that the table leaves out, and the other way round. */
+export function variableProblems(root) {
+  if (!existsSync(join(root, CONFIG)) || !existsSync(join(root, OPERATIONS))) return [];
+  const names = (file, pattern) =>
+    new Set([...readFileSync(join(root, file), "utf8").matchAll(pattern)].map((m) => m[1]));
+  const read = names(CONFIG, /^ {2}(TANSU_[A-Z_]+): \{/gm);
+  const listed = names(OPERATIONS, /^\| `(TANSU_[A-Z_]+)` \|/gm);
+  if (read.size === 0) return [`${CONFIG}: no TANSU_* variable found: has the table of variables moved?`];
+  return [
+    ...[...read].filter((name) => !listed.has(name)).map((name) => `${OPERATIONS}: ${name} is not in the table`),
+    ...[...listed].filter((name) => !read.has(name)).map((name) => `${OPERATIONS}: ${name} is not read by the server`),
+  ];
+}
+
 export function checkDocs(root) {
   anchorCache.clear();
-  const findings = [];
+  const findings = variableProblems(root);
   for (const file of markdownFiles(root)) {
     const rel = relative(root, file);
     const agent = isAgentFile(rel);

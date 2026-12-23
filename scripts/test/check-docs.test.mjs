@@ -83,3 +83,16 @@ test("pathLike keeps repository paths and drops everything else", () => {
     assert.equal(pathLike(token), null, token);
   }
 });
+
+test("the table of variables matches the ones the server reads", () => {
+  const config = "const VARIABLES = {\n  TANSU_PORT: { schema: port },\n  TANSU_NEW: {\n    schema: text,\n  },\n};\n";
+  const files = (rows) => ({ "packages/core/src/config.ts": config, "docs/operations.md": rows.join("\n") });
+  const row = (name) => `| \`${name}\` | unset | Something. |`;
+  assert.deepEqual(checkDocs(tree(files([row("TANSU_PORT"), row("TANSU_NEW")]))), []);
+  assert.deepEqual(checkDocs(tree(files(["`TANSU_NEW` is only mentioned.", row("TANSU_PORT"), row("TANSU_OLD")]))), [
+    "docs/operations.md: TANSU_NEW is not in the table",
+    "docs/operations.md: TANSU_OLD is not read by the server",
+  ]);
+  const moved = { ...files([row("TANSU_PORT")]), "packages/core/src/config.ts": "" };
+  assert.match(checkDocs(tree(moved))[0], /no TANSU_\* variable found/);
+});

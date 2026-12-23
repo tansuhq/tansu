@@ -1,10 +1,10 @@
 # Operations
 
-How to run a Tansu instance. Everything mutable lives under one volume, `/data` ([ADR 0016](adr/0016-hostability.md)).
+How a Tansu instance works and every setting it has. To install, upgrade, restore or move one, start from the [quick start](quick-start.md). Everything mutable lives under one volume, `/data` ([ADR 0016](adr/0016-hostability.md)).
 
 ## Running the container
 
-The image is built from [`apps/server/Dockerfile`](../apps/server/Dockerfile) with the repository root as context; no registry publishes it yet. From a clone:
+The image is built from [`apps/server/Dockerfile`](../apps/server/Dockerfile) with the repository root as context, and published as `ghcr.io/tansuhq/tansu` from version 1.0.0 on ([which tags move](releasing.md#which-tags-move)). From a clone:
 
 ```sh
 docker compose up --build
@@ -39,7 +39,7 @@ An empty value counts as unset: `TANSU_PORT=` in a compose file means the defaul
 | `TANSU_SAFE_MODE` | `0` | `0` or `1`. With `1`, the server loads the core and the standard plugins only, lists third-party plugins as disabled without running their code, and shows admins a banner ([safe mode](plugin-api.md#safe-mode)). Use it for a plugin that breaks the server some time after its install; unset it and restart to leave. The supervisor sets it on its own when a plugin change and its rollback both fail to boot. |
 | `TANSU_UPDATE_CHECK` | `true` | `true` or `false`. Once a day, and once at the first boot, the server fetches a static file that names the latest release, and Settings → Instance shows whether this version is behind it ([update check](#update-check)). `false` turns the fetch off. |
 
-Later releases add variables to this table as their features arrive.
+`npm run check:docs` fails when this table and the server disagree on which variables exist.
 
 ### Secrets in files
 
