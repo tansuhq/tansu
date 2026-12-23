@@ -230,7 +230,7 @@ describe("the scheduler", () => {
         message: "job failed",
         plugin: "tides",
         job: "flaky",
-        error: "upstream answered 503",
+        error: { name: "Error" },
       }),
     );
     const flakyState = (await scheduler.list()).find((state) => state.name === "flaky");
