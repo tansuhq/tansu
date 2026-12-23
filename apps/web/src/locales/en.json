@@ -164,6 +164,36 @@
         "offline": "The server cannot be reached. Try again."
       }
     },
+    "tokens": {
+      "title": "Tokens for AI assistants",
+      "intro": "A token lets an AI assistant read this instance's data through MCP, with what you can see. It changes nothing.",
+      "none": "No tokens yet.",
+      "name": "Name of the new token",
+      "namePlaceholder": "Assistant on my laptop",
+      "days": "Lasts",
+      "for30": "30 days",
+      "for90": "90 days",
+      "for365": "A year",
+      "forever": "Until I revoke it",
+      "create": "Create a token",
+      "creating": "Creating…",
+      "revoke": "Revoke",
+      "revokeNamed": "Revoke token {{name}}",
+      "created": "Created {{date}}",
+      "used": "last used {{date}}",
+      "neverUsed": "never used",
+      "expires": "expires {{date}}",
+      "expired": "expired {{date}}",
+      "noExpiry": "no end date",
+      "once": "Copy the token {{name}} now: it is shown only this time. Whoever has it can read your data.",
+      "saved": "I have copied it",
+      "errors": {
+        "invalid_name": "Give the token a name, up to 64 characters.",
+        "too_many_tokens": "An account keeps at most 20 tokens. Revoke one first.",
+        "no_such_token": "This token no longer exists. Reload the page.",
+        "offline": "The server cannot be reached. Try again."
+      }
+    },
     "catalog": {
       "title": "Available plugins",
       "verified": "Verified",

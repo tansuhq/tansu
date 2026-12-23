@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  apiTokens,
   CORE_MIGRATIONS_OWNER,
   changePassword,
   countUsers,
@@ -73,7 +74,7 @@ describe("readMigrations", () => {
 describe("the core's account tables", () => {
   it("match their Drizzle definitions", async () => {
     const adapter = await setup();
-    for (const table of [users, sessions, passkeys, passkeyChallenges, recoveryCodes, loginTickets]) {
+    for (const table of [users, sessions, passkeys, passkeyChallenges, recoveryCodes, loginTickets, apiTokens]) {
       const config = getTableConfig(table);
       const columns = await adapter.db.all<{ name: string; notnull: number; pk: number }>(
         sql`SELECT name, "notnull", pk FROM pragma_table_info(${config.name})`,
@@ -89,7 +90,7 @@ describe("the core's account tables", () => {
   });
 
   it("drop a user's passkeys and challenges with the user", async () => {
-    for (const table of [passkeys, passkeyChallenges, recoveryCodes, loginTickets]) {
+    for (const table of [passkeys, passkeyChallenges, recoveryCodes, loginTickets, apiTokens]) {
       const [key] = getTableConfig(table).foreignKeys;
       expect(key?.reference().foreignTable).toBe(users);
       expect(key?.onDelete).toBe("cascade");

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../database.ts";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./password.ts";
-import { ROLES, type Role, sessions, users } from "./schema.ts";
+import { apiTokens, ROLES, type Role, sessions, users } from "./schema.ts";
 import { clearSecondFactor } from "./totp.ts";
 
 export type User = { id: number; username: string; role: Role };
@@ -110,7 +110,7 @@ export async function countUsers(db: Database): Promise<number> {
   return (await db.$count(users)) as number;
 }
 
-/** Sets a new password and revokes every session of the user, the caller's included. */
+/** Sets a new password and revokes every session and API token of the user, the caller's included. */
 export async function changePassword(
   db: Database,
   hasher: PasswordHasher,
@@ -127,12 +127,14 @@ export async function changePassword(
     .all();
   if (!updated.length) throw new UserError("no_such_user", "no such user");
   await db.delete(sessions).where(eq(sessions.userId, userId));
+  await db.delete(apiTokens).where(eq(apiTokens.userId, userId));
 }
 
 /**
  * The recovery for a lost password (docs/security-model.md): a new random
  * password, returned to show once, and no second factor, so the password
- * alone signs in. Every session of the user is revoked. Run from the host,
+ * alone signs in. Every session and API token of the user is
+ * revoked. Run from the host,
  * whose possession is the recovery factor.
  */
 export async function resetPassword(
