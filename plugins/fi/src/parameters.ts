@@ -6,7 +6,7 @@ import { addMonths, type Money, type Month, MonthSchema } from "@tansuhq/contrac
 /** The longest simulation: a hundred years. */
 export const MAX_MONTHS = 1200;
 
-const RATES = {
+export const RATES = {
   withdrawalRate: { min: 0.005, max: 0.2, fallback: 0.04 },
   expenseGrowth: { min: -0.05, max: 0.2, fallback: 0.02 },
   inflation: { min: -0.05, max: 0.2, fallback: 0.02 },
@@ -15,15 +15,15 @@ const RATES = {
   salaryGrowth: { min: -0.1, max: 0.2, fallback: 0 },
 } as const;
 /** With `observed`, what the household's own data says stands in for an empty setting. */
-const AMOUNTS = {
+export const AMOUNTS = {
   monthlySavings: { min: Number.MIN_SAFE_INTEGER, observed: true },
   incomeAfterWork: { min: 0, observed: true },
   fundContribution: { min: 0, observed: false },
   grossSalary: { min: 0, observed: false },
 } as const;
-const MONTHS = ["workEnds", "simulationEnds"] as const;
+export const MONTHS = ["workEnds", "simulationEnds"] as const;
 /** What a flag is when it is unset or unusable: the redemption never happens by mistake (rule 26). */
-const FLAGS = { earlyIncome: true, redemption: false, earliestPension: false, loansInExpenses: true } as const;
+export const FLAGS = { earlyIncome: true, redemption: false, earliestPension: false, loansInExpenses: true } as const;
 
 type Rate = keyof typeof RATES;
 type Amount = keyof typeof AMOUNTS;
