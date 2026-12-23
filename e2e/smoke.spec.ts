@@ -1,11 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import { logIn, setUp } from "./instance.ts";
 
 // The walking skeleton as a user meets it (M1-26): set up a fresh instance,
 // log in, install the fixture plugin from the local registry through the
 // catalog and the install dialog, wait for the restart, then find its sidebar entry, page, Home widget and settings form.
 // Every value is synthetic.
 
-const ADMIN = { username: "smoke-admin", password: "correct horse battery staple" };
 const PLUGIN = "tansu-plugin-e2e-fixture";
 
 async function waitForRestart(page: Page) {
@@ -28,23 +28,12 @@ test("set up, log in, install a plugin and use it", async ({ page }) => {
   await page.goto("/");
 
   await test.step("the setup wizard creates the administrator", async () => {
-    await expect(page.getByRole("heading", { name: "Set up Tansu" })).toBeVisible();
-    await page.getByLabel("Administrator username").fill(ADMIN.username);
-    await page.getByLabel("Password").fill(ADMIN.password);
-    await page.getByLabel("Base currency").selectOption("EUR");
-    await page.getByLabel("Number format").fill("en-GB");
-    await page.getByLabel("Time zone").fill("Europe/Rome");
-    await page.getByRole("button", { name: "Create the administrator" }).click();
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await setUp(page);
   });
 
   await test.step("logging out and in again works", async () => {
     await page.getByRole("button", { name: "Log out" }).click();
-    await expect(page.getByRole("heading", { name: "Log in to Tansu" })).toBeVisible();
-    await page.getByLabel("Username").fill(ADMIN.username);
-    await page.getByLabel("Password").fill(ADMIN.password);
-    await page.getByRole("button", { name: "Log in" }).click();
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await logIn(page);
   });
 
   await test.step("the catalog lists the plugin and the dialog installs it", async () => {

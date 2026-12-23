@@ -35,6 +35,7 @@
     "test:process": "node --test \".claude/hooks/test/*.test.mjs\" \"scripts/test/*.test.mjs\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",

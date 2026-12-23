@@ -227,6 +227,7 @@ export function Page(props: { state: State; importer: Importer; language: string
   if (!t || !setup) return result ?? <div aria-busy="true" />;
   return (
     <div className="flex flex-col gap-grid">
+      <h1 className="font-display text-2xl">{t("csv:pages.import")}</h1>
       <Card title={t("csv:page.title")}>
         {setup.datasets.length === 0 ? (
           <p role="alert">{t("csv:page.noPlugins")}</p>

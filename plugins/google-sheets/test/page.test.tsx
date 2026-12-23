@@ -70,6 +70,7 @@ describe("the page", () => {
   it("explains how to get a key before anything else, and what a sheet could fill", async () => {
     const { html } = await page(null, false);
     expect(html()).toContain("create a service account");
+    expect(html().match(/<h1[^>]*>[^<]*/g)).toEqual(['<h1 class="font-display text-2xl">Google Sheets']);
     expect(html()).toContain("No plugin of this instance");
     expect(html()).not.toContain(">Open</button>");
   });

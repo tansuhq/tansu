@@ -113,7 +113,7 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 | `image` (Docker build and smoke test, multi-arch on `main`) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
 | `dependency audit` (audit-ci at moderate and above, on PRs, `main` and weekly; the allowlist in `audit-ci.json` is cross-checked with accepted-risks.md by `npm run check:audit`) | [`audit.yml`](../.github/workflows/audit.yml) | M1 |
 | `CodeQL (javascript-typescript)`, `CodeQL (actions)` (code scanning, on PRs, `main` and weekly; the ruleset requires its results, rule 31) | [`codeql.yml`](../.github/workflows/codeql.yml) | M1 |
-| `e2e` (the image with a fixture plugin installed from a local Verdaccio, driven by Playwright through setup, login, install and the plugin's page, widget and settings: [`scripts/e2e-smoke.sh`](../scripts/e2e-smoke.sh), [`e2e/`](../e2e/smoke.spec.ts)) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
+| `e2e` (the image with a fixture plugin installed from a local Verdaccio, driven by Playwright through setup, login, install and the plugin's page, widget and settings, then axe on every screen, rule 34: [`scripts/e2e-smoke.sh`](../scripts/e2e-smoke.sh), [`e2e/`](../e2e/smoke.spec.ts)) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
 
 Workflow rules, checked by [`scripts/check-workflows.mjs`](../scripts/check-workflows.mjs) inside `verify`: every workflow declares top-level `permissions`; every action is pinned to a full commit SHA with its version in a comment; local actions and digest-pinned Docker images are allowed. Workflows also cancel superseded runs.
 
