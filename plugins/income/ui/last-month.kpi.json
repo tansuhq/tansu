@@ -1,0 +1,12 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "income:kpi.lastMonth",
+  "data": {
+    "path": "kpi/last-month"
+  },
+  "format": "money",
+  "good": "up",
+  "caption": "income:kpi.vsSameMonth",
+  "empty": "income:empty.income"
+}

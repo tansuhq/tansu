@@ -1,0 +1,45 @@
+{
+  "name": "Italy: taxes and pensions",
+  "tax": {
+    "national": "IRPEF",
+    "deduction": "Deduction for the kind of income",
+    "regional": "Regional surtax",
+    "municipal": "Municipal surtax",
+    "regionalUnset": "Regional surtax not counted: its bands are not in the settings",
+    "municipalUnset": "Municipal surtax not counted: its rate is not in the settings",
+    "regionalInvalid": "Regional surtax not counted: its bands do not read as a scale",
+    "municipalInvalid": "Municipal surtax not counted: its bands do not read as a scale",
+    "latestRules": "With the 2026 rules, the latest this version knows",
+    "earliestRules": "With the 2025 rules, the earliest this version knows",
+    "notEuro": "These rules are in euro, and this instance is not"
+  },
+  "settings": {
+    "regionalSurtax": "Regional surtax",
+    "regionalSurtaxHelp": "One band a line, as your region publishes them. \"15000: 1.23\" is 1.23% on the income up to 15,000 euro; the last line is a rate alone, for all the rest. A single rate is one line.",
+    "municipalSurtax": "Municipal surtax",
+    "municipalSurtaxHelp": "As above, for your municipality. An exemption is a first band at 0, but it then holds for every income, which most municipalities do not grant.",
+    "birthMonth": "Month of birth",
+    "birthMonthHelp": "For the state pension of an employee whose first contribution is after 1995. A career that began earlier, or a self-employed one, follows other rules: leave these fields empty and no pension is estimated.",
+    "contributions": "Contributions so far (montante)",
+    "contributionsHelp": "The total INPS shows under \"Situazione attuale\" in \"La mia pensione futura\", for the employees' fund only.",
+    "contributionsAt": "Up to which month",
+    "contributionsAtHelp": "The last month that page counts.",
+    "weeks": "Weeks of contributions",
+    "weeksHelp": "The weeks on the same page.",
+    "yearlySalary": "Yearly gross salary",
+    "yearlySalaryHelp": "What contributions are paid on from then until work ends.",
+    "otherPensions": "Other pensions, a year",
+    "otherPensionsHelp": "Gross, from other funds or countries. They start at the old-age date.",
+    "revaluation": "Yearly revaluation above prices",
+    "revaluationHelp": "What contributions earn above inflation. 0.5% is the State's projection of real growth to 2070."
+  },
+  "pension": {
+    "early": "Early pension (at 64, capped)",
+    "oldAge": "Old-age pension",
+    "contributionYears": "Years of contributions at the pension",
+    "coefficient": "Transformation coefficient",
+    "revaluation": "Yearly revaluation above prices",
+    "earlyShortYears": "Early pension closed: years of contributions, had and needed",
+    "earlyShortAmount": "Early pension closed: its amount, as a share of the minimum asked"
+  }
+}

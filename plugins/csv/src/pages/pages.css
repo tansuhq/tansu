@@ -1,0 +1,11 @@
+/* The custom page's utilities, scoped to this plugin's part of the page (ADR 0028). */
+@import "@tansuhq/ui/page.css";
+@source "./";
+/* The mapping wizard is bundled into the page, so its classes are too. */
+@source "../../../../packages/ui/src/mapping";
+@layer utilities {
+  [data-tansu-plugin="csv"] {
+    /* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind 4 still reads this directive, and only it nests the utilities under a scope. */
+    @tailwind utilities;
+  }
+}

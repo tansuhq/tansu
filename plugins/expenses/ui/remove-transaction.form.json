@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "expenses:forms.removeTransaction",
+  "fields": [],
+  "submit": {
+    "method": "DELETE",
+    "path": "transactions",
+    "label": "expenses:actions.remove"
+  }
+}

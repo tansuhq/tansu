@@ -1,0 +1,15 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "investments:charts.allocation",
+  "data": {
+    "path": "allocation"
+  },
+  "chart": {
+    "kind": "pie",
+    "role": "identity",
+    "format": "money",
+    "donut": true
+  },
+  "empty": "investments:empty.holdings"
+}

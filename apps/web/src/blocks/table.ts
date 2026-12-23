@@ -79,12 +79,19 @@ export function appendRows(shown: readonly Row[], page: readonly Row[]): Row[] {
 }
 
 /**
- * A cell as text: through the column's format when it has one, else as the
- * value itself. A value its format cannot read, or an object, shows as a
+ * A cell as text: by the name the column gives the value, through its format
+ * when it has one, else as the value itself. A value its format cannot read, or an object, shows as a
  * dash; data is never markup.
  */
-export function cellText(column: TableColumn, value: unknown, options: FormatOptions): string {
+export function cellText(
+  column: TableColumn,
+  value: unknown,
+  options: FormatOptions,
+  t: (key: string) => string,
+): string {
   if (isMissing(value)) return MISSING;
+  const named = column.values?.find((each) => each.value === value);
+  if (named) return t(named.label);
   if (column.format) {
     try {
       const decimals = column.decimals === undefined ? {} : { decimals: column.decimals };
@@ -93,7 +100,8 @@ export function cellText(column: TableColumn, value: unknown, options: FormatOpt
       return MISSING;
     }
   }
-  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? String(value) : MISSING;
+  if (typeof value === "boolean") return t(value ? "blocks.table.yes" : "blocks.table.no");
+  return typeof value === "string" || typeof value === "number" ? String(value) : MISSING;
 }
 
 /** `aria-sort` for a column header. */
@@ -151,23 +159,33 @@ export function pageArrived(previous: Later, outcome: Outcome, log: (message: st
   };
 }
 
-export type RowAction = { kind: "edit" } | { kind: "source"; href: string } | null;
+export type RowAction = { kind: "own" } | { kind: "source"; href: string } | null;
+
+/** A source as the ingestion contracts name it: the connector's id, and the user's name for the source. */
+const CONNECTOR_SOURCE = /^([a-z][a-z0-9-]*):(.+)$/s;
 
 /**
  * What a row offers. A row with a `sourceUrl` was written by a connector
- * and is read-only: a link to its source, only for an http or https URL
- * with no credentials. Otherwise the edit form when the table has one.
+ * and is read-only, with a link to its source: an http or https URL with no
+ * credentials, or for `<connector>:<name>` the connector's own `/source`
+ * route, which knows where that is. Any other row is the user's own, to
+ * edit or delete with the forms the table has.
  */
-export function rowAction(row: Row, editable: boolean): RowAction {
+export function rowAction(row: Row, writable: boolean): RowAction {
   if (row.sourceUrl !== undefined && row.sourceUrl !== null) {
     if (typeof row.sourceUrl !== "string") return null;
-    try {
-      const url = new URL(row.sourceUrl);
-      if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return null;
-      return { kind: "source", href: url.href };
-    } catch {
-      return null;
+    if (/^https?:/i.test(row.sourceUrl)) {
+      try {
+        const url = new URL(row.sourceUrl);
+        return url.username || url.password ? null : { kind: "source", href: url.href };
+      } catch {
+        return null;
+      }
     }
+    const [, connector, name] = CONNECTOR_SOURCE.exec(row.sourceUrl) ?? [];
+    return connector && name
+      ? { kind: "source", href: `/api/p/${connector}/source?${new URLSearchParams({ name })}` }
+      : null;
   }
-  return editable ? { kind: "edit" } : null;
+  return writable ? { kind: "own" } : null;
 }

@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "income:forms.removeEntry",
+  "fields": [],
+  "submit": {
+    "method": "DELETE",
+    "path": "entries",
+    "label": "income:actions.remove"
+  }
+}

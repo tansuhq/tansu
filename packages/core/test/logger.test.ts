@@ -188,7 +188,7 @@ describe("api.logger (rule 29)", () => {
       broker: {} as never,
       db: {} as never,
       config: {},
-      instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "UTC" },
+      instance: { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "UTC", language: "en" },
       now: () => NOW,
       log: sink,
       signal: new AbortController().signal,

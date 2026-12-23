@@ -1,0 +1,70 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "net-worth:tables.holdings",
+  "data": {
+    "path": "holdings"
+  },
+  "columns": [
+    {
+      "field": "name",
+      "label": "net-worth:fields.name",
+      "sortable": true
+    },
+    {
+      "field": "class",
+      "label": "net-worth:fields.class",
+      "values": [
+        {
+          "value": "cash",
+          "label": "net-worth:classes.cash"
+        },
+        {
+          "value": "investments",
+          "label": "net-worth:classes.investments"
+        },
+        {
+          "value": "pension",
+          "label": "net-worth:classes.pension"
+        },
+        {
+          "value": "property",
+          "label": "net-worth:classes.property"
+        },
+        {
+          "value": "vehicle",
+          "label": "net-worth:classes.vehicle"
+        },
+        {
+          "value": "other",
+          "label": "net-worth:classes.other"
+        }
+      ],
+      "sortable": true
+    },
+    {
+      "field": "plugin",
+      "label": "net-worth:fields.plugin",
+      "sortable": true
+    },
+    {
+      "field": "balance",
+      "label": "net-worth:fields.balance",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "costBasis",
+      "label": "net-worth:fields.costBasis",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    }
+  ],
+  "sort": {
+    "field": "balance",
+    "direction": "desc"
+  },
+  "empty": "net-worth:empty.holdings"
+}

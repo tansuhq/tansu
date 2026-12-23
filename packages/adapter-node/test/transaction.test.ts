@@ -9,10 +9,11 @@ import {
   type PasswordHasher,
   runMigrations,
   runSetup,
-  transaction,
 } from "@tansuhq/core";
+import { runTransaction as transaction } from "@tansuhq/sdk";
 import { sql } from "drizzle-orm";
-import { afterEach, describe, expect, it } from "vitest";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readMigrations } from "../src/migration-files.ts";
 import { openDatabase } from "../src/sqlite.ts";
 
@@ -77,6 +78,24 @@ describe("transaction", () => {
     expect(await values(adapter)).toEqual(["a1", "a2", "b1", "b2"]);
   });
 
+  it("refuses a transaction inside another, which rolls back or carries on as it likes", async () => {
+    const adapter = await setup();
+    const write = (v: string) =>
+      transaction(adapter.db, (tx) => Promise.resolve(tx.run(sql`INSERT INTO t (v) VALUES (${v})`)));
+    let late: Promise<unknown> = Promise.resolve();
+    await transaction(adapter.db, async (tx) => {
+      await tx.run(sql`INSERT INTO t (v) VALUES ('outer')`);
+      await tick();
+      await expect(write("inner")).rejects.toMatchObject({ code: "nested_transaction" });
+      // Not awaited: it starts once the outer one is over, so it is not nested.
+      late = tick()
+        .then(tick)
+        .then(() => write("late"));
+    });
+    await late;
+    expect(await values(adapter)).toEqual(["outer", "late"]);
+  });
+
   it("survives a failure that SQLite already rolled back", async () => {
     const adapter = await setup();
     await adapter.exec("CREATE TABLE u (v TEXT NOT NULL UNIQUE ON CONFLICT ROLLBACK) STRICT;");
@@ -90,6 +109,136 @@ describe("transaction", () => {
       await tx.run(sql`INSERT INTO t (v) VALUES ('after')`);
     });
     expect(await values(adapter)).toEqual(["after"]);
+  });
+});
+
+describe("a query made outside an open transaction", () => {
+  const t = sqliteTable("t", { v: text("v").notNull() });
+
+  /** A transaction that writes `inside`, pauses until `resume`, then ends as told. */
+  function paused(adapter: DatabaseAdapter, end: "commit" | "fail" = "fail") {
+    let resume = () => {};
+    const pause = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    let begun = () => {};
+    const started = new Promise<void>((resolve) => {
+      begun = resolve;
+    });
+    const done = transaction(adapter.db, async (tx) => {
+      await tx.run(sql`INSERT INTO t (v) VALUES ('inside')`);
+      begun();
+      await pause;
+      if (end === "fail") throw new Error("boom");
+    }).catch((error: Error) => error.message);
+    return { started, resume: () => resume(), done };
+  }
+
+  it.each<[string, (adapter: DatabaseAdapter) => unknown]>([
+    ["raw", (adapter) => adapter.db.run(sql`INSERT INTO t (v) VALUES ('outside')`)],
+    ["built", (adapter) => adapter.db.insert(t).values({ v: "outside" })],
+    ["built, with run()", (adapter) => adapter.db.insert(t).values({ v: "outside" }).run()],
+    ["prepared earlier", (adapter) => adapter.db.insert(t).values({ v: "outside" }).prepare().run()],
+    ["a script", (adapter) => adapter.exec("INSERT INTO t (v) VALUES ('outside');")],
+  ])("keeps its write when the transaction rolls back: %s", async (_, write) => {
+    const adapter = await setup();
+    const open = paused(adapter);
+    await open.started;
+    const outside = (async () => write(adapter))();
+    await tick();
+    open.resume();
+    expect(await open.done).toBe("boom");
+    await outside;
+    expect(await values(adapter)).toEqual(["outside"]);
+  });
+
+  it("does not see what the transaction has not committed", async () => {
+    const adapter = await setup();
+    const open = paused(adapter);
+    await open.started;
+    const read = adapter.db.select().from(t);
+    const rows = (async () => await read)();
+    await tick();
+    open.resume();
+    await open.done;
+    expect(await rows).toEqual([]);
+  });
+
+  it("waits again when another transaction starts first", async () => {
+    const adapter = await setup();
+    const first = paused(adapter);
+    await first.started;
+    const second = paused(adapter);
+    const outside = (async () => adapter.db.run(sql`INSERT INTO t (v) VALUES ('outside')`))();
+    first.resume();
+    await first.done;
+    await second.started;
+    second.resume();
+    await Promise.all([second.done, outside]);
+    expect(await values(adapter)).toEqual(["outside"]);
+  });
+
+  it("holds work a finished transaction left behind", async () => {
+    const adapter = await setup();
+    let late: Promise<unknown> = Promise.resolve();
+    let go = () => {};
+    const signal = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    await transaction(adapter.db, async () => {
+      late = signal.then(() => adapter.db.run(sql`INSERT INTO t (v) VALUES ('late')`));
+    });
+    const open = paused(adapter);
+    await open.started;
+    go();
+    await tick();
+    open.resume();
+    await Promise.all([open.done, late]);
+    expect(await values(adapter)).toEqual(["late"]);
+  });
+
+  it("lets a backup wait for the transaction", async () => {
+    const adapter = await setup();
+    const open = paused(adapter, "commit");
+    await open.started;
+    const backup = adapter.backup(mkdtempSync(join(tmpdir(), "tansu-transaction-")));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    open.resume();
+    await open.done;
+    const copy = openDatabase(await backup);
+    expect(await values(copy)).toEqual(["inside"]);
+    await copy.close();
+  });
+
+  it("gives up after five seconds, so a transaction waiting for it can fail and end", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const adapter = await setup();
+      let outside: Promise<unknown> = Promise.resolve();
+      let begun = () => {};
+      const started = new Promise<void>((resolve) => {
+        begun = resolve;
+      });
+      let share = () => {};
+      const shared = new Promise<void>((resolve) => {
+        share = resolve;
+      });
+      const stuck = transaction(adapter.db, async (tx) => {
+        await tx.run(sql`INSERT INTO t (v) VALUES ('inside')`);
+        begun();
+        await shared;
+        await outside;
+      });
+      await started;
+      outside = (async () => adapter.db.run(sql`INSERT INTO t (v) VALUES ('outside')`))();
+      share();
+      const ended = expect(stuck).rejects.toMatchObject({ code: "transaction_timeout" });
+      await vi.advanceTimersByTimeAsync(5000);
+      await ended;
+      expect(await values(adapter)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -121,7 +270,7 @@ describe("runSetup", () => {
 });
 
 describe("rule 33", () => {
-  it("no source calls Drizzle's db.transaction: multi-statement writes use the core's transaction()", async () => {
+  it("no source calls Drizzle's db.transaction: multi-statement writes use api.transaction or runTransaction()", async () => {
     const { readdirSync, readFileSync } = await import("node:fs");
     const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
     const offenders: string[] = [];
@@ -141,7 +290,7 @@ describe("rule 33", () => {
           readFileSync(file, "utf8")
             .split("\n")
             .forEach((line, index) => {
-              if (/\.transaction\(/.test(line) && !/^\s*(\/\/|\*)/.test(line))
+              if (/(?<!\bapi)\.transaction\(/.test(line) && !/^\s*(\/\/|\*)/.test(line))
                 offenders.push(`${file.slice(root.length + 1)}:${index + 1}`);
             });
         }

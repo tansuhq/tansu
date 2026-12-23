@@ -1,0 +1,51 @@
+{
+  "name": "Prezzi di Yahoo",
+  "pages": {
+    "cached": "Prezzi da Yahoo"
+  },
+  "tables": {
+    "cached": "Che cosa è salvato qui"
+  },
+  "forms": {
+    "refresh": "Chiedi di nuovo a Yahoo"
+  },
+  "fields": {
+    "yahooSymbol": "Simbolo su Yahoo",
+    "close": "Ultima chiusura",
+    "currency": "Valuta",
+    "date": "Data del prezzo",
+    "updatedOn": "Aggiornato",
+    "status": "Stato",
+    "which": "Strumenti"
+  },
+  "status": {
+    "fresh": "Aggiornato",
+    "failed": "Nessuna risposta",
+    "unknown": "Sconosciuto a Yahoo",
+    "waiting": "Non ancora chiesto"
+  },
+  "which": {
+    "all": "Tutti",
+    "problems": "Solo quelli senza risposta"
+  },
+  "help": {
+    "which": "I prezzi si aggiornano da soli ogni giorno alle 23:30. Questo lo fa adesso."
+  },
+  "actions": {
+    "refresh": "Aggiorna"
+  },
+  "empty": {
+    "cached": "Ancora nessun prezzo. Un amministratore attiva questo plugin nelle Impostazioni; poi il plugin scarica gli strumenti che gli altri plugin chiedono."
+  },
+  "errors": {
+    "which": "Scegli quali strumenti aggiornare.",
+    "off": "Questo plugin è spento: un amministratore lo attiva nelle Impostazioni.",
+    "noAnswer": "Yahoo non ha risposto. I prezzi già salvati restano."
+  },
+  "config": {
+    "enabled": {
+      "label": "Chiedi i prezzi a Yahoo Finance",
+      "help": "Leggi prima questo. Le condizioni d'uso di Yahoo non permettono di raccogliere i suoi dati con mezzi automatici senza un permesso esplicito, e questo plugin non ce l'ha: se lo attivi, la decisione e la responsabilità sono tue. Tansu non è affiliato a Yahoo. Quando è attivo, questo server manda a Yahoo i simboli che possiedi, mai quantità o importi. Quando è spento non parte nessuna richiesta e puoi inserire i prezzi a mano. Le condizioni: legal.yahoo.com."
+    }
+  }
+}

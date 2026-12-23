@@ -64,6 +64,14 @@ export const MAX_TABLE_COLUMNS = 12;
 /** Rows a cursor-paged table asks for at a time (`limit`). */
 export const TABLE_PAGE_SIZE = 50;
 
+export const MAX_OPTIONS = 100;
+
+/** A choice in a static select, or a named value in a table: the value as the API has it, and an i18n label. */
+export const OptionSchema = z.strictObject({
+  value: z.union([z.string().max(256), z.number()]),
+  label: SpecKeySchema,
+});
+
 export const TableColumnSchema = z.strictObject({
   field: FieldNameSchema,
   label: SpecKeySchema,
@@ -72,6 +80,8 @@ export const TableColumnSchema = z.strictObject({
   align: z.enum(["start", "end"]).optional(),
   /** The user may sort by this column; with `paging: "cursor"` the server sorts. */
   sortable: z.boolean().optional(),
+  /** What to show for each value of a fixed set, such as a kind; another value shows as it is. */
+  values: z.array(OptionSchema).min(1).max(MAX_OPTIONS).optional(),
 });
 export type TableColumn = z.infer<typeof TableColumnSchema>;
 
@@ -82,13 +92,6 @@ export const INPUTS = ["text", "textarea", "number", "money", "percent", "date",
 export type Input = (typeof INPUTS)[number];
 
 export const MAX_FORM_FIELDS = 24;
-export const MAX_OPTIONS = 100;
-
-/** A choice in a static select: a value sent as is, and an i18n label. */
-export const OptionSchema = z.strictObject({
-  value: z.union([z.string().max(256), z.number()]),
-  label: SpecKeySchema,
-});
 
 export const FormFieldSchema = z
   .strictObject({
@@ -105,6 +108,8 @@ export const FormFieldSchema = z
     options: z
       .union([z.array(OptionSchema).min(1).max(MAX_OPTIONS), z.strictObject({ path: DataPathSchema })])
       .optional(),
+    /** What a new row starts with: `today` for a date, `this-month` for a month, a value for static options. */
+    default: OptionSchema.shape.value.optional(),
     help: SpecKeySchema.optional(),
   })
   .check((ctx) => {
@@ -119,6 +124,13 @@ export const FormFieldSchema = z
     if ((field.min !== undefined || field.max !== undefined) && !numeric)
       issue("min", "only for number, money and percent");
     if (field.min !== undefined && field.max !== undefined && field.min > field.max) issue("max", "below min");
+    const starts: Partial<Record<Input, readonly unknown[]>> = {
+      date: ["today"],
+      month: ["this-month"],
+      select: Array.isArray(field.options) ? field.options.map(({ value }) => value) : [],
+    };
+    if (field.default !== undefined && !starts[field.input]?.includes(field.default))
+      issue("default", "today for a date, this-month for a month, or one of a select's static options");
   });
 export type FormField = z.infer<typeof FormFieldSchema>;
 
@@ -127,7 +139,8 @@ export const FormSpecSchema = z
     spec: z.literal(1),
     type: z.literal("form"),
     title: SpecKeySchema,
-    fields: z.array(FormFieldSchema).min(1).max(MAX_FORM_FIELDS),
+    /** At least one, except in a DELETE: removing a row may ask nothing. */
+    fields: z.array(FormFieldSchema).max(MAX_FORM_FIELDS),
     submit: z.strictObject({
       method: z.enum(["POST", "PUT", "PATCH", "DELETE"]),
       path: DataPathSchema,
@@ -135,6 +148,13 @@ export const FormSpecSchema = z
     }),
   })
   .check((ctx) => {
+    if (ctx.value.fields.length === 0 && ctx.value.submit.method !== "DELETE")
+      ctx.issues.push({
+        code: "custom",
+        input: [],
+        path: ["fields"],
+        message: "no fields, which only a DELETE allows",
+      });
     const names = ctx.value.fields.map((field) => field.name);
     names.forEach((name, index) => {
       if (names.indexOf(name) !== index || name === "id" || name === "version")
@@ -160,6 +180,8 @@ export const TableSpecSchema = z
     empty: SpecKeySchema.optional(),
     /** A form that edits a row, opened in a dialog: a file in the package, or inline. */
     edit: z.strictObject({ form: z.union([PackageFileSchema, FormSpecSchema]) }).optional(),
+    /** The same for a form that removes one: its submit is a DELETE. */
+    remove: z.strictObject({ form: z.union([PackageFileSchema, FormSpecSchema]) }).optional(),
   })
   .check((ctx) => {
     const { columns, sort } = ctx.value;
@@ -183,9 +205,11 @@ export const TableSpecSchema = z
   });
 export type TableSpec = z.infer<typeof TableSpecSchema>;
 
-/** A table's edit form, once `resolveSpec` read its file in: what the shell receives. */
-export function editForm(spec: Pick<TableSpec, "edit">): FormSpec | null {
-  const form = spec.edit?.form;
+type RowForm = "edit" | "remove";
+
+/** The form a table opens on a row, once `resolveSpec` read its file in: what the shell receives. */
+export function rowForm(spec: Pick<TableSpec, RowForm>, kind: RowForm): FormSpec | null {
+  const form = spec[kind]?.form;
   return form && typeof form === "object" ? form : null;
 }
 
@@ -308,12 +332,64 @@ export const SpanSchema = z.strictObject({ sm: COLUMNS.optional(), md: COLUMNS.o
 export type Span = z.infer<typeof SpanSchema>;
 
 export const MAX_PAGE_BLOCKS = 24;
+export const MAX_PAGE_FILTERS = 6;
+
+/** A filter's id, the first part of its references: `period` in `period.from`. */
+const FilterIdSchema = z
+  .string()
+  .regex(/^[a-z][A-Za-z0-9]*$/, "a filter id, such as period")
+  .max(32);
+
+/** Two months, both included. Without a `default` it starts open at both ends. */
+export const MonthRangeFilterSchema = z.strictObject({
+  id: FilterIdSchema,
+  input: z.literal("month-range"),
+  label: SpecKeySchema.optional(),
+  /** The months it starts with: the last so many, the current one included. */
+  default: z.strictObject({ last: z.int().min(1).max(600) }).optional(),
+});
+/** One choice, or none of them. */
+export const SelectFilterSchema = z
+  .strictObject({
+    id: FilterIdSchema,
+    input: z.literal("select"),
+    label: SpecKeySchema,
+    options: z.union([z.array(OptionSchema).min(1).max(MAX_OPTIONS), z.strictObject({ path: DataPathSchema })]),
+    default: OptionSchema.shape.value.optional(),
+  })
+  .check((ctx) => {
+    const { options, default: start } = ctx.value;
+    if (start !== undefined && Array.isArray(options) && !options.some(({ value }) => value === start))
+      ctx.issues.push({ code: "custom", input: start, path: ["default"], message: "not one of the options" });
+  });
+export const PageFilterSchema = z.discriminatedUnion("input", [MonthRangeFilterSchema, SelectFilterSchema]);
+export type PageFilter = z.infer<typeof PageFilterSchema>;
+
+/** The names a param can refer to: `period.from` and `period.to`, or `category.value`. */
+export const filterRefs = ({ id, input }: PageFilter): string[] =>
+  input === "month-range" ? [`${id}.from`, `${id}.to`] : [`${id}.value`];
+
+/** The first reference in a page's blocks to a filter the page lacks, or null. */
+function unknownFilter(page: PageSpec): string | null {
+  const known = new Set((page.filters ?? []).flatMap(filterRefs));
+  for (const { block } of page.blocks) {
+    if (block.type === "form") continue;
+    for (const value of Object.values(block.data.params ?? {}))
+      if (typeof value === "object" && !known.has(value.filter)) return value.filter;
+  }
+  return null;
+}
 
 /** A page as written: each block a file in the package or an inline object. */
 export const PageSpecFileSchema = z.strictObject({
   spec: z.literal(1),
   type: z.literal("page"),
   title: SpecKeySchema,
+  filters: z
+    .array(PageFilterSchema)
+    .max(MAX_PAGE_FILTERS)
+    .refine((filters) => new Set(filters.map(({ id }) => id)).size === filters.length, "two filters share an id")
+    .optional(),
   blocks: z
     .array(z.strictObject({ block: z.union([PackageFileSchema, BlockSpecSchema]), span: SpanSchema.optional() }))
     .min(1)
@@ -354,13 +430,23 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
       throw new Error(`${path}: ${error instanceof Error ? error.message : "unreadable"}`);
     }
   };
-  // A table's edit form file, read in; a problem names the form's file.
+  // A table's row forms, their files read in; a problem names the form's file.
+  const readForm = (form: string | FormSpec, kind: RowForm): FormSpec => {
+    const parsed = FormSpecSchema.safeParse(typeof form === "string" ? load(form) : form);
+    const name = typeof form === "string" ? form : `${file}: a ${kind} form`;
+    if (!parsed.success) throw new Error(describe(parsed.error, name));
+    if (kind === "remove" && parsed.data.submit.method !== "DELETE")
+      throw new Error(`${name}: a table's remove form submits a DELETE`);
+    return parsed.data;
+  };
   const withForm = <T extends { type: string }>(block: T): T => {
-    const form = block.type === "table" ? (block as unknown as TableSpec).edit?.form : undefined;
-    if (typeof form !== "string") return block;
-    const parsed = FormSpecSchema.safeParse(load(form));
-    if (!parsed.success) throw new Error(describe(parsed.error, form));
-    return { ...block, edit: { form: parsed.data } };
+    if (block.type !== "table") return block;
+    const { edit, remove } = block as unknown as TableSpec;
+    return {
+      ...block,
+      ...(edit ? { edit: { form: readForm(edit.form, "edit") } } : {}),
+      ...(remove ? { remove: { form: readForm(remove.form, "remove") } } : {}),
+    };
   };
   try {
     if (kind === "widget") {
@@ -381,7 +467,10 @@ export function resolveSpec(kind: "page" | "widget", file: string, read: (path: 
       if (!parsed.success) return { ok: false, reason: describe(parsed.error, block) };
       blocks.push({ block: withForm(parsed.data), ...(span ? { span } : {}) });
     }
-    return { ok: true, spec: { ...page.data, blocks } };
+    const spec = { ...page.data, blocks };
+    const missing = unknownFilter(spec);
+    if (missing !== null) return { ok: false, reason: `${file}: a param names ${missing}, a filter the page lacks` };
+    return { ok: true, spec };
   } catch (error) {
     return { ok: false, reason: (error as Error).message };
   }

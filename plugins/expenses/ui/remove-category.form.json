@@ -1,0 +1,21 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "expenses:forms.removeCategory",
+  "fields": [
+    {
+      "name": "moveTo",
+      "label": "expenses:fields.moveTo",
+      "input": "select",
+      "options": {
+        "path": "categories/options"
+      },
+      "help": "expenses:help.moveTo"
+    }
+  ],
+  "submit": {
+    "method": "DELETE",
+    "path": "categories",
+    "label": "expenses:actions.remove"
+  }
+}

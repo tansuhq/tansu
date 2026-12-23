@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "net-worth:forms.removeBalance",
+  "fields": [],
+  "submit": {
+    "method": "DELETE",
+    "path": "balances",
+    "label": "net-worth:actions.remove"
+  }
+}

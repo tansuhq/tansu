@@ -20,9 +20,19 @@ const ingest = defineContract({
   id: "counter.ingest@1",
   kind: "ingestion",
   cardinality: "single",
-  methods: { ingest: { input: z.array(z.number()), output: z.object({ inserted: z.number() }) } },
+  methods: {
+    ingest: { input: z.array(z.number()), output: z.object({ inserted: z.number() }) },
+    release: { input: z.object({ source: z.string() }), output: z.object({ released: z.number() }) },
+  },
 });
-const registry = new Map([counter, balances, ingest].map((c) => [c.id, c]));
+const quotes = defineContract({
+  id: "quotes@1",
+  kind: "query",
+  cardinality: "multi",
+  priority: true,
+  methods: { latest: { input: z.object({ name: z.string().min(1) }), output: z.number().nullable() } },
+});
+const registry = new Map([counter, balances, ingest, quotes].map((c) => [c.id, c]));
 
 const manifest = (provides: string[] = [], requires: string[] = [], optional: string[] = []) =>
   ({ manifest: 1, id: "x", kind: "domain", runtimes: ["node"], provides, requires, optional }) as PluginManifest;
@@ -42,7 +52,12 @@ describe("register", () => {
   it("accepts a provider for a contract in its manifest", () => {
     const { broker: b } = broker();
     b.register(provider("a", "standard", ["counter@1"]), "counter@1", { count: () => 1 }, "provide");
-    b.register(provider("a", "standard", ["counter.ingest@1"]), "counter.ingest@1", () => ({ inserted: 0 }), "ingest");
+    b.register(
+      provider("a", "standard", ["counter.ingest@1"]),
+      "counter.ingest@1",
+      { ingest: () => ({ inserted: 0 }), release: () => ({ released: 0 }) },
+      "ingest",
+    );
     expect(b.providers("counter@1").map((p) => p.pluginId)).toEqual(["a"]);
     expect(b.providers("nothing@1")).toEqual([]);
   });
@@ -57,6 +72,14 @@ describe("register", () => {
       "unknown contract",
       () => broker().broker.register(provider("a", "standard", ["other@1"]), "other@1", {}, "provide"),
       /not a contract this core knows/,
+    ],
+    [
+      "a single contract it also reads",
+      () => {
+        const plugin = { ...provider("a", "standard", []), manifest: manifest(["counter@1"], [], ["counter@1"]) };
+        broker().broker.register(plugin, "counter@1", { count: () => 1 }, "provide");
+      },
+      /single provider: it cannot be in both provides and optional/,
     ],
     [
       "ingest through provide",
@@ -168,6 +191,38 @@ describe("resolution and clients", () => {
       { provider: "a", result: [1] },
       { provider: "b", result: [1] },
     ]);
+  });
+
+  it("asks the providers of a contract with a priority in turn, in an order that can change", async () => {
+    const { broker: b, lines } = broker();
+    const answers: Record<string, () => number | null> = { a: () => null, b: () => 2, c: () => 3 };
+    for (const id of Object.keys(answers))
+      b.register(provider(id, "standard", ["quotes@1"]), "quotes@1", { latest: () => answers[id]?.() }, "provide");
+    const heard: unknown[] = [];
+    b.listen("c", (event) => heard.push(event));
+    expect(b.priorities()).toEqual([]);
+    // A plugin no longer there keeps no place.
+    b.resolve({ order: { "quotes@1": ["gone", "a"] } });
+    expect(b.priorities()).toEqual([{ contract: "quotes@1", providers: ["a", "b", "c"] }]);
+    const reader = { id: "r", manifest: manifest([], [], ["quotes@1"]) };
+    const client = b.client(reader, "quotes@1") as { latest: (i: unknown) => Promise<unknown> };
+    const latest = () => client.latest({ name: "x" });
+    expect(await latest()).toEqual({ provider: "b", result: 2 });
+
+    b.reorder("quotes@1", ["c", "b", "a"]);
+    expect(await latest()).toEqual({ provider: "c", result: 3 });
+    expect(heard).toEqual([{ contractId: "quotes@1" }]);
+
+    answers.c = () => {
+      throw new Error("down");
+    };
+    expect(await latest()).toEqual({ provider: "b", result: 2 });
+    expect(lines).toMatchObject([{ message: "contract provider failed", plugin: "c" }]);
+    answers.b = () => null;
+    await expect(latest()).rejects.toMatchObject({ code: "provider_failed" });
+    answers.c = () => null;
+    expect(await latest()).toBeNull();
+    await expect(client.latest({ name: "" })).rejects.toMatchObject({ code: "invalid_input" });
   });
 
   it("returns null for a missing optional contract and refuses undeclared ones", () => {

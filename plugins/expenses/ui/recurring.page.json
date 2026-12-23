@@ -1,0 +1,21 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "expenses:pages.recurring",
+  "blocks": [
+    {
+      "block": "ui/add-recurring.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/recurring.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

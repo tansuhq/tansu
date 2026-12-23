@@ -19,10 +19,12 @@ import {
   loadPlugins,
   logSink,
   type PasswordHasher,
+  priorityRoutes,
   readBackupSchedule,
   readDisabledPlugins,
   readInstanceSettings,
   readPluginConfigs,
+  readProviderOrder,
   readUpdateCheck,
   runMigrations,
   updateRoutes,
@@ -76,11 +78,12 @@ export const PROVISIONAL_INSTANCE: Instance = Object.freeze({
   currencyExponent: 2,
   numberLocale: "en-US",
   timeZone: "UTC",
+  language: "en",
 });
 
-/** The settings plugins see, without the UI language. */
-const instanceOf = ({ baseCurrency, currencyExponent, numberLocale, timeZone }: Instance): Instance =>
-  Object.freeze({ baseCurrency, currencyExponent, numberLocale, timeZone });
+/** The settings plugins see. */
+const instanceOf = ({ baseCurrency, currencyExponent, numberLocale, timeZone, language }: Instance): Instance =>
+  Object.freeze({ baseCurrency, currencyExponent, numberLocale, timeZone, language });
 
 /**
  * Boot steps 2 to 7 of docs/architecture/overview.md (contract resolution
@@ -195,6 +198,7 @@ export async function boot({
       backupDir,
       log: sink,
       configs,
+      choices: { order: await readProviderOrder(database.db) },
       disabled,
       safeMode,
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
@@ -306,6 +310,7 @@ export async function boot({
     uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas, review);
     pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host, redactor, review });
     preferenceRoutes(api, { db: database.db });
+    priorityRoutes(api, { db: database.db, host });
     const readyVersions = () =>
       new Map(
         plugins.plugins.flatMap((plugin) =>

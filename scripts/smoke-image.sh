@@ -34,7 +34,13 @@ until curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1; do
 done
 echo "smoke: /health answers"
 
-curl -fsS "http://127.0.0.1:$port/ready" >/dev/null || fail "/ready does not answer 200"
+# /ready says 503 until the plugins are loaded, which /health does not wait for.
+i=0
+until curl -fsS "http://127.0.0.1:$port/ready" >/dev/null 2>&1; do
+  i=$((i + 1))
+  [ "$i" -le 60 ] || fail "/ready did not answer 200 within 60 s"
+  sleep 1
+done
 echo "smoke: /ready answers"
 
 # The image's own HEALTHCHECK must agree.
@@ -61,5 +67,5 @@ ready="$(docker exec "$name" node -e '
   const rows = db.prepare("SELECT plugin_id, state FROM _tansu_plugins WHERE source = ? ORDER BY plugin_id").all("standard");
   console.log(rows.map((r) => r.plugin_id + ":" + r.state).join(" "));
 ')"
-[ "$ready" = "greeting-consumer:ready greeting-provider:ready" ] || fail "standard plugins: got '$ready'"
+[ "$ready" = "country-it:ready csv:ready debts:ready expenses:ready fi:ready google-sheets:ready greeting-consumer:ready greeting-provider:ready income:ready investments:ready net-worth:ready yahoo-prices:ready" ] || fail "standard plugins: got '$ready'"
 echo "smoke: the standard plugins are ready"

@@ -1,0 +1,35 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "income:forms.editEntry",
+  "fields": [
+    {
+      "name": "month",
+      "label": "income:fields.month",
+      "input": "month",
+      "required": true
+    },
+    {
+      "name": "sourceId",
+      "label": "income:fields.source",
+      "input": "select",
+      "required": true,
+      "options": {
+        "path": "sources/options"
+      },
+      "help": "income:help.source"
+    },
+    {
+      "name": "amount",
+      "label": "income:fields.amount",
+      "input": "money",
+      "required": true,
+      "help": "income:help.amount"
+    }
+  ],
+  "submit": {
+    "method": "PATCH",
+    "path": "entries",
+    "label": "income:actions.edit"
+  }
+}

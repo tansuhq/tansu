@@ -1,0 +1,72 @@
+{
+  "name": "Income",
+  "pages": {
+    "log": "Income",
+    "sources": "Sources"
+  },
+  "kpi": {
+    "lastMonth": "Income last month",
+    "vsSameMonth": "vs the same month last year"
+  },
+  "charts": {
+    "monthly": "Income by month"
+  },
+  "kinds": {
+    "work": "Work",
+    "pension": "Pension",
+    "property": "Property",
+    "investment": "Investments",
+    "other": "Other"
+  },
+  "tables": {
+    "entries": "Income",
+    "sources": "Sources"
+  },
+  "fields": {
+    "month": "Month",
+    "source": "Source",
+    "amount": "Amount",
+    "name": "Name",
+    "kind": "Kind",
+    "entries": "Entries",
+    "moveTo": "Move its income to"
+  },
+  "help": {
+    "source": "Who pays you: add yours under Sources.",
+    "amount": "Net of tax. A correction is negative.",
+    "moveTo": "Needed only when the source has income."
+  },
+  "forms": {
+    "addEntry": "Add income",
+    "editEntry": "Edit the income",
+    "removeEntry": "Delete the income",
+    "addSource": "Add a source",
+    "editSource": "Edit the source",
+    "removeSource": "Delete the source"
+  },
+  "actions": {
+    "add": "Add",
+    "edit": "Save",
+    "remove": "Delete"
+  },
+  "empty": {
+    "income": "No income last month.",
+    "period": "No income in this selection.",
+    "sources": "No sources yet. Add who pays you: an employer, a tenant, a fund."
+  },
+  "errors": {
+    "sourceName": "A name of 1 to 100 characters.",
+    "sourceTaken": "Another source has this name.",
+    "kind": "Choose one of the kinds.",
+    "sourceInUse": "This source has income: choose the source that takes it over.",
+    "sourceTarget": "Choose another existing source.",
+    "month": "A real month, such as 2030-01.",
+    "amount": "An amount in numbers.",
+    "source": "Choose one of the sources."
+  },
+  "ingest": {
+    "invalid": "The row's month, amount or source is missing or wrong.",
+    "duplicate": "Another row of the import has the same identifier.",
+    "out_of_scope": "The row's month is outside the months of this import."
+  }
+}

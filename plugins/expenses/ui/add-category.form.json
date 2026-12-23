@@ -1,0 +1,25 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "expenses:forms.addCategory",
+  "fields": [
+    {
+      "name": "name",
+      "label": "expenses:fields.name",
+      "input": "text",
+      "required": true,
+      "maxLength": 100
+    },
+    {
+      "name": "fixed",
+      "label": "expenses:fields.fixed",
+      "input": "toggle",
+      "help": "expenses:help.fixed"
+    }
+  ],
+  "submit": {
+    "method": "POST",
+    "path": "categories",
+    "label": "expenses:actions.add"
+  }
+}

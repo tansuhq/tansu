@@ -1,0 +1,94 @@
+{
+  "name": "@tansuhq/plugin-income",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
+    "@tansuhq/sdk": "0.0.0",
+    "drizzle-orm": "1.0.0-rc.6"
+  },
+  "devDependencies": {
+    "@tansuhq/ui": "0.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "income",
+    "kind": "domain",
+    "provides": [
+      "monthly-income@1",
+      "income.ingest@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "migrations": "migrations",
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "log",
+          "title": "income:pages.log",
+          "spec": "ui/log.page.json"
+        },
+        {
+          "id": "sources",
+          "title": "income:pages.sources",
+          "spec": "ui/sources.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "last-month",
+          "title": "income:kpi.lastMonth",
+          "spec": "ui/last-month.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "monthly",
+          "title": "income:charts.monthly",
+          "spec": "ui/monthly.chart.json",
+          "size": {
+            "w": 8,
+            "h": 3
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "log",
+          "icon": "banknote",
+          "weight": 30,
+          "group": "income:name"
+        },
+        {
+          "page": "sources",
+          "icon": "briefcase",
+          "weight": 31,
+          "group": "income:name"
+        }
+      ]
+    }
+  }
+}

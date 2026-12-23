@@ -1,0 +1,55 @@
+{
+  "name": "Files",
+  "pages": {
+    "import": "Import a file"
+  },
+  "page": {
+    "title": "Import a CSV file",
+    "intro": "Choose a file your bank or your spreadsheet exported, and say what its columns are. The file stays in this browser: only the rows you confirm are written.",
+    "file": "File",
+    "fileHelp": "CSV or tab-separated text, with a row of column names.",
+    "reading": "How to read {{file}}",
+    "into": "Add to",
+    "intoHelp": "Continue an import to add its next file: rows it already has are recognised.",
+    "new": "A new import",
+    "name": "Name of the import",
+    "nameHelp": "Use one import for each account, such as “Everyday account”.",
+    "readsAnew": "You changed how this import reads its files. Rows it wrote before could come in a second time: undo the import first, then import all its files again.",
+    "preview": "Preview, amounts in {{currency}}",
+    "import": "Import rows ({{count}})",
+    "sending": "Sent {{sent}} of {{total}}.",
+    "past": "Your imports",
+    "none": "Nothing imported yet.",
+    "last": "{{dataset}}. Rows written: {{rows}}. Last file: {{file}}, {{date}}.",
+    "noPlugins": "No plugin of this instance keeps data a file could fill. Turn on Expenses, Income, Net worth, Investments or Debts first."
+  },
+  "actions": {
+    "undo": "Undo the import",
+    "release": "Make the rows mine",
+    "cancel": "Keep it as it is"
+  },
+  "confirm": {
+    "undo": "This deletes every row the import wrote, from all its files. You can import the files again.",
+    "release": "The rows become as if you had entered them by hand: you can change them, and this import leaves the list. Importing the same files again would then add the rows a second time."
+  },
+  "result": {
+    "written": "Added: {{inserted}}. Updated: {{updated}}. Already there: {{unchanged}}.",
+    "rejected": "Row {{line}} was refused: {{reason}}",
+    "undone": "Import undone. Rows deleted: {{deleted}}.",
+    "released": "Rows now yours: {{released}}.",
+    "dropped": "Left out, because an entry of yours was already there: {{dropped}}."
+  },
+  "errors": {
+    "name": "Enter a name of 1 to 100 characters.",
+    "nameTaken": "An import with this name exists: choose it under “Add to”, or use another name.",
+    "mapping": "The columns are not fully chosen.",
+    "dataset": "This import holds another kind of data.",
+    "noPlugin": "The plugin that keeps this data is switched off or not installed.",
+    "gone": "This import no longer exists.",
+    "offline": "The server did not answer. Try again: rows already written are recognised.",
+    "failed": "Something went wrong. Try again: rows already written are recognised.",
+    "tooBig": "The file is larger than 20 MB. Split it into smaller ones.",
+    "workbook": "This is a workbook, not a CSV file. Export the sheet as CSV and choose that.",
+    "empty": "The file has no rows below its column names."
+  }
+}

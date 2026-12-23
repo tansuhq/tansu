@@ -12,7 +12,7 @@ import {
   selectChoices,
   submitForm,
   submitResult,
-} from "../src/blocks/form.ts";
+} from "../src/blocks/form-logic.ts";
 
 const field = (input: FormField["input"], extra: Partial<FormField> = {}): FormField =>
   ({ name: "a", label: "ledger:a", input, ...extra }) as FormField;
@@ -100,12 +100,34 @@ describe("formBody", () => {
 });
 
 describe("initialValues", () => {
+  const TODAY = "2030-03-01";
   it("starts blank, or from a row in the units the user types", () => {
-    expect(initialValues(spec, 2)).toEqual({ date: "", amount: "", rate: "", note: "", done: false });
+    expect(initialValues(spec, 2, TODAY)).toEqual({ date: "", amount: "", rate: "", note: "", done: false });
     expect(
-      initialValues(spec, 2, { id: 1, date: "2026-03-12", amount: 1250, rate: 0.125, note: { x: 1 }, done: true }),
+      initialValues(spec, 2, TODAY, {
+        id: 1,
+        date: "2026-03-12",
+        amount: 1250,
+        rate: 0.125,
+        note: { x: 1 },
+        done: true,
+      }),
     ).toEqual({ date: "2026-03-12", amount: "12.50", rate: "12.5", note: "", done: true });
-    expect(initialValues(spec, 0, { id: 1, amount: 1500 }).amount).toBe("1500");
+    expect(initialValues(spec, 0, TODAY, { id: 1, amount: 1500 }).amount).toBe("1500");
+  });
+
+  it("starts a new row from the defaults, and an edited one from what it has", () => {
+    const fields: FormField[] = [
+      { name: "day", label: "ledger:day", input: "date", default: "today" },
+      { name: "month", label: "ledger:month", input: "month", default: "this-month" },
+      { name: "kind", label: "ledger:kind", input: "select", options: [{ value: 2, label: "ledger:two" }], default: 2 },
+    ];
+    expect(initialValues({ fields }, 2, TODAY)).toEqual({ day: "2030-03-01", month: "2030-03", kind: "2" });
+    expect(initialValues({ fields }, 2, TODAY, { id: 1, day: "2029-01-05", month: null })).toEqual({
+      day: "2029-01-05",
+      month: "",
+      kind: "",
+    });
   });
 });
 
@@ -233,7 +255,12 @@ describe("formEvents", () => {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   const fields = [{ name: "amount", label: "ledger:amount", input: "money" as const, required: true }];
 
-  function harness(method: "POST" | "DELETE", amount: string, answer: SubmitResult = { kind: "done" }) {
+  function harness(
+    method: "POST" | "DELETE",
+    amount: string,
+    answer: SubmitResult = { kind: "done" },
+    confirmed = false,
+  ) {
     const actions: FormAction[] = [];
     const sent: unknown[] = [];
     let refreshed = 0;
@@ -244,8 +271,9 @@ describe("formEvents", () => {
       dispatch: (action) => actions.push(action),
       exponent: 2,
       choices: {},
-      initial: { amount: "" },
+      initial: () => ({ amount: "" }),
       row: { id: 4, version: 1 },
+      confirmed,
       submit: async (body) => {
         sent.push(body);
         return answer;
@@ -303,6 +331,15 @@ describe("formEvents", () => {
     await settle();
     expect(actions.map((action) => action.type)).toEqual(["confirm", "cancel", "send", "result"]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("sends a delete at once when a dialog asked already", async () => {
+    const { events, actions, sent, closed } = harness("DELETE", "3", { kind: "done" }, true);
+    events.onSubmit();
+    await settle();
+    expect(actions.map((action) => action.type)).toEqual(["send", "result"]);
+    expect(sent).toEqual([{ amount: 300, id: 4, version: 1 }]);
+    expect(closed()).toBe(1);
   });
 
   it("changes a field, and reloads a stale form from the start with fresh data", () => {

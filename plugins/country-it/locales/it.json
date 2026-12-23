@@ -1,0 +1,45 @@
+{
+  "name": "Italia: tasse e pensioni",
+  "tax": {
+    "national": "IRPEF",
+    "deduction": "Detrazione per tipo di reddito",
+    "regional": "Addizionale regionale",
+    "municipal": "Addizionale comunale",
+    "regionalUnset": "Addizionale regionale non contata: gli scaglioni non sono nelle impostazioni",
+    "municipalUnset": "Addizionale comunale non contata: l'aliquota non è nelle impostazioni",
+    "regionalInvalid": "Addizionale regionale non contata: gli scaglioni non formano una scala",
+    "municipalInvalid": "Addizionale comunale non contata: gli scaglioni non formano una scala",
+    "latestRules": "Con le regole del 2026, le ultime note a questa versione",
+    "earliestRules": "Con le regole del 2025, le prime note a questa versione",
+    "notEuro": "Queste regole sono in euro, e questa istanza no"
+  },
+  "settings": {
+    "regionalSurtax": "Addizionale regionale",
+    "regionalSurtaxHelp": "Uno scaglione per riga, come li pubblica la tua regione. \"15000: 1.23\" è l'1,23% sul reddito fino a 15.000 euro; l'ultima riga è la sola aliquota, per tutto il resto. Un'aliquota unica è una riga sola.",
+    "municipalSurtax": "Addizionale comunale",
+    "municipalSurtaxHelp": "Come sopra, per il tuo comune. Un'esenzione è un primo scaglione a 0, che però vale per ogni reddito: la maggior parte dei comuni non la concede così.",
+    "birthMonth": "Mese di nascita",
+    "birthMonthHelp": "Per la pensione statale di un dipendente con il primo contributo dopo il 1995. Una carriera iniziata prima, o da autonomo, segue altre regole: lascia vuoti questi campi e non viene stimata alcuna pensione.",
+    "contributions": "Montante contributivo",
+    "contributionsHelp": "Il totale che l'INPS mostra in \"Situazione attuale\" de \"La mia pensione futura\", solo per il Fondo pensioni lavoratori dipendenti.",
+    "contributionsAt": "Fino a quale mese",
+    "contributionsAtHelp": "L'ultimo mese contato in quella pagina.",
+    "weeks": "Settimane di contributi",
+    "weeksHelp": "Le settimane nella stessa pagina.",
+    "yearlySalary": "Stipendio lordo annuo",
+    "yearlySalaryHelp": "Su cui si versano i contributi da lì alla fine del lavoro.",
+    "otherPensions": "Altre pensioni, all'anno",
+    "otherPensionsHelp": "Lorde, di altre gestioni o altri paesi. Partono dalla data di vecchiaia.",
+    "revaluation": "Rivalutazione annua sopra i prezzi",
+    "revaluationHelp": "Quanto rendono i contributi oltre l'inflazione. 0,5% è la crescita reale che lo Stato prevede fino al 2070."
+  },
+  "pension": {
+    "early": "Pensione anticipata contributiva (a 64 anni, con tetto)",
+    "oldAge": "Pensione di vecchiaia",
+    "contributionYears": "Anni di contributi alla pensione",
+    "coefficient": "Coefficiente di trasformazione",
+    "revaluation": "Rivalutazione annua sopra i prezzi",
+    "earlyShortYears": "Anticipata non disponibile: anni di contributi, avuti e richiesti",
+    "earlyShortAmount": "Anticipata non disponibile: importo, come quota del minimo richiesto"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "net-worth:forms.removeAccount",
+  "fields": [
+    {
+      "name": "withBalances",
+      "label": "net-worth:fields.withBalances",
+      "input": "toggle",
+      "help": "net-worth:help.withBalances"
+    }
+  ],
+  "submit": {
+    "method": "DELETE",
+    "path": "accounts",
+    "label": "net-worth:actions.remove"
+  }
+}

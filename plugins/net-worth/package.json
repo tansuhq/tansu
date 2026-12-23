@@ -1,0 +1,113 @@
+{
+  "name": "@tansuhq/plugin-net-worth",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
+    "@tansuhq/sdk": "0.0.0",
+    "drizzle-orm": "1.0.0-rc.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tansuhq/ui": "0.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "net-worth",
+    "kind": "domain",
+    "provides": [
+      "asset-balances@1",
+      "net-worth-series@1",
+      "asset-balances.ingest@1"
+    ],
+    "optional": [
+      "asset-balances@1",
+      "liabilities@1",
+      "monthly-income@1",
+      "monthly-expenses@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "migrations": "migrations",
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "overview",
+          "title": "net-worth:pages.overview",
+          "spec": "ui/overview.page.json"
+        },
+        {
+          "id": "balances",
+          "title": "net-worth:pages.balances",
+          "spec": "ui/balances.page.json"
+        },
+        {
+          "id": "accounts",
+          "title": "net-worth:pages.accounts",
+          "spec": "ui/accounts.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "now",
+          "title": "net-worth:kpi.now",
+          "spec": "ui/now.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "trend",
+          "title": "net-worth:charts.trend",
+          "spec": "ui/trend.chart.json",
+          "size": {
+            "w": 8,
+            "h": 3
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "overview",
+          "icon": "landmark",
+          "weight": 10,
+          "group": "net-worth:name"
+        },
+        {
+          "page": "balances",
+          "icon": "coins",
+          "weight": 11,
+          "group": "net-worth:name"
+        },
+        {
+          "page": "accounts",
+          "icon": "wallet",
+          "weight": 12,
+          "group": "net-worth:name"
+        }
+      ]
+    }
+  }
+}

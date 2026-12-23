@@ -2,7 +2,7 @@
 
 How a plugin describes pages and Home widgets as data, and how the shell renders them. The decision and the alternatives are in [ADR 0024](../adr/0024-declarative-spec.md); custom pages, for what this format cannot express, are in [ADR 0023](../adr/0023-custom-page-loading.md).
 
-> Status: specification, version 1. The zod schemas for `kpi`, `chart`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing. Page filters come in M2; the full set by M3.
+> Status: specification, version 1. The zod schemas for `kpi`, `chart`, `table`, `form` and `page` are in `@tansuhq/ui/spec`; the server validates spec files at boot and `tansu plugin validate` before publishing.
 
 ## Principles
 
@@ -106,9 +106,9 @@ Response: `{ "value": number | null, "previous"?: number | null }`. With `previo
 
 `label` in a spec is an i18n key; `label` in a response is user data shown as is. The x axis of a cartesian chart is categorical; months go in as `YYYY-MM` strings and are formatted by `x.format`.
 
-Cartesian charts in detail: `y` (and `y2`, for series with `axis: "right"`) is `{ format, decimals? }`; `x` is `{ format? }`. Each series needs `key`, `label` and `role` (any role but `identity`, which is for `pie`, `treemap` and `sankey`); `stack` is a short id. At most 12 series and 1,000 x values; every series in the response has one value (or `null`) per x. A series the response lacks draws empty and is logged. The trend line is dotted, in its series' colour, named "Trend of <series>". The legend shows from two series up and cannot hide series. Tooltips are drawn as text, never HTML.
+Cartesian charts in detail: `y` (and `y2`, for series with `axis: "right"`) is `{ format, decimals? }`; `x` is `{ format? }`. Each series needs `key`, `label` and `role` (any role but `identity`, which is for `pie`, `treemap` and `sankey`); `stack` is a short id. At most 12 series and 1,000 x values; every series in the response has one value (or `null`) per x. A series the response lacks draws empty and is logged. The trend line is dotted, in its series' colour, named "Trend of <series>". The legend shows from two series up, on one row with arrows when it is too long, and cannot hide series. An x axis of 4 to 30 names (text, with no `x.format`) labels each one, slanted and cut to fit. Tooltips are drawn as text, never HTML.
 
-`pie`, `treemap` and `sankey` take `role` (required: `identity`, or one role for every item), `format` and `decimals`; a `pie` also `donut`. `order` in a response is the item's creation order from 1: with `identity`, order 1 is `id-1` and so on, so a colour depends neither on the data's order nor on which items are shown; an item without an order, or past nine, is `neutral`. At most 200 items (or nodes, and 800 links); keys are unique, a treemap's children take their parent's colour, a sankey link joins two different nodes with a value of zero or more, and links take their source's colour. Nothing zooms, drills down or drags. Axes, grid and tooltip take `--color-text-muted`, `--color-border-subtle` and `--color-surface-raised`, and text `--font-sans`; charts redraw when `data-mode` changes on the root.
+`pie`, `treemap` and `sankey` take `role` (required: `identity`, or one role for every item), `format` and `decimals`; a `pie` also `donut`. `order` in a response is the item's creation order from 1: with `identity`, order 1 is `id-1` and so on, so a colour depends neither on the data's order nor on which items are shown; an item without an order, or past nine, is `neutral`. At most 200 items (or nodes, and 800 links); keys are unique, a treemap's children take their parent's colour, a sankey link joins two different nodes with a value of zero or more, and links take their source's colour. Nothing zooms, drills down or drags. A sankey cuts names longer than 130 pixels and hides one that would cover another; the tooltip has them whole. In a narrow chart a pie shortens its labels; one left with no room disappears with its leader line, and the tooltip still names the slice. Axes, grid and tooltip take `--color-text-muted`, `--color-border-subtle` and `--color-surface-raised`, and text `--font-sans`; charts redraw when `data-mode` changes on the root.
 
 What the shell applies to every chart, whatever the spec says: no animation, no hover emphasis on cartesian series, the theme's axes, grid, legend and tooltip, formatters from the format table (rule 25).
 
@@ -133,10 +133,13 @@ What the shell applies to every chart, whatever the spec says: no animation, no 
 
 Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows. Every row has an `id`. With `paging: "cursor"` the shell passes `cursor` (absent on the first page) and `limit` (50), and shows "load more" while `nextCursor` is a string; these win over `params` of the same name. `paging` defaults to `none`.
 
-- Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string, number or boolean as text; anything the format cannot read, and any object, shows `—`.
+- Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string or number as text and a boolean as yes or no; anything the format cannot read, and any object, shows `—`.
+- A column of a fixed set of codes, such as a kind, names them with `values`: the same `{ value, label }[]` as a static select, with i18n labels. A value it does not list shows as it is. Sorting goes by the value, not by its label.
 - Sorting: the user sorts by a `sortable` column; `sort` is the initial order and names one of the columns. Client-side for `paging: "none"` (missing values last, text by the UI language's collation), server-side for `cursor`: the shell passes `sort` (the field) and `direction` (`asc` or `desc`) and shows the rows in the order they come.
 
-`edit` opens a form in a dialog, prefilled with the row; `form` is a form file in the package or an inline `form` block, and the server reads a file in at boot like a page's blocks. The form is sent with the row's `id` and `version`; a `2xx` closes the dialog and refreshes the page, and the reload after a `409` closes it too, so the user reopens the fresh row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action, opened in a new tab, and only for an `http` or `https` URL without credentials; any other `sourceUrl` shows no action.
+`edit` opens a form in a dialog, prefilled with the row; `form` is a form file in the package or an inline `form` block, and the server reads a file in at boot like a page's blocks. The form is sent with the row's `id` and `version`; a `2xx` closes the dialog and refreshes the page, and the reload after a `409` closes it too, so the user reopens the fresh row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action, opened in a new tab, for an `http` or `https` URL without credentials, or for a contract's `source` such as `google-sheets:household`, which becomes that connector's [`/source` route](../plugin-api.md#routes); any other `sourceUrl` shows no action.
+
+`remove` opens a form the same way to delete the row, below the row's cells and a warning that nothing brings it back; its `submit.method` is `DELETE`, it may have no `fields`, and submitting it asks nothing more. A read-only row has neither action.
 
 ### `form`
 
@@ -145,7 +148,7 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
   "spec": 1, "type": "form",
   "title": "expenses:forms.add",
   "fields": [
-    { "name": "date", "label": "expenses:fields.date", "input": "date", "required": true },
+    { "name": "date", "label": "expenses:fields.date", "input": "date", "required": true, "default": "today" },
     { "name": "amount", "label": "expenses:fields.amount", "input": "money", "required": true },
     { "name": "categoryId", "label": "expenses:fields.category", "input": "select", "options": { "path": "categories/options" } },
     { "name": "merchant", "label": "expenses:fields.merchant", "input": "text", "maxLength": 120 }
@@ -155,11 +158,11 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 ```
 
 - Inputs: `text`, `textarea`, `number`, `money` (entered in major units, sent as minor units), `percent` (entered as `12,5`, sent as `0.125`), `date`, `month`, `select` (static `options` as `{ value, label }[]` with i18n labels, or `{ path }` returning `{ value, label }[]` of user data), `toggle`.
-- Field properties: `name` (the body's key; not `id` or `version`, which the shell sends itself), `label`, `input`, and optionally `required`, `help` (an i18n key), `maxLength` (`text`, `textarea`), `min` and `max` (`number`, `money`, `percent`, in the units sent: minor units, a rate). `options` belongs to a `select` and only to it. At most 24 fields, 100 static options, 1,000 loaded ones.
+- Field properties: `name` (the body's key; not `id` or `version`, which the shell sends itself), `label`, `input`, and optionally `required`, `help` (an i18n key), `maxLength` (`text`, `textarea`), `min` and `max` (`number`, `money`, `percent`, in the units sent: minor units, a rate). `options` belongs to a `select` and only to it. `default` is what a new row starts with: `"today"` for a `date`, `"this-month"` for a `month`, both in the instance's time zone, or an option's value for a `select` with static options; an edit form ignores it. At most 24 fields, and at least one unless the submit is a `DELETE`; 100 static options, 1,000 loaded ones.
 - What the user types: a number with `.` or `,` before the decimals and no grouping; money with no more decimals than the currency has, converted exactly. The shell checks every field before sending and marks what is wrong with its own `validation.*` messages. An empty optional field is sent as `null`; a toggle is always `true` or `false`; a select sends its option's `value` with its own type.
 - The shell sends JSON with `Content-Type: application/json` to `submit.path` under the plugin's API, with `submit.method` (`POST`, `PUT`, `PATCH` or `DELETE`). In an edit form it includes the row's `id` and `version`.
-- Responses: `2xx` confirms, clears the form, and refetches every block on the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields (the plugin's keys, or the shell's `validation.*`); anything else shows the error's `message`, or a generic one.
-- `DELETE` submits ask for confirmation first.
+- Responses: `2xx` confirms, starts the form again from its defaults, and refetches every block on the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields (the plugin's keys, or the shell's `validation.*`); anything else shows the error's `message`, or a generic one.
+- `DELETE` submits ask for confirmation first, except in a table's `remove` dialog, which is one.
 - A form is a page block, never a Home widget.
 
 ### `page`
@@ -180,7 +183,15 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 ```
 
 - A 12-column grid; `span` per breakpoint, defaulting to full width. Blocks are files in the package, or inline objects.
-- Filters: `month-range` (`from`, `to`) and `select` (`value`, with `options` as in forms). Filter values live in the URL query, so a page link keeps them.
+- `filters`, at most 6, each with its own `id`, appear above the blocks. A block's param takes a filter's value through a reference; a reference to a filter the page lacks disables the page at boot, and `tansu plugin validate` refuses it.
+
+| `input` | References | Properties |
+|---|---|---|
+| `month-range` | `<id>.from`, `<id>.to`: `YYYY-MM`, both included | `default: { "last": n }`, the last `n` months up to the current one in the instance's time zone; without it the range starts open. `label` is optional ("Period") |
+| `select` | `<id>.value`: the option's value | `label` and `options`, static or `{ path }`, as in forms; `default`, an option's value; without it, all |
+
+- Values live in the page's query string under the reference's name (`?period.from=2030-01&category.value=3`), so a link keeps them; a value left out, or one that does not read, is the default, and an empty one is no filter. An empty filter drops the param, so the endpoint must answer without it. Changing a filter refetches the blocks that use it, and a paged table starts again from its first page. The browser's Back leaves the page.
+- A block file with a reference can also be a Home widget: Home has no filters, so the param is dropped there.
 - A page holds at most 24 blocks.
 
 ## Home

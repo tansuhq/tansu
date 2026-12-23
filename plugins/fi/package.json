@@ -1,0 +1,116 @@
+{
+  "name": "@tansuhq/plugin-fi",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json tsconfig.pages.json && vite build"
+  },
+  "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
+    "@tansuhq/sdk": "0.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "fi",
+    "kind": "analysis",
+    "requires": [
+      "monthly-expenses@1",
+      "monthly-income@1",
+      "net-worth-series@1",
+      "asset-balances@1",
+      "liabilities@1"
+    ],
+    "optional": [
+      "income-tax@1",
+      "capital-gains-tax@1",
+      "state-pension-estimate@1",
+      "pension-fund-rules@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "configSchema": "config.schema.json",
+    "locales": "locales",
+    "ui": {
+      "sdk": "^0.0.0",
+      "css": "dist/pages/pages.css",
+      "pages": [
+        {
+          "id": "independence",
+          "title": "fi:pages.independence",
+          "module": "dist/pages/independence.js"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "progress",
+          "title": "fi:kpi.progress",
+          "spec": "ui/progress.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "withdrawal",
+          "title": "fi:kpi.withdrawal",
+          "spec": "ui/withdrawal.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "runway",
+          "title": "fi:kpi.runway",
+          "spec": "ui/runway.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "trajectory",
+          "title": "fi:charts.trajectory",
+          "spec": "ui/trajectory.chart.json",
+          "size": {
+            "w": 8,
+            "h": 3
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "independence",
+          "icon": "target",
+          "weight": 50
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tansuhq/ui": "0.0.0",
+    "@types/react": "19.3.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "expenses:forms.removeRecurring",
+  "fields": [],
+  "submit": {
+    "method": "DELETE",
+    "path": "recurring",
+    "label": "expenses:actions.remove"
+  }
+}

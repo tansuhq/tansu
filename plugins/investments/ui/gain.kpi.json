@@ -1,0 +1,15 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "investments:kpi.gain",
+  "data": {
+    "path": "kpi/gain",
+    "params": {
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "format": "money",
+  "empty": "investments:empty.holdings"
+}

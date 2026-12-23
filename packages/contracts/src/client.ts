@@ -28,8 +28,33 @@ export const issuePaths = (error: { issues: { path: PropertyKey[] }[] }) =>
   [...new Set(error.issues.map((issue) => issue.path.map(String).join(".") || "(root)"))].slice(0, 10);
 
 /**
+ * How a contract with `priority` answers one call: asks each provider in
+ * order until one has an answer that is not null. One that fails is passed
+ * over; its error comes out only when nobody after it answers, because "no
+ * provider knows" would not be true. Bad input fails at once: the next
+ * provider would get the same.
+ */
+export async function firstAnswer(
+  providers: readonly string[],
+  call: (index: number) => Promise<unknown>,
+): Promise<{ provider: string; result: unknown } | null> {
+  const failures: unknown[] = [];
+  for (const [index, provider] of providers.entries())
+    try {
+      const result = await call(index);
+      if (result !== null) return { provider, result };
+    } catch (error) {
+      if (error instanceof ContractError && error.code === "invalid_input") throw error;
+      failures.push(error);
+    }
+  if (failures.length > 0) throw failures[0];
+  return null;
+}
+
+/**
  * A client for `contract` backed by one implementation. A `multi` contract
- * answers with a one-element list tagged with `provider`.
+ * answers with a one-element list tagged with `provider`, one with `priority`
+ * with that element or null.
  */
 export function validatingClient<C extends ContractDefinition>(
   contract: C,
@@ -70,7 +95,9 @@ export function validatingClient<C extends ContractDefinition>(
         method,
         contract.cardinality === "single"
           ? (input: unknown) => call(method, input)
-          : async (input: unknown) => [{ provider, result: await call(method, input) }],
+          : contract.priority
+            ? (input: unknown) => firstAnswer([provider], () => call(method, input))
+            : async (input: unknown) => [{ provider, result: await call(method, input) }],
       ]),
     ),
   );

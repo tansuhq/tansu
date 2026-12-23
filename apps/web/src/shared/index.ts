@@ -8,6 +8,7 @@ export const SHARED = [
   { specifier: "react/jsx-runtime", entry: "jsx-runtime" },
   { specifier: "@tansuhq/ui", entry: "ui" },
   { specifier: "@tansuhq/ui/spec", entry: "ui-spec" },
+  { specifier: "@tansuhq/ui/chart", entry: "ui-chart" },
 ] as const;
 
 export type ImportMap = { imports: Record<string, string> };

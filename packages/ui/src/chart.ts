@@ -78,6 +78,10 @@ type Labels = {
   trend: (series: string) => string;
 };
 
+/** Up to this many names each get their label on the x axis. */
+const MAX_NAMES = 30;
+const isName = (x: unknown) => typeof x === "string" && !/^[\d-]+$/.test(x);
+
 /** A plain ECharts option for a line, bar or area chart. */
 export function cartesianOption(
   chart: CartesianChart,
@@ -108,6 +112,9 @@ export function cartesianOption(
     axisLabel: { color: colours.text },
     splitLine: { lineStyle: { color: colours.grid } },
   };
+  // Every name shows, slanted and cut to fit; of a run of dates, some are enough.
+  const slanted = !xFormat && data.x.length > 3 && data.x.length <= MAX_NAMES && data.x.some(isName);
+  const nameLabels = slanted ? { interval: 0, rotate: 45, width: 80, overflow: "truncate" } : {};
   const series = chart.series.map((item) => {
     const kind = item.kind ?? (chart.kind === "bar" ? "bar" : "line");
     const colour = colours.roles[item.role];
@@ -163,7 +170,18 @@ export function cartesianOption(
     animation: false,
     textStyle: { color: colours.text, ...(colours.font ? { fontFamily: colours.font } : {}) },
     grid: { left: 8, right: 8, top: series.length > 1 ? 32 : 8, bottom: 8, containLabel: true },
-    legend: { show: series.length > 1, top: 0, left: 0, textStyle: { color: colours.text }, selectedMode: false },
+    // One row, with arrows when it is too long: a second row would cover the axis.
+    legend: {
+      type: "scroll",
+      show: series.length > 1,
+      top: 0,
+      left: 0,
+      textStyle: { color: colours.text },
+      pageTextStyle: { color: colours.text },
+      pageIconColor: colours.text,
+      pageIconInactiveColor: colours.axis,
+      selectedMode: false,
+    },
     tooltip: {
       trigger: "axis",
       renderMode: "richText",
@@ -176,7 +194,7 @@ export function cartesianOption(
       data: data.x,
       ...axisStyle,
       splitLine: { show: false },
-      axisLabel: { color: colours.text, formatter: xLabel },
+      axisLabel: { color: colours.text, formatter: xLabel, ...nameLabels },
     },
     yAxis,
     series,
@@ -218,6 +236,16 @@ const itemBase = (colours: ChartColours) => ({
   },
 });
 
+/**
+ * How a pie lays out one label, called again on every resize. In a narrow
+ * chart ECharts truncates a label to nothing and still draws its leader
+ * line: an empty label takes its line with it. The tooltip names every slice.
+ */
+export const pieLabelLayout = ({ labelRect }: { labelRect: { width: number } }) => ({
+  hideOverlap: true,
+  ...(labelRect.width > 0 ? {} : { labelLinePoints: [] }),
+});
+
 /** A plain ECharts option for a pie or donut: largest slice first, labels as text. */
 export function pieOption(chart: PieChart, data: PieData, colours: ChartColours, format: FormatOptions) {
   const formatter = valueFormatter(chart, format);
@@ -226,10 +254,12 @@ export function pieOption(chart: PieChart, data: PieData, colours: ChartColours,
     series: [
       {
         type: "pie",
-        radius: chart.donut ? ["50%", "75%"] : [0, "75%"],
+        // The radius and the short leader lines leave labels room beside the pie on a phone.
+        radius: chart.donut ? ["43%", "65%"] : [0, "65%"],
         avoidLabelOverlap: true,
+        labelLayout: pieLabelLayout,
         label: { color: colours.text, formatter: "{b}" },
-        labelLine: { lineStyle: { color: colours.axis } },
+        labelLine: { length: 10, length2: 10, lineStyle: { color: colours.axis } },
         itemStyle: { borderColor: colours.tooltip, borderWidth: 1 },
         tooltip: { valueFormatter: formatter },
         data: data.items.map((item) => ({
@@ -281,6 +311,9 @@ export function treemapOption(chart: TreemapChart, data: TreemapData, colours: C
   };
 }
 
+/** The room right of a sankey's last nodes, for their names; a longer one is cut, and the tooltip has it whole. */
+const SANKEY_LABEL = 130;
+
 /** A plain ECharts option for a sankey: nodes coloured by role, links in their source's colour, faded. */
 export function sankeyOption(chart: SankeyChart, data: SankeyData, colours: ChartColours, format: FormatOptions) {
   const formatter = valueFormatter(chart, format);
@@ -293,7 +326,17 @@ export function sankeyOption(chart: SankeyChart, data: SankeyData, colours: Char
         type: "sankey",
         draggable: false,
         nodeAlign: "justify",
-        label: { color: colours.text, formatter: (params: { name: string }) => labelOf.get(params.name) ?? "" },
+        left: 0,
+        right: SANKEY_LABEL + 10,
+        // A line of text between small nodes, less when there are so many that the gaps would fill the chart.
+        nodeGap: Math.min(12, 200 / Math.max(1, data.nodes.length)),
+        label: {
+          color: colours.text,
+          width: SANKEY_LABEL,
+          overflow: "truncate",
+          formatter: (params: { name: string }) => labelOf.get(params.name) ?? "",
+        },
+        labelLayout: { hideOverlap: true },
         lineStyle: { color: "source", opacity: colours.areaOpacity },
         tooltip: {
           valueFormatter: formatter,

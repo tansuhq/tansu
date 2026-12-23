@@ -6,7 +6,13 @@ import type { Database } from "../src/database.ts";
 import { ContractBroker } from "../src/plugins/contracts.ts";
 import { createHostApi, instanceClock, pluginLogger, RegistrationClosedError } from "../src/plugins/host-api.ts";
 
-const instance = { baseCurrency: "EUR", currencyExponent: 2, numberLocale: "en-US", timeZone: "Pacific/Auckland" };
+const instance = {
+  baseCurrency: "EUR",
+  currencyExponent: 2,
+  numberLocale: "en-US",
+  timeZone: "Pacific/Auckland",
+  language: "en",
+};
 
 const contracts = new Map(
   [
@@ -20,7 +26,10 @@ const contracts = new Map(
       id: "demo.ingest@1",
       kind: "ingestion",
       cardinality: "single",
-      methods: { ingest: { input: z.unknown(), output: z.unknown() } },
+      methods: {
+        ingest: { input: z.unknown(), output: z.unknown() },
+        release: { input: z.unknown(), output: z.unknown() },
+      },
     }),
   ].map((c) => [c.id, c]),
 );
@@ -75,9 +84,16 @@ describe("createHostApi", () => {
     expect(registrations.importer).toBe(importer);
     api.on("config.changed", () => {});
     api.provide("demo-data@1", { read: () => 1 });
-    api.ingest("demo.ingest@1", () => ({ inserted: 0, updated: 0, skipped: 0 }));
+    api.ingest("demo.ingest@1", {
+      ingest: () => ({ inserted: 0, updated: 0, unchanged: 0, deleted: 0, rejected: [] }),
+      release: () => ({ released: 0, dropped: 0 }),
+    });
+    expect(() => api.ingest("demo.ingest@1", { ingest: () => 0 } as never)).toThrow(/method release is missing/);
     expect(() => api.provide("demo.ingest@1", { ingest: () => 0 })).toThrow(/use api\.ingest/);
-    api.mcpTool({ name: "q", description: "d", input: {} as never, run: () => null });
+    const tool = { name: "q", description: "d", input: z.strictObject({}), run: () => ({}) };
+    api.mcpTool(tool);
+    expect(() => api.mcpTool(tool)).toThrow(/q is registered twice/);
+    expect(() => api.mcpTool({ ...tool, name: "Q" })).toThrow(/snake_case/);
     expect(registrations.routes).toEqual([mount]);
     expect(registrations.schedules).toHaveLength(1);
     expect(registrations.listeners).toHaveLength(1);
@@ -100,7 +116,13 @@ describe("createHostApi", () => {
 
   it("swaps the instance it serves, and the clock's time zone with it, when setup stores new settings", () => {
     const h = handle();
-    h.setInstance({ ...instance, baseCurrency: "JPY", currencyExponent: 0, timeZone: "America/Los_Angeles" });
+    h.setInstance({
+      ...instance,
+      baseCurrency: "JPY",
+      currencyExponent: 0,
+      timeZone: "America/Los_Angeles",
+      language: "en",
+    });
     expect(h.api.instance).toEqual({
       ...instance,
       baseCurrency: "JPY",

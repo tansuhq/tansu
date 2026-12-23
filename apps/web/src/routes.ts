@@ -74,6 +74,15 @@ export function usePathname(): string {
   );
 }
 
+/** The current query string, re-rendering when it changes; `initial` stands in without a browser. */
+export function useSearch(initial = ""): string {
+  return useSyncExternalStore(
+    (onChange) => subscribe(onChange),
+    () => window.location.search,
+    () => initial,
+  );
+}
+
 type Click = Pick<MouseEvent, "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "defaultPrevented"> & {
   preventDefault(): void;
 };

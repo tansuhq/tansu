@@ -1,0 +1,36 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "investments:tables.instruments",
+  "data": {
+    "path": "instruments"
+  },
+  "columns": [
+    {
+      "field": "name",
+      "label": "investments:fields.name",
+      "sortable": true
+    },
+    {
+      "field": "symbol",
+      "label": "investments:fields.symbol",
+      "sortable": true
+    },
+    {
+      "field": "exchange",
+      "label": "investments:fields.exchange",
+      "sortable": true
+    },
+    {
+      "field": "isin",
+      "label": "investments:fields.isin"
+    }
+  ],
+  "empty": "investments:empty.instruments",
+  "edit": {
+    "form": "ui/edit-instrument.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-instrument.form.json"
+  }
+}

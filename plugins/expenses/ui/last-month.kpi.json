@@ -1,0 +1,12 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "expenses:kpi.lastMonth",
+  "data": {
+    "path": "kpi/last-month"
+  },
+  "format": "money",
+  "good": "down",
+  "caption": "expenses:kpi.vsSameMonth",
+  "empty": "expenses:empty.expenses"
+}

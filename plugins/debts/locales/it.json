@@ -1,0 +1,97 @@
+{
+  "name": "Debiti",
+  "pages": {
+    "overview": "Prestiti e debiti",
+    "balances": "Estratti conto"
+  },
+  "kpi": {
+    "owed": "Ancora da pagare",
+    "paid": "Pagato questo mese",
+    "vsLastYear": "rispetto a un anno fa"
+  },
+  "charts": {
+    "owed": "Quanto resta da restituire"
+  },
+  "series": {
+    "owed": "Dovuto",
+    "planned": "Previsto"
+  },
+  "kinds": {
+    "mortgage": "Mutuo",
+    "loan": "Prestito",
+    "credit": "Carta di credito",
+    "other": "Altro"
+  },
+  "tables": {
+    "liabilities": "I tuoi debiti",
+    "balances": "Estratti conto"
+  },
+  "fields": {
+    "name": "Nome",
+    "kind": "Tipo",
+    "principal": "Importo ricevuto",
+    "rate": "Tasso annuo",
+    "instalments": "Rate mensili",
+    "firstMonth": "Prima rata",
+    "owed": "Ancora da pagare",
+    "thisMonth": "Questo mese",
+    "paidOff": "Estinto nel",
+    "liability": "Debito",
+    "month": "Mese",
+    "balance": "Ancora da pagare",
+    "payment": "Pagato",
+    "interest": "Interessi",
+    "withBalances": "Elimina anche i suoi estratti conto"
+  },
+  "help": {
+    "principal": "Per un prestito già in corso puoi inserire quanto resta oggi e le rate rimaste. Lascia vuoti questo campo e i tre successivi per un debito senza un piano, come una carta di credito.",
+    "rate": "Il tasso nominale (TAN), senza spese. 0 se non ci sono interessi.",
+    "instalments": "Quante sono, una al mese, tutte dello stesso importo.",
+    "firstMonth": "Il mese in cui paghi la prima.",
+    "liability": "Aggiungi i tuoi nella pagina Prestiti e debiti.",
+    "balance": "Quanto restava da pagare a fine mese. Per un prestito, le rate successive vengono ricalcolate da qui.",
+    "payment": "Quanto hai pagato nel mese, interessi inclusi. Se lo lasci vuoto viene calcolato.",
+    "interest": "La quota di interessi in quello che hai pagato, se la conosci.",
+    "withBalances": "Serve solo se il debito ha degli estratti conto."
+  },
+  "forms": {
+    "addLiability": "Aggiungi un debito",
+    "editLiability": "Modifica il debito",
+    "removeLiability": "Elimina il debito",
+    "addBalance": "Aggiungi un estratto conto",
+    "editBalance": "Modifica l'estratto conto",
+    "removeBalance": "Elimina l'estratto conto"
+  },
+  "actions": {
+    "add": "Aggiungi",
+    "edit": "Salva",
+    "remove": "Elimina"
+  },
+  "empty": {
+    "liabilities": "Nessun debito. Aggiungi un mutuo, un prestito o una carta di credito, se ne hai.",
+    "balances": "Nessun estratto conto in questa selezione."
+  },
+  "errors": {
+    "name": "Inserisci un nome di al massimo 100 caratteri.",
+    "taken": "Un altro debito ha già questo nome.",
+    "kind": "Scegli un tipo.",
+    "terms": "Compila tutte le condizioni del prestito, oppure nessuna.",
+    "principal": "Inserisci un importo maggiore di zero.",
+    "rate": "Inserisci un tasso annuo tra 0% e 100%.",
+    "instalments": "Inserisci un numero intero di rate mensili, da 1 a 600.",
+    "firstMonth": "Inserisci il mese della prima rata.",
+    "inUse": "Questo debito ha degli estratti conto. Spunta la casella per eliminarli insieme al debito.",
+    "liability": "Scegli un debito.",
+    "month": "Inserisci un mese.",
+    "monthAhead": "Questo mese non è ancora iniziato.",
+    "monthTaken": "Questo debito ha già un estratto conto per questo mese.",
+    "balance": "Inserisci un importo pari o superiore a zero.",
+    "payment": "Inserisci un importo pari o superiore a zero, oppure lascia vuoto.",
+    "interestOver": "Gli interessi non possono superare quanto hai pagato."
+  },
+  "ingest": {
+    "invalid": "Nella riga il debito, il mese o il saldo manca o è sbagliato.",
+    "duplicate": "Un'altra riga dell'importazione ha lo stesso identificativo.",
+    "out_of_scope": "Il mese della riga è fuori dai mesi di questa importazione."
+  }
+}

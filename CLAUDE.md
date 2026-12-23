@@ -26,7 +26,7 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 
 ## State
 
-Pre-alpha, M1 and M2 done, M3 next (`docs/roadmap.md`): the platform runs; no finance plugins yet, only the two greeting toys. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
+Pre-alpha, M1 to M7 done (`docs/roadmap.md`): the platform runs, with the finance plugins `plugins/expenses`, `plugins/income`, `plugins/net-worth`, `plugins/debts`, `plugins/investments`, the price feed `plugins/yahoo-prices` (off by default, AR-11), the file import `plugins/csv`, the sheet connector `plugins/google-sheets`, the Italian rules `plugins/country-it` and the simulator `plugins/fi` (its model: `plugins/fi/docs/model.md`) beside the two greeting toys. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
 
 ```bash
 npm ci --ignore-scripts                 # install from the lockfile, as CI does
@@ -61,7 +61,7 @@ scripts/e2e-smoke.sh <image>            # the e2e job: Verdaccio, a fixture plug
 - The core knows nothing about finance. Plugins never import the core or each other, nor read each other's tables: they use the SDK and contracts (`docs/contracts/v1.md`, rule 32).
 - Portable packages (core, sdk, contracts, standard plugins) import no `node:*` module (rule 12).
 - Migrations are hand-written SQL, append-only; never run `drizzle-kit generate` (rules 3, 13).
-- Never call Drizzle's `db.transaction`: on `node:sqlite` it commits before an async callback ends. Use `transaction()` from the core (rule 33).
+- Never call Drizzle's `db.transaction`: on `node:sqlite` it commits before an async callback ends. Use `api.transaction` in a plugin, `runTransaction` from the SDK in the core (rule 33).
 - Money is a safe integer in minor units, never a float; monthly series are keyed `YYYY-MM` (rule 21, ADR 0019).
 - A breaking contract change is a new major id.
 - The installer never runs lifecycle scripts and refuses native code (rule 23, ADR 0022).

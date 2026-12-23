@@ -1,0 +1,47 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "expenses:forms.addTransaction",
+  "fields": [
+    {
+      "name": "date",
+      "label": "expenses:fields.date",
+      "input": "date",
+      "required": true,
+      "default": "today"
+    },
+    {
+      "name": "amount",
+      "label": "expenses:fields.amount",
+      "input": "money",
+      "required": true,
+      "help": "expenses:help.refund"
+    },
+    {
+      "name": "categoryId",
+      "label": "expenses:fields.category",
+      "input": "select",
+      "required": true,
+      "options": {
+        "path": "categories/options"
+      }
+    },
+    {
+      "name": "merchant",
+      "label": "expenses:fields.merchant",
+      "input": "text",
+      "maxLength": 200
+    },
+    {
+      "name": "description",
+      "label": "expenses:fields.description",
+      "input": "text",
+      "maxLength": 1000
+    }
+  ],
+  "submit": {
+    "method": "POST",
+    "path": "transactions",
+    "label": "expenses:actions.add"
+  }
+}

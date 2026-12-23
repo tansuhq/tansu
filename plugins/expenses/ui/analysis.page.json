@@ -1,0 +1,64 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "expenses:pages.analysis",
+  "filters": [
+    {
+      "id": "period",
+      "input": "month-range",
+      "default": {
+        "last": 12
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": "ui/this-month.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6
+      }
+    },
+    {
+      "block": "ui/last-month.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6
+      }
+    },
+    {
+      "block": "ui/monthly.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 6
+      }
+    },
+    {
+      "block": "ui/by-category.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 6
+      }
+    },
+    {
+      "block": "ui/income-flow.chart.json"
+    },
+    {
+      "block": "ui/last-year.chart.json"
+    },
+    {
+      "block": "ui/pareto-categories.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 6
+      }
+    },
+    {
+      "block": "ui/pareto-merchants.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 6
+      }
+    }
+  ]
+}

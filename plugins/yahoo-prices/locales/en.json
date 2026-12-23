@@ -1,0 +1,51 @@
+{
+  "name": "Yahoo prices",
+  "pages": {
+    "cached": "Prices from Yahoo"
+  },
+  "tables": {
+    "cached": "What is stored here"
+  },
+  "forms": {
+    "refresh": "Ask Yahoo again"
+  },
+  "fields": {
+    "yahooSymbol": "Symbol at Yahoo",
+    "close": "Last close",
+    "currency": "Currency",
+    "date": "Price date",
+    "updatedOn": "Updated",
+    "status": "Status",
+    "which": "Instruments"
+  },
+  "status": {
+    "fresh": "Up to date",
+    "failed": "No answer",
+    "unknown": "Not known to Yahoo",
+    "waiting": "Not asked yet"
+  },
+  "which": {
+    "all": "All",
+    "problems": "Only those without an answer"
+  },
+  "help": {
+    "which": "The prices refresh by themselves every day at 23:30. This does it now."
+  },
+  "actions": {
+    "refresh": "Refresh"
+  },
+  "empty": {
+    "cached": "No prices yet. An admin turns this plugin on in Settings; it then fetches the instruments your other plugins ask about."
+  },
+  "errors": {
+    "which": "Choose which instruments to refresh.",
+    "off": "This plugin is off: an admin turns it on in Settings.",
+    "noAnswer": "Yahoo did not answer. The prices already stored stay."
+  },
+  "config": {
+    "enabled": {
+      "label": "Ask Yahoo Finance for prices",
+      "help": "Read this first. Yahoo's terms of service do not allow collecting its data by automated means without its express permission, and this plugin has none: if you turn it on, that is your decision and your responsibility. Tansu is not affiliated with Yahoo. Once on, this server sends Yahoo the symbols you hold, never quantities or amounts. Off, no request is made, and you can enter prices by hand. The terms: legal.yahoo.com."
+    }
+  }
+}

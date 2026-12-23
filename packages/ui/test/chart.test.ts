@@ -12,7 +12,7 @@ import {
   treemapOption,
   trendLine,
 } from "../src/chart.ts";
-import { Chart, mountChart } from "../src/chart-entry.ts";
+import { Chart, mountChart, onSize } from "../src/chart-entry.ts";
 import {
   type CartesianChart,
   type CartesianData,
@@ -128,8 +128,31 @@ describe("cartesianOption", () => {
     expect(plain.axisLabel.formatter(2026)).toBe("2026");
   });
 
-  it("shows a legend only for more than one series", () => {
-    expect(option().legend).toMatchObject({ show: true, selectedMode: false });
+  it("labels every name on the x axis, slanted, but leaves dates, numbers and long lists to the chart", () => {
+    const series = [{ key: "fixed", label: "ledger:f", role: "ink" as const }];
+    const axisLabel = (x: (string | number)[], format?: "month") =>
+      (
+        cartesianOption(
+          { kind: "bar", y: { format: "number" }, series, ...(format ? { x: { format } } : {}) },
+          { x, series: [{ key: "fixed", values: x.map(() => 1) }] },
+          colours,
+          { numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en" },
+          { series: (key) => key, trend: (name) => name },
+        ).xAxis as { axisLabel: object }
+      ).axisLabel;
+    expect(axisLabel(["Rent", "Food", "Fuel", "Other"])).toMatchObject({
+      interval: 0,
+      rotate: 45,
+      overflow: "truncate",
+    });
+    const names = Array.from({ length: 31 }, (_, index) => `Shop ${index}`);
+    for (const x of [["Rent", "Food"], [1, 2, 3, 4], ["2030-01", "2030-02", "2030-03", "2030-04"], names])
+      expect(axisLabel(x), String(x[0])).not.toHaveProperty("rotate");
+    expect(axisLabel(["a", "b", "c", "d"], "month")).not.toHaveProperty("rotate");
+  });
+
+  it("shows a legend only for more than one series, on one row", () => {
+    expect(option().legend).toMatchObject({ type: "scroll", show: true, selectedMode: false });
     expect(
       option({ kind: "line", y: { format: "number" }, series: [{ key: "fixed", label: "ledger:f", role: "ink" }] })
         .legend,
@@ -236,12 +259,51 @@ describe("pieOption", () => {
       colours,
       format,
     );
-    expect(seriesOf(donut).radius).toEqual(["50%", "75%"]);
+    expect(seriesOf(donut).radius).toEqual(["43%", "65%"]);
     expect(new Set(seriesOf(donut).data.map((slice) => slice.itemStyle.color))).toEqual(new Set(["rgb(1, 0, 0)"]));
     expect(seriesOf(pieOption({ kind: "pie", role: "ink", format: "number" }, pie, colours, format)).radius).toEqual([
       0,
-      "75%",
+      "65%",
     ]);
+  });
+
+  const drawn = (label: (index: number) => string, width: number) => {
+    const items = Array.from({ length: 11 }, (_, index) => ({ key: `k${index}`, label: label(index), value: 1 }));
+    const built = pieOption(
+      { kind: "pie", role: "identity", format: "number", donut: true },
+      { items },
+      colours,
+      format,
+    );
+    const mounted = mountChart(null, built, { width, height: 256 });
+    const count = () => {
+      const svg = mounted.chart.renderToSVGString();
+      return {
+        labels: [...svg.matchAll(/<text[^>]*>([^<]+)</g)].length,
+        lines: [...svg.matchAll(/<polyline points="[^"]+"/g)].length,
+      };
+    };
+    return { mounted, count };
+  };
+
+  it("draws no leader line without its label, at any width, also after a resize", () => {
+    const { mounted, count } = drawn((index) => `Category ${index}`, 600);
+    expect(count()).toEqual({ labels: 11, lines: 11 });
+    for (const width of [400, 300, 200, 160, 120]) {
+      mounted.chart.resize({ width, height: 256 });
+      const { labels, lines } = count();
+      expect(lines, `at ${width}`).toBe(labels);
+    }
+    expect(count().labels).toBeLessThan(11);
+    mounted.chart.resize({ width: 600, height: 256 });
+    expect(count()).toEqual({ labels: 11, lines: 11 });
+    mounted.stop();
+  });
+
+  it("keeps every label of eleven slices on a phone", () => {
+    const { mounted, count } = drawn((index) => String.fromCharCode(65 + index), 280);
+    expect(count()).toEqual({ labels: 11, lines: 11 });
+    mounted.stop();
   });
 });
 
@@ -278,6 +340,46 @@ describe("treemapOption", () => {
   });
 });
 
+describe("onSize", () => {
+  it("measures again before the one draw, then follows the size, and waits while there is none", () => {
+    const done: string[] = [];
+    let size = { width: 300, height: 0 };
+    const update = onSize(
+      () => size,
+      () => done.push("draw"),
+      () => done.push("resize"),
+    );
+    update();
+    size = { width: 0, height: 256 };
+    update();
+    expect(done).toEqual([]);
+    size = { width: 300, height: 256 };
+    update();
+    update();
+    expect(done).toEqual(["resize", "draw", "resize"]);
+    size = { width: 0, height: 0 };
+    update();
+    expect(done).toHaveLength(3);
+  });
+
+  it("lets a sankey mount without a size, which ECharts alone does not survive", () => {
+    const flow = {
+      nodes: [
+        { key: "a", label: "A" },
+        { key: "b", label: "B" },
+      ],
+      links: [{ source: "a", target: "b", value: 1 }],
+    };
+    const built = sankeyOption({ kind: "sankey", role: "neutral", format: "money" }, flow, colours, format);
+    for (const size of [
+      { width: 300, height: 0 },
+      { width: 0, height: 0 },
+      { width: 60, height: 200 },
+    ])
+      expect(() => mountChart(null, built, size).stop()).not.toThrow();
+  });
+});
+
 describe("sankeyOption", () => {
   const flow: SankeyData = {
     nodes: [
@@ -290,6 +392,22 @@ describe("sankeyOption", () => {
       { source: "salary", target: "save", value: 30000 },
     ],
   };
+
+  it("keeps room for the names, and gaps that leave room for the nodes when they are many", () => {
+    const series = (count: number) => {
+      const nodes = Array.from({ length: count }, (_, i) => ({ key: `n${i}`, label: `N ${i}` }));
+      const built = sankeyOption(
+        { kind: "sankey", role: "neutral", format: "money" },
+        { nodes, links: [] },
+        colours,
+        format,
+      );
+      return seriesOf(built) as unknown as { right: number; nodeGap: number; label: { width: number } };
+    };
+    expect(series(3).right).toBeGreaterThan(series(3).label.width);
+    expect(series(3).nodeGap).toBe(12);
+    for (const count of [0, 50, 200]) expect(series(count).nodeGap * count).toBeLessThanOrEqual(200);
+  });
 
   it("names nodes by key, shows labels, colours nodes by order and links by their source", () => {
     const built = sankeyOption({ kind: "sankey", role: "identity", format: "money" }, flow, colours, format);

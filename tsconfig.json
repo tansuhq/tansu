@@ -38,6 +38,33 @@
       "path": "plugins/greeting-provider/tsconfig.test.json"
     },
     {
+      "path": "plugins/csv"
+    },
+    {
+      "path": "plugins/csv/tsconfig.pages.json"
+    },
+    {
+      "path": "plugins/csv/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/google-sheets"
+    },
+    {
+      "path": "plugins/google-sheets/tsconfig.pages.json"
+    },
+    {
+      "path": "plugins/google-sheets/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/fi"
+    },
+    {
+      "path": "plugins/fi/tsconfig.pages.json"
+    },
+    {
+      "path": "plugins/fi/tsconfig.test.json"
+    },
+    {
       "path": "plugins/greeting-consumer"
     },
     {
@@ -45,6 +72,48 @@
     },
     {
       "path": "plugins/greeting-consumer/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/country-it"
+    },
+    {
+      "path": "plugins/country-it/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/debts"
+    },
+    {
+      "path": "plugins/debts/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/expenses"
+    },
+    {
+      "path": "plugins/expenses/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/income"
+    },
+    {
+      "path": "plugins/income/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/investments"
+    },
+    {
+      "path": "plugins/investments/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/net-worth"
+    },
+    {
+      "path": "plugins/net-worth/tsconfig.test.json"
+    },
+    {
+      "path": "plugins/yahoo-prices"
+    },
+    {
+      "path": "plugins/yahoo-prices/tsconfig.test.json"
     },
     {
       "path": "e2e"

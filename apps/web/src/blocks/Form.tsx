@@ -1,8 +1,9 @@
 import { dataUrl, type FormField, type FormSpec, type OptionsData, OptionsDataSchema } from "@tansuhq/ui/spec";
-import { useContext, useId, useMemo, useReducer } from "react";
+import { useContext, useId, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import { FormatContext, useScope } from "./context.ts";
 import { blockView } from "./data.ts";
+import { currentDay } from "./filter-logic.ts";
 import {
   type EditedRow,
   type FormEvents,
@@ -14,16 +15,16 @@ import {
   type ShownOptions,
   selectChoices,
   submitForm,
-} from "./form.ts";
+} from "./form-logic.ts";
 import { safeUrl, useOutcomes } from "./load.ts";
 
-export type { FormEvents } from "./form.ts";
+export type { FormEvents } from "./form-logic.ts";
 
 // The `form` block (docs/ui/declarative-spec.md, form). FormView is pure:
 // state and events come from FormBlock, which sends the form and refreshes
 // the page's data once the server accepts it.
 
-const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
+export const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
 const PRIMARY =
   "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
 const SECONDARY =
@@ -205,8 +206,11 @@ export function FormView({
   );
 }
 
-/** The choices of each select that loads them from its own plugin's API: none while loading or after a failure. */
-function useLoadedOptions(plugin: string, spec: FormSpec): Record<string, OptionsData> {
+/** The choices of each select, a form's or a filter's, that loads them from its own plugin's API: none while loading or after a failure. */
+export function useLoadedOptions(
+  plugin: string,
+  spec: { fields: readonly Pick<FormField, "name" | "input" | "options">[] },
+): Record<string, OptionsData> {
   const loading = spec.fields.flatMap((field) =>
     field.input === "select" && field.options && !Array.isArray(field.options)
       ? [{ name: field.name, path: field.options.path }]
@@ -226,16 +230,18 @@ export function FormBlock({
   spec,
   row,
   onClose,
+  confirmed = false,
 }: {
   plugin: string;
   spec: FormSpec;
   row?: EditedRow;
   onClose?: () => void;
+  confirmed?: boolean;
 }) {
   const scope = useScope();
-  const { currencyExponent: exponent } = useContext(FormatContext);
-  const initial = useMemo(() => initialValues(spec, exponent, row), [spec, exponent, row]);
-  const [state, dispatch] = useReducer(formReducer, initial, formStart);
+  const { currencyExponent: exponent, timeZone } = useContext(FormatContext);
+  const initial = () => initialValues(spec, exponent, currentDay(new Date(), timeZone), row);
+  const [state, dispatch] = useReducer(formReducer, null, () => formStart(initial()));
   const { choices, options } = selectChoices(spec, useLoadedOptions(plugin, spec));
   const events = formEvents({
     spec,
@@ -244,6 +250,7 @@ export function FormBlock({
     exponent,
     choices,
     initial,
+    confirmed,
     ...(row ? { row } : {}),
     submit: (body) => submitForm((url, init) => globalThis.fetch(url, init), plugin, spec, body),
     refresh: scope.refresh,

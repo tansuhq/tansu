@@ -1,0 +1,85 @@
+{
+  "name": "@tansuhq/plugin-debts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "tansu-plugin"
+  ],
+  "engines": {
+    "tansu": "0.x"
+  },
+  "exports": {
+    ".": {
+      "@tansuhq/source": "./src/index.ts",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tansuhq/contracts": "0.0.0",
+    "@tansuhq/sdk": "0.0.0",
+    "drizzle-orm": "1.0.0-rc.6"
+  },
+  "devDependencies": {
+    "@tansuhq/ui": "0.0.0"
+  },
+  "tansu": {
+    "manifest": 1,
+    "id": "debts",
+    "kind": "domain",
+    "provides": [
+      "liabilities@1",
+      "debts.ingest@1"
+    ],
+    "runtimes": [
+      "node",
+      "workerd"
+    ],
+    "migrations": "migrations",
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "overview",
+          "title": "debts:pages.overview",
+          "spec": "ui/overview.page.json"
+        },
+        {
+          "id": "balances",
+          "title": "debts:pages.balances",
+          "spec": "ui/balances.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "owed",
+          "title": "debts:kpi.owed",
+          "spec": "ui/owed.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "overview",
+          "icon": "scale",
+          "weight": 40,
+          "group": "debts:name"
+        },
+        {
+          "page": "balances",
+          "icon": "credit-card",
+          "weight": 41,
+          "group": "debts:name"
+        }
+      ]
+    }
+  }
+}

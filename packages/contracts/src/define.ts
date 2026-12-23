@@ -17,6 +17,8 @@ export type ContractDefinition<
   readonly id: Id;
   readonly kind: ContractKind;
   readonly cardinality: Cardinality;
+  /** A `multi` contract whose answers overlap: per call, the first provider with one that is not null wins. */
+  readonly priority?: true;
   readonly methods: Readonly<Methods>;
 };
 
@@ -39,6 +41,16 @@ export type MultiClient<C extends ContractDefinition> = {
   ) => Promise<{ provider: string; result: z.infer<C["methods"][M]["output"]> }[]>;
 };
 
+/** An answer and the provider it came from. */
+export type Answer<T> = { provider: string; result: T };
+
+/** What a consumer calls on a `multi` contract with `priority`: the first answer that is not null, or null. */
+export type PriorityClient<C extends ContractDefinition> = {
+  [M in keyof C["methods"]]: (
+    input: z.input<C["methods"][M]["input"]>,
+  ) => Promise<Answer<NonNullable<z.infer<C["methods"][M]["output"]>>> | null>;
+};
+
 const CONTRACT_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*@[1-9][0-9]*$/;
 const METHOD = /^[a-z][A-Za-z0-9]*$/;
 
@@ -50,6 +62,8 @@ export function defineContract<const Id extends string, const Methods extends Re
     throw new Error(`defineContract: ${definition.id}: unknown kind ${definition.kind}`);
   if (!["single", "multi"].includes(definition.cardinality))
     throw new Error(`defineContract: ${definition.id}: unknown cardinality ${definition.cardinality}`);
+  if (definition.priority && definition.cardinality !== "multi")
+    throw new Error(`defineContract: ${definition.id}: only a multi contract has a priority`);
   const names = Object.keys(definition.methods);
   if (names.length === 0) throw new Error(`defineContract: ${definition.id}: a contract has at least one method`);
   for (const name of names) {
@@ -59,7 +73,7 @@ export function defineContract<const Id extends string, const Methods extends Re
     if (typeof method?.input?.safeParse !== "function" || typeof method.output?.safeParse !== "function")
       throw new Error(`defineContract: ${definition.id}.${name} needs zod input and output schemas`);
   }
-  if (definition.kind === "ingestion" && (names.length !== 1 || names[0] !== "ingest"))
-    throw new Error(`defineContract: ${definition.id}: an ingestion contract has one method, ingest`);
+  if (definition.kind === "ingestion" && names.sort().join() !== "ingest,release")
+    throw new Error(`defineContract: ${definition.id}: an ingestion contract has two methods, ingest and release`);
   return Object.freeze({ ...definition, methods: Object.freeze({ ...definition.methods }) });
 }

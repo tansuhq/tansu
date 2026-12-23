@@ -1,0 +1,159 @@
+import { IsoDateSchema } from "@tansuhq/contracts";
+import {
+  type FormBody,
+  type HostApi,
+  isId,
+  type PageQuery,
+  type Refusal,
+  readPageQuery,
+  type SortKind,
+  writeCursor,
+} from "@tansuhq/sdk";
+import { and, asc, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
+import type { CategoryStore } from "./categories.ts";
+import { fieldErrors, readSpending, type SpendingFields } from "./fields.ts";
+import { inRange, RANGE_PROBLEM, type Range, readRange } from "./range.ts";
+import { categories, transactions } from "./schema.ts";
+
+// What each sortable column orders by. Never NULL, so a cursor can always
+// compare; rows with equal values go by id, which makes the order total.
+const SORTS = {
+  date: sql<string>`${transactions.date}`,
+  amount: sql<number>`${transactions.amount}`.mapWith(Number),
+  category: sql<string>`${categories.nameKey}`,
+  merchant: sql<string>`lower(coalesce(${transactions.merchant}, ''))`,
+};
+type Sort = keyof typeof SORTS;
+const SORT_KINDS: Record<Sort, SortKind> = { date: "text", amount: "integer", category: "text", merchant: "text" };
+
+export type TransactionQuery = Range &
+  PageQuery<Sort> & {
+    categoryId: number | null;
+    /** The exact name, as stored. */
+    merchant: string | null;
+  };
+
+/** The query string of `GET /transactions`, checked; a string says what is wrong with it. */
+export function readTransactionQuery(query: Record<string, string | undefined>): TransactionQuery | string {
+  // A filter left empty is one the user did not set.
+  const given = (name: string) => query[name] || null;
+  const page = readPageQuery(query, SORT_KINDS, "date");
+  if (typeof page === "string") return page;
+  const range = readRange(query);
+  if (!range) return RANGE_PROBLEM;
+  const category = given("categoryId");
+  const categoryId = category === null ? null : Number(category);
+  if (categoryId !== null && !isId(categoryId)) return "categoryId is a category's id";
+  return { ...page, ...range, categoryId, merchant: null };
+}
+
+type Values = SpendingFields & Pick<typeof transactions.$inferSelect, "date" | "precision">;
+type Versioned = { id: number; version: number };
+
+export type TransactionStore = ReturnType<typeof transactionStore>;
+
+/** `changed` hears the months each write touched. */
+export function transactionStore(
+  { db }: Pick<HostApi, "db">,
+  { ready, find: findCategory }: CategoryStore,
+  changed: (months: string[]) => void,
+) {
+  const find = async (id: number) => (await db.select().from(transactions).where(eq(transactions.id, id)).limit(1))[0];
+
+  /** The body of a write as a row's values, or every field that is wrong with it. */
+  const readValues = async (body: FormBody, current?: Values): Promise<{ values: Values } | Refusal> => {
+    const errors = fieldErrors();
+    const { date } = body;
+    if (!IsoDateSchema.safeParse(date).success) errors.add("date", "date");
+    const spending = await readSpending(body, { find: findCategory }, errors);
+    if (errors.any()) return { refused: "invalid", fields: errors.fields };
+    // The form has no field for it: a date left as it was keeps its precision.
+    const precision = current && current.date === date ? current.precision : "day";
+    return { values: { ...spending, date: date as string, precision } };
+  };
+
+  /** The row a write names, if it is there, at that version and entered by hand. */
+  const editable = async ({ id, version }: Versioned) => {
+    const row = await find(id);
+    if (!row) return { refused: "missing" } as const;
+    if (row.source !== null) return { refused: "read_only" } as const;
+    return row.version === version ? row : ({ refused: "stale" } as const);
+  };
+  const at = ({ id, version }: Versioned) =>
+    and(eq(transactions.id, id), eq(transactions.version, version), isNull(transactions.source));
+
+  return {
+    async list({ sort, direction, limit, after, from, to, categoryId, merchant }: TransactionQuery) {
+      await ready();
+      const by = SORTS[sort];
+      const [order, compare] = direction === "asc" ? [asc, sql.raw(">")] : [desc, sql.raw("<")];
+      const where: (SQL | undefined)[] = [
+        ...inRange({ from, to }),
+        categoryId === null ? undefined : eq(transactions.categoryId, categoryId),
+        merchant === null ? undefined : eq(transactions.merchant, merchant),
+        after === null ? undefined : sql`(${by}, ${transactions.id}) ${compare} (${after[0]}, ${after[1]})`,
+      ];
+      const found = await db
+        .select({
+          id: transactions.id,
+          version: transactions.version,
+          date: transactions.date,
+          precision: transactions.precision,
+          amount: transactions.amount,
+          categoryId: transactions.categoryId,
+          category: categories.name,
+          merchant: transactions.merchant,
+          description: transactions.description,
+          source: transactions.source,
+          externalId: transactions.externalId,
+          sortValue: by,
+        })
+        .from(transactions)
+        .innerJoin(categories, eq(categories.id, transactions.categoryId))
+        .where(and(...where))
+        .orderBy(order(by), order(transactions.id))
+        .limit(limit + 1);
+      const page = found.slice(0, limit);
+      const last = found.length > limit ? page.at(-1) : undefined;
+      return {
+        rows: page.map(({ sortValue, ...row }) => row),
+        nextCursor: last ? writeCursor(last.sortValue, last.id) : null,
+      };
+    },
+
+    async add(body: FormBody): Promise<{ id: number } | Refusal> {
+      await ready();
+      const read = await readValues(body);
+      if ("refused" in read) return read;
+      const [row] = await db.insert(transactions).values(read.values).returning({ id: transactions.id });
+      changed([read.values.date.slice(0, 7)]);
+      return row as { id: number };
+    },
+
+    async change(target: Versioned, body: FormBody): Promise<Versioned | Refusal> {
+      await ready();
+      const current = await editable(target);
+      if ("refused" in current) return current;
+      const read = await readValues(body, current);
+      if ("refused" in read) return read;
+      const written = await db
+        .update(transactions)
+        .set({ ...read.values, version: target.version + 1 })
+        .where(at(target))
+        .returning({ id: transactions.id, version: transactions.version });
+      if (!written[0]) return { refused: "stale" };
+      changed([...new Set([current.date.slice(0, 7), read.values.date.slice(0, 7)])].sort());
+      return written[0];
+    },
+
+    async remove(target: Versioned): Promise<{ id: number } | Refusal> {
+      await ready();
+      const current = await editable(target);
+      if ("refused" in current) return current;
+      const removed = await db.delete(transactions).where(at(target)).returning({ id: transactions.id });
+      if (!removed[0]) return { refused: "stale" };
+      changed([current.date.slice(0, 7)]);
+      return removed[0];
+    },
+  };
+}

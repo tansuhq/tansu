@@ -1,0 +1,27 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "expenses:tables.categories",
+  "data": {
+    "path": "categories"
+  },
+  "columns": [
+    {
+      "field": "name",
+      "label": "expenses:fields.name",
+      "sortable": true
+    },
+    {
+      "field": "fixed",
+      "label": "expenses:fields.fixed",
+      "sortable": true
+    }
+  ],
+  "empty": "expenses:empty.categories",
+  "edit": {
+    "form": "ui/edit-category.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-category.form.json"
+  }
+}

@@ -4,7 +4,10 @@
     "rootDir": ".",
     "outDir": "dist",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": []
+    "types": [],
+    "jsx": "react-jsx",
+    "resolveJsonModule": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "src/**/*.json", "test"],
+  "references": [{ "path": "../sdk" }]
 }

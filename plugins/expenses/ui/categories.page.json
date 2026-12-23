@@ -1,0 +1,21 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "expenses:pages.categories",
+  "blocks": [
+    {
+      "block": "ui/add-category.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/categories.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

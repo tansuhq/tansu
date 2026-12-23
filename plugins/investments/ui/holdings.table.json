@@ -1,0 +1,90 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "investments:tables.holdings",
+  "data": {
+    "path": "holdings"
+  },
+  "columns": [
+    {
+      "field": "name",
+      "label": "investments:fields.name",
+      "sortable": true
+    },
+    {
+      "field": "units",
+      "label": "investments:fields.units",
+      "format": "number",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "price",
+      "label": "investments:fields.price",
+      "format": "number",
+      "align": "end",
+      "decimals": 2
+    },
+    {
+      "field": "priceDate",
+      "label": "investments:fields.priceDate",
+      "format": "date",
+      "sortable": true
+    },
+    {
+      "field": "cost",
+      "label": "investments:fields.cost",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "value",
+      "label": "investments:fields.value",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "gain",
+      "label": "investments:fields.gain",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "gainRate",
+      "label": "investments:fields.gainRate",
+      "format": "percent",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "note",
+      "label": "investments:fields.note",
+      "values": [
+        {
+          "value": "currency",
+          "label": "investments:notes.currency"
+        },
+        {
+          "value": "unavailable",
+          "label": "investments:notes.unavailable"
+        },
+        {
+          "value": "oversold",
+          "label": "investments:notes.oversold"
+        },
+        {
+          "value": "noPrice",
+          "label": "investments:notes.noPrice"
+        }
+      ]
+    }
+  ],
+  "sort": {
+    "field": "value",
+    "direction": "desc"
+  },
+  "empty": "investments:empty.holdings"
+}

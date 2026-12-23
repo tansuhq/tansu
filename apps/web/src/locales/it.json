@@ -11,6 +11,7 @@
   },
   "nav": {
     "label": "Principale",
+    "menu": "Menu",
     "home": "Home",
     "settings": "Impostazioni",
     "failed": "Non è stato possibile caricare le pagine dei plugin."
@@ -390,6 +391,13 @@
       "badge": "Da controllare dopo l'aggiornamento",
       "notice": "L'aggiornamento del plugin non accetta più alcune impostazioni salvate. Il plugin usa il loro valore predefinito, o nessuno, finché non salvi questo modulo. Non è stato cancellato nulla.",
       "removed": "Non più usate, rimosse al prossimo salvataggio: {{fields}}"
+    },
+    "priorities": {
+      "title": "Chi risponde per primo",
+      "help": "Più di un plugin fornisce questi dati. Si chiede prima al primo dell'elenco, e al successivo solo se non ha una risposta.",
+      "up": "Sposta {{plugin}} in alto",
+      "down": "Sposta {{plugin}} in basso",
+      "failed": "Non è stato possibile salvare l'ordine."
     }
   },
   "page": {
@@ -419,7 +427,16 @@
     "table": {
       "actions": "Azioni",
       "edit": "Modifica",
-      "source": "Origine"
+      "source": "Origine",
+      "remove": "Elimina",
+      "yes": "Sì",
+      "no": "No"
+    },
+    "filters": {
+      "from": "Da",
+      "to": "A",
+      "all": "Tutte",
+      "period": "Periodo"
     }
   },
   "validation": {

@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "fi:kpi.progress",
+  "data": {
+    "path": "kpi/progress"
+  },
+  "format": "percent",
+  "decimals": 1,
+  "good": "up"
+}

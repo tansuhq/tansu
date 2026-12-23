@@ -131,6 +131,19 @@ describe("createHarness", () => {
     harness.close();
   });
 
+  it("runs an MCP tool, checking what goes in", async () => {
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides });
+    harness.sql.exec("INSERT INTO tide_log_entries (harbour, day, height_cm) VALUES ('Eastmere', '2030-01-01', 40)");
+    expect(await harness.runTool("tides", { harbour: "Eastmere" })).toMatchObject({
+      ok: true,
+      value: { harbour: "Eastmere", tides: 1 },
+    });
+    expect(await harness.runTool("tides", { harbour: "Nowhere" })).toMatchObject({ code: "refused" });
+    expect(await harness.runTool("tides")).toMatchObject({ code: "invalid_input" });
+    await expect(harness.runTool("waves")).rejects.toThrow(/no MCP tool waves/);
+    harness.close();
+  });
+
   it("tells when a job would next run, from its fixed clock and the instance's time zone", async () => {
     const harness = await createHarness({
       dir,
@@ -179,6 +192,59 @@ describe("createHarness", () => {
     expect(await moon.phase({ day: "2030-01-15" })).toEqual([{ provider: "test-provider", result: { phase: 0.5 } }]);
     expect(() => harness.api.contracts.get("unknown@1")).toThrow(/does not declare/);
     harness.close();
+  });
+
+  it("answers a multi contract the plugin provides and reads with the plugin itself, then the fake", async () => {
+    const root = mkdtempSync(join(tmpdir(), "harness-"));
+    const write = (own: string) =>
+      writeFileSync(
+        join(root, "package.json"),
+        JSON.stringify({
+          name: "tansu-plugin-sums",
+          version: "1.0.0",
+          type: "module",
+          license: "MIT",
+          exports: { ".": "./index.js" },
+          engines: { tansu: ">=0.0.0" },
+          tansu: { manifest: 1, id: "sums", kind: "domain", runtimes: ["node"], provides: [own], optional: [own] },
+        }),
+      );
+    const plugin = definePlugin({
+      setup: (api) => api.provide("moon-phase@1", { phase: () => ({ phase: 1 }) }),
+    });
+    const ask = async (providers = {}) => {
+      const harness = await createHarness({ dir: root, plugin, contracts, providers });
+      const moon = harness.api.contracts.get("moon-phase@1") as unknown as { phase(i: unknown): Promise<unknown> };
+      const answer = await moon.phase({ day: "2030-01-15" });
+      harness.close();
+      return answer;
+    };
+    write("moon-phase@1");
+    const own = { provider: "sums", result: { phase: 1 } };
+    expect(await ask()).toEqual([own]);
+    const fake = { "moon-phase@1": { phase: () => ({ phase: 0.5 }) } };
+    expect(await ask(fake)).toEqual([own, { provider: "test-provider", result: { phase: 0.5 } }]);
+
+    // With a priority, the first of the two that knows.
+    const output = z.object({ phase: z.number() }).nullable();
+    const phase = { input: z.object({ day: z.iso.date() }), output };
+    const ranked = defineContract({
+      ...{ id: "moon-phase@1", kind: "query", cardinality: "multi", priority: true },
+      methods: { phase },
+    });
+    const known = new Map([[ranked.id, ranked]]);
+    const first = async (own: object | null) => {
+      const plugin = definePlugin({ setup: (api) => api.provide("moon-phase@1", { phase: () => own }) });
+      const harness = await createHarness({ dir: root, plugin, contracts: known, providers: fake });
+      const client = harness.api.contracts.get("moon-phase@1") as { phase(i: unknown): Promise<unknown> };
+      const answer = await client.phase({ day: "2030-01-15" });
+      harness.close();
+      return answer;
+    };
+    expect(await first({ phase: 1 })).toEqual(own);
+    expect(await first(null)).toEqual({ provider: "test-provider", result: { phase: 0.5 } });
+    write("tide-log@1");
+    await expect(ask()).rejects.toThrow(/cannot be in both provides and optional/);
   });
 
   it("refuses what the core would refuse", async () => {

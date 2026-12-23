@@ -118,9 +118,30 @@ describe("the export and import routes on the toy plugins", () => {
     );
     const files = unzip(new Uint8Array(await response.arrayBuffer()));
     expect([...files.keys()].sort()).toEqual([
+      "csv.json",
+      "csv/imports.json",
+      "debts.json",
+      "debts/balances.csv",
+      "debts/liabilities.csv",
+      "expenses.json",
+      "expenses/categories.csv",
+      "expenses/recurring.csv",
+      "expenses/transactions.csv",
+      "google-sheets.json",
+      "google-sheets/links.json",
       "greeting-consumer.json",
       "greeting-consumer/names.csv",
       "greeting-consumer/stats.json",
+      "income.json",
+      "income/entries.csv",
+      "income/sources.csv",
+      "investments.json",
+      "investments/instruments.csv",
+      "investments/prices.csv",
+      "investments/transactions.csv",
+      "net-worth.json",
+      "net-worth/accounts.csv",
+      "net-worth/balances.csv",
     ]);
     expect(files.get("greeting-consumer/names.csv")?.split("\r\n")[0]).toBe("id,name,version");
 

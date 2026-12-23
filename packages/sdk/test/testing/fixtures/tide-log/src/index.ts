@@ -1,5 +1,7 @@
 import { integer, text } from "drizzle-orm/sqlite-core";
+import { z } from "zod";
 import { definePlugin } from "../../../../../src/host-api.ts";
+import { ToolRefusedError } from "../../../../../src/mcp.ts";
 import { tables } from "../../../../../src/tables.ts";
 
 // A synthetic plugin for the harness tests: a log of tide heights per harbour.
@@ -32,6 +34,16 @@ export default definePlugin({
     });
     api.schedule("daily-log", { every: "day", at: "06:00" }, async ({ now }) => {
       api.logger.info("daily run", { at: now.toISOString() });
+    });
+    api.mcpTool({
+      name: "tides",
+      description: "The number of tides logged for one harbour.",
+      input: z.strictObject({ harbour: z.string().min(1) }),
+      run: async ({ harbour }) => {
+        const rows = (await api.db.select().from(entries)).filter((row) => row.harbour === harbour);
+        if (!rows.length) throw new ToolRefusedError(`no harbour named ${harbour}`);
+        return { harbour, tides: rows.length };
+      },
     });
     api.routes((app) => {
       app.get("/entries", async (c) => c.json({ entries: await api.db.select().from(entries), seen }));

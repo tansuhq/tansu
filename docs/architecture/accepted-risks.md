@@ -73,3 +73,10 @@ Entry numbers are stable. An allowlisted dependency-audit advisory gets an entry
 - **Why accepted.** The key to encrypt them would live on the same volume or in an environment variable the same person controls, so encryption would protect against little; and the database already holds the financial data those secrets give access to. Encryption is cryptography, which needs a human design review ([plugin API](../plugin-api.md#configuration)).
 - **Limits.** Secrets are write-only through the API and replaced with `[secret]` in every log line the server writes ([plugin API](../plugin-api.md#configuration)); they are redacted from the diagnostics bundle. The database download and every backup still hold them.
 - **Trigger.** Backups leave the volume (an off-box target, AR-9), or a user asks to share a backup for support.
+
+## AR-11. yahoo-prices reads an undocumented endpoint that Yahoo's terms do not open to it
+
+- **Risk.** Yahoo's terms of service refuse collecting its data by automated means without prior permission, and the endpoint has no documentation or promise of stability. A user who turns the plugin on may be blocked, and prices can stop from one day to the next.
+- **Why accepted.** There is no free, documented source of daily closes for every exchange a user may need. The maintainer decided on 2026-12-23 to ship the plugin switched off rather than leave it out.
+- **Limits.** No request is made until an admin reads the notice in the settings and turns it on. Requests carry the symbols only, under an honest user agent. The cache answers when Yahoo does not (rule 28), and `investments` works with prices entered by hand.
+- **Trigger.** Yahoo objects or changes its terms, a documented source with free daily closes appears, or a user reports a block.

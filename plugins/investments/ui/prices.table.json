@@ -1,0 +1,51 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "investments:tables.prices",
+  "data": {
+    "path": "prices",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      },
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "columns": [
+    {
+      "field": "date",
+      "label": "investments:fields.date",
+      "format": "date",
+      "sortable": true
+    },
+    {
+      "field": "instrument",
+      "label": "investments:fields.instrument",
+      "sortable": true
+    },
+    {
+      "field": "price",
+      "label": "investments:fields.price",
+      "format": "number",
+      "align": "end",
+      "decimals": 4
+    }
+  ],
+  "sort": {
+    "field": "date",
+    "direction": "desc"
+  },
+  "paging": "cursor",
+  "empty": "investments:empty.prices",
+  "edit": {
+    "form": "ui/edit-price.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-price.form.json"
+  }
+}

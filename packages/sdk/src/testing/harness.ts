@@ -1,7 +1,8 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { CONTRACTS, type ContractDefinition, validatingClient } from "@tansuhq/contracts";
+import { type Answer, CONTRACTS, type ContractDefinition, firstAnswer, validatingClient } from "@tansuhq/contracts";
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { Hono, type MiddlewareHandler } from "hono";
 import semver from "semver";
@@ -31,7 +32,9 @@ import type {
 } from "../host-api.ts";
 import { createHttpClient } from "../http.ts";
 import { type PluginManifest, PluginManifestSchema } from "../manifest.ts";
+import { checkTool, runTool, type ToolOutcome } from "../mcp.ts";
 import { hasRole } from "../roles.ts";
+import { isolateTransactions, runTransaction } from "../transaction.ts";
 
 // @tansuhq/sdk/testing (docs/plugin-api.md, Testing a plugin): runs one
 // plugin's setup against an in-memory SQLite with its migrations applied, a
@@ -45,6 +48,7 @@ export const TEST_INSTANCE: Instance = Object.freeze({
   currencyExponent: 2,
   numberLocale: "en-US",
   timeZone: "UTC",
+  language: "en",
 });
 export const TEST_NOW = "2030-01-15T09:30:00.000Z";
 /** The user a request runs as unless the test says otherwise. */
@@ -100,6 +104,8 @@ export type Harness = {
   /** The plugin's jobs, with their cadences checked as the server checks them. */
   schedules: ScheduledJob[];
   mcpTools: McpTool[];
+  /** Runs the MCP tool registered as `name` (no prefix), its input and its answer checked as the server checks them. */
+  runTool(name: string, input?: unknown): Promise<ToolOutcome>;
   /** Runs the job named `name` at the clock's time, as the server's scheduler would. */
   runJob(name: string): Promise<void>;
   /** The plugin's export, as the instance's export zip holds it; throws when it registered none. */
@@ -168,6 +174,10 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
   };
   for (const contractId of [...(manifest.provides ?? []), ...(manifest.requires ?? []), ...(manifest.optional ?? [])])
     contractOf(contractId);
+  const own = (manifest.provides ?? []).find(
+    (contractId) => manifest.optional?.includes(contractId) && contractOf(contractId).cardinality === "single",
+  );
+  if (own) throw new Error(`harness: ${own} has a single provider: it cannot be in both provides and optional`);
   const missing = (manifest.requires ?? []).filter((contractId) => !fakes[contractId]);
   if (missing.length > 0) throw new Error(`harness: ${id} requires ${missing.join(", ")}: pass a fake provider`);
 
@@ -180,6 +190,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     throw error;
   }
   const db = drizzle({ client }) as unknown as HostApi["db"];
+  isolateTransactions(db, new AsyncLocalStorage());
 
   let now = new Date(options.now ?? TEST_NOW);
   const instance = Object.freeze({ ...TEST_INSTANCE, ...options.instance });
@@ -241,9 +252,9 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
       provided.set(contractId, implementation as Implementation);
     }),
-    ingest: during("ingest", (contractId, handler) => {
+    ingest: during("ingest", (contractId, implementation) => {
       if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
-      provided.set(contractId, { ingest: handler as (input: never) => unknown });
+      provided.set(contractId, implementation as Implementation);
     }),
     routes: during("routes", (mount) => routes.push(mount)),
     schedule: during("schedule", (name, cadence, job) => {
@@ -252,7 +263,10 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       if (typeof job !== "function") throw new TypeError(`${id}: job ${name} has no handler`);
       schedules.push({ name, cadence: checkCadence(cadence), job });
     }),
-    mcpTool: during("mcpTool", (tool) => mcpTools.push(tool as McpTool)),
+    mcpTool: during("mcpTool", (tool) => {
+      checkTool(tool as McpTool, mcpTools);
+      mcpTools.push(tool as McpTool);
+    }),
     exportData: during("exportData", (handler) => {
       if (typeof handler !== "function") throw new TypeError(`${id}: exportData needs a handler`);
       if (exporter) throw new Error(`${id}: exportData is registered twice`);
@@ -269,6 +283,7 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     }),
     plugin: Object.freeze({ id, version: "0.0.0-test" }),
     db,
+    transaction: (fn) => runTransaction(db, fn),
     get config() {
       return config;
     },
@@ -276,8 +291,37 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       get(contractId) {
         if (!declares("requires", contractId) && !declares("optional", contractId))
           throw new Error(`${id}: does not declare ${contractId} in requires or optional`);
+        const contract = contractOf(contractId);
         const fake = fakes[contractId];
-        return fake ? validatingClient(contractOf(contractId), fake as never, "test-provider") : null;
+        // A plugin that provides a multi contract is one of its providers.
+        const providers = [
+          ...(declares("provides", contractId)
+            ? [validatingClient(contract, provided.get(contractId) as never, id)]
+            : []),
+          ...(fake ? [validatingClient(contract, fake as never, "test-provider")] : []),
+        ];
+        if (providers.length < 2) return providers[0] ?? null;
+        if (contract.priority)
+          return Object.freeze(
+            Object.fromEntries(
+              Object.keys(contract.methods).map((method) => [
+                method,
+                async (input: unknown) =>
+                  // Each client already names its provider: keep that answer whole.
+                  ((await firstAnswer([id, "test-provider"], async (index) => providers[index]?.[method]?.(input)))
+                    ?.result as Answer<unknown> | undefined) ?? null,
+              ]),
+            ),
+          );
+        return Object.freeze(
+          Object.fromEntries(
+            Object.keys(contract.methods).map((method) => [
+              method,
+              async (input: unknown) =>
+                (await Promise.all(providers.map((client) => client[method]?.(input) as Promise<unknown[]>))).flat(),
+            ]),
+          ),
+        );
       },
     },
     emit(event, payload) {
@@ -386,6 +430,11 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     logs,
     schedules,
     mcpTools,
+    async runTool(name, input) {
+      const tool = mcpTools.find((candidate) => candidate.name === name);
+      if (!tool) throw new Error(`${id}: no MCP tool ${name}`);
+      return runTool(tool, input, { signal: controller.signal });
+    },
     async runJob(name) {
       await scheduled(name).job({ signal: controller.signal, now: new Date(now) });
     },

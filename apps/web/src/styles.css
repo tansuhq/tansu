@@ -1,3 +1,11 @@
 @import "tailwindcss";
 @import "@tansuhq/ui/tokens.css";
 @import "@tansuhq/theme-default/theme.css";
+
+/* The browser's own controls, such as a date picker's icon, follow the mode. */
+:root {
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  color-scheme: dark;
+}

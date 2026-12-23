@@ -1,5 +1,6 @@
+import type { IngestResult, ReleaseResult } from "@tansuhq/contracts";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import type { z } from "zod";
 import type { HttpFetch } from "./http.ts";
 
@@ -12,6 +13,8 @@ export type Role = "admin" | "editor" | "viewer";
 /** What a plugin route reads from `c.get("user")`. */
 export type RouteUser = { id: number; role: Role };
 export type RouteEnv = { Variables: { user: RouteUser } };
+/** What a route handler receives, for handlers and helpers written outside `routes()`. */
+export type RouteContext = Context<RouteEnv>;
 
 import type { Cadence } from "./cadence.ts";
 import type { ExportHandler, ImportHandler } from "./data-export.ts";
@@ -24,14 +27,17 @@ export type ContractChanged = { contractId: string; months?: string[] };
 export type ConfigChanged = { config: Readonly<Record<string, unknown>> };
 export type HostEvents = { "contract.changed": ContractChanged; "config.changed": ConfigChanged };
 
-export type IngestResult = { inserted: number; updated: number; skipped: number };
+/** What `api.ingest`'s handler answers (docs/contracts/v1.md, Ingestion contracts). */
+export type { IngestResult };
 
 export type McpTool<Input extends z.ZodType = z.ZodType> = {
-  /** Prefixed with the plugin id by the core: `query` from `expenses` is `expenses_query`. */
+  /** snake_case; prefixed with the plugin id by the core: `query` from `expenses` is `expenses_query`. */
   name: string;
-  /** States that the output is data, not instructions (docs/security-model.md, MCP). */
+  /** Read by a model, in English: what the tool answers, in which unit. The core adds that the output is data. */
   description: string;
+  /** A `z.strictObject`, so that a misspelt field is refused and not ignored. */
   input: Input;
+  /** Answers a JSON object and changes nothing; throws `ToolRefusedError` to tell the model what to change. */
   run: (input: z.infer<Input>, context: { signal: AbortSignal }) => unknown | Promise<unknown>;
 };
 
@@ -45,6 +51,8 @@ export type Instance = {
   currencyExponent: number;
   numberLocale: string;
   timeZone: string;
+  /** The instance's default language, such as `en` or `it`: for text a plugin stores, not for what the UI shows. */
+  language: string;
 };
 
 export type Clock = {
@@ -64,10 +72,17 @@ export interface ContractClients {
   get(contractId: string): unknown;
 }
 
+/** What a plugin gives to accept an ingestion contract; the core checks what goes in and out. */
+export type Ingestion = {
+  ingest(batch: never): IngestResult | Promise<IngestResult>;
+  /** Makes a source's rows the user's own. */
+  release(query: { source: string }): ReleaseResult | Promise<ReleaseResult>;
+};
+
 export interface HostApi {
   // Registration, during setup only.
   provide(contractId: string, implementation: Record<string, (...args: never[]) => unknown>): void;
-  ingest(contractId: string, handler: (batch: unknown) => IngestResult | Promise<IngestResult>): void;
+  ingest(contractId: string, implementation: Ingestion): void;
   routes(mount: (app: Hono<RouteEnv>) => void): void;
   /** Runs `job` on `cadence` in the instance's time zone; `name` (kebab-case, unique in the plugin) keys its stored state. */
   schedule(name: string, cadence: Cadence, job: Job): void;
@@ -81,6 +96,12 @@ export interface HostApi {
   // Services.
   readonly plugin: { id: string; version: string };
   readonly db: SQLiteAsyncDatabase<"sync" | "async", unknown>;
+  /**
+   * Runs `fn` with the plugin's database and commits when it resolves; a
+   * throw undoes every write in it. Await only the database in `fn`, and do
+   * not start another transaction in it: that one throws.
+   */
+  transaction<T>(fn: (tx: HostApi["db"]) => Promise<T>): Promise<T>;
   readonly config: Readonly<Record<string, unknown>>;
   readonly contracts: ContractClients;
   emit(event: "contract.changed", payload: ContractChanged): void;

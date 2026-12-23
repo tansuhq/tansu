@@ -6,7 +6,6 @@ import {
   chartDataSchema,
   DataBindingSchema,
   dataUrl,
-  editForm,
   FieldErrorsSchema,
   FormSpecSchema,
   KpiDataSchema,
@@ -16,11 +15,13 @@ import {
   MAX_CHART_SERIES,
   MAX_FORM_FIELDS,
   MAX_PAGE_BLOCKS,
+  MAX_PAGE_FILTERS,
   MAX_TABLE_COLUMNS,
   MAX_TABLE_ROWS,
   OptionsDataSchema,
   PageSpecFileSchema,
   resolveSpec,
+  rowForm,
   TableDataSchema,
   TableSpecSchema,
   UnavailableSchema,
@@ -114,6 +115,14 @@ const table = {
 };
 
 describe("table spec", () => {
+  it("lets a column name its values, each with an i18n key", () => {
+    const naming = (values: unknown) =>
+      TableSpecSchema.safeParse({ ...table, columns: [{ field: "date", label: "x:kind", values }] }).success;
+    expect(naming([{ value: "work", label: "x:kinds.work" }])).toBe(true);
+    expect(naming([{ value: "work", label: "Work" }])).toBe(false);
+    expect(naming([])).toBe(false);
+  });
+
   it("accepts a table, as a block, in a page and as a widget", () => {
     expect(TableSpecSchema.parse(table)).toEqual(table);
     expect(BlockSpecSchema.safeParse(table).success).toBe(true);
@@ -216,6 +225,12 @@ describe("form spec", () => {
       field({ input: "text", min: 1 }),
       field({ input: "number", min: 5, max: 1 }),
       field({ input: "text", placeholder: "x" }),
+      field({ input: "text", default: "x" }),
+      field({ input: "date", default: "2030-01-01" }),
+      field({ input: "date", default: "this-month" }),
+      field({ input: "month", default: "today" }),
+      field({ input: "select", options: [{ value: 1, label: "ledger:x" }], default: "1" }),
+      field({ input: "select", options: { path: "categories/options" }, default: 1 }),
       { ...form, fields: [] },
       {
         ...form,
@@ -231,6 +246,15 @@ describe("form spec", () => {
       { ...form, submit: { ...form.submit, path: "/api/_tansu/users" } },
     ])
       expect(FormSpecSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+
+  it("takes a start for a date, a month and a static select", () => {
+    const fields = [
+      { name: "a", label: "ledger:a", input: "date", default: "today" },
+      { name: "b", label: "ledger:b", input: "month", default: "this-month" },
+      { name: "c", label: "ledger:c", input: "select", options: [{ value: 1, label: "ledger:x" }], default: 1 },
+    ];
+    expect(FormSpecSchema.parse({ ...form, fields }).fields).toEqual(fields);
   });
 
   it("checks a select's loaded options and a 422's fields", () => {
@@ -400,6 +424,7 @@ describe("a table's edit form", () => {
       spec: 1,
       type: "page",
       title: "ledger:pages.p",
+      filters: [{ id: "period", input: "month-range" }],
       blocks: [
         { block: "ui/entries.table.json" },
         { block: { ...table, edit: { form: "ui/edit.form.json" } } },
@@ -437,9 +462,9 @@ describe("a table's edit form", () => {
   });
 
   it("gives the shell the form only once it is read in", () => {
-    expect(editForm({ edit: { form } } as never)).toEqual(form);
-    expect(editForm({ edit: { form: "ui/edit.form.json" } } as never)).toBeNull();
-    expect(editForm({})).toBeNull();
+    expect(rowForm({ edit: { form } } as never, "edit")).toEqual(form);
+    expect(rowForm({ edit: { form: "ui/edit.form.json" } } as never, "edit")).toBeNull();
+    expect(rowForm({ edit: { form } } as never, "remove")).toBeNull();
   });
 });
 
@@ -523,5 +548,104 @@ describe("resolveSpec", () => {
     });
     expect(resolveSpec("page", "ui/nope.json", read)).toEqual({ ok: false, reason: "ui/nope.json: not found" });
     expect(resolveSpec("page", "ui/balance.kpi.json", read).ok).toBe(false);
+  });
+});
+
+describe("page filters", () => {
+  const period = { id: "period", input: "month-range", default: { last: 12 } };
+  const nature = {
+    id: "nature",
+    input: "select",
+    label: "ledger:fields.nature",
+    options: [{ value: "fixed", label: "ledger:nature.fixed" }],
+    default: "fixed",
+  };
+  const page = (filters: unknown, params: Record<string, unknown> = {}) => ({
+    spec: 1,
+    type: "page",
+    title: "ledger:pages.p",
+    filters,
+    blocks: [{ block: { ...kpi, data: { path: "kpi/balance", params } } }],
+  });
+  const resolve = (spec: unknown) => resolveSpec("page", "ui/p.page.json", () => spec);
+
+  it("accepts a month range and a select, with static or loaded options", () => {
+    const loaded = { id: "category", input: "select", label: "ledger:fields.category", options: { path: "options" } };
+    const filters = [period, nature, loaded];
+    const params = {
+      from: { filter: "period.from" },
+      to: { filter: "period.to" },
+      nature: { filter: "nature.value" },
+      categoryId: { filter: "category.value" },
+    };
+    expect(resolve(page(filters, params))).toMatchObject({ ok: true, spec: { filters } });
+    expect(resolve(page([{ id: "period", input: "month-range" }])).ok).toBe(true);
+  });
+
+  it("rejects bad ids, shared ids, bad defaults, literal text and too many", () => {
+    for (const bad of [
+      [{ ...period, id: "a.b" }],
+      [period, { ...nature, id: "period" }],
+      [{ ...period, default: { last: 0 } }],
+      [{ ...period, default: { first: 1 } }],
+      [{ ...nature, default: "odd" }],
+      [{ ...nature, label: "Nature" }],
+      [{ ...nature, options: [] }],
+      [{ id: "q", input: "text", label: "ledger:q" }],
+      Array.from({ length: MAX_PAGE_FILTERS + 1 }, (_, index) => ({ ...period, id: `p${index}` })),
+    ])
+      expect(PageSpecFileSchema.safeParse(page(bad)).success, JSON.stringify(bad).slice(0, 80)).toBe(false);
+  });
+
+  it("refuses a param that names a filter, or a part of one, the page lacks", () => {
+    for (const filter of ["category.value", "period.value", "period"]) {
+      const resolved = resolve(page([period], { x: { filter } }));
+      expect(resolved, filter).toMatchObject({ ok: false });
+    }
+    expect(resolve(page(undefined, { from: { filter: "period.from" } }))).toEqual({
+      ok: false,
+      reason: "ui/p.page.json: a param names period.from, a filter the page lacks",
+    });
+  });
+});
+
+describe("a table's remove form", () => {
+  const remove = {
+    spec: 1,
+    type: "form",
+    title: "ledger:forms.remove",
+    fields: [],
+    submit: { method: "DELETE", path: "entries", label: "ledger:actions.remove" },
+  };
+  const files: Record<string, unknown> = {
+    "ui/remove.form.json": remove,
+    "ui/edit.form.json": form,
+    "ui/both.table.json": { ...table, edit: { form: "ui/edit.form.json" }, remove: { form: "ui/remove.form.json" } },
+    "ui/wrong.table.json": { ...table, remove: { form: "ui/edit.form.json" } },
+    "ui/inline.table.json": { ...table, remove: { form } },
+  };
+  const resolve = (file: string) => resolveSpec("widget", file, (path) => files[path]);
+
+  it("may have no fields, unlike any other form", () => {
+    expect(FormSpecSchema.safeParse(remove).success).toBe(true);
+    expect(FormSpecSchema.safeParse({ ...remove, submit: { ...remove.submit, method: "POST" } }).success).toBe(false);
+  });
+
+  it("is read in beside the edit form", () => {
+    expect(resolve("ui/both.table.json")).toMatchObject({
+      ok: true,
+      spec: { edit: { form }, remove: { form: remove } },
+    });
+  });
+
+  it("submits a DELETE, from a file or inline", () => {
+    expect(resolve("ui/wrong.table.json")).toEqual({
+      ok: false,
+      reason: "ui/edit.form.json: a table's remove form submits a DELETE",
+    });
+    expect(resolve("ui/inline.table.json")).toEqual({
+      ok: false,
+      reason: "ui/inline.table.json: a remove form: a table's remove form submits a DELETE",
+    });
   });
 });

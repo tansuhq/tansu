@@ -1,0 +1,131 @@
+{
+  "name": "Investments",
+  "pages": {
+    "overview": "Portfolio",
+    "transactions": "Transactions",
+    "prices": "Prices",
+    "instruments": "Instruments"
+  },
+  "kpi": {
+    "value": "Portfolio value",
+    "gain": "Total gain",
+    "return": "Time-weighted return",
+    "drawdown": "Below its peak",
+    "vsLastMonth": "vs the end of last month"
+  },
+  "charts": {
+    "value": "Value and cost",
+    "allocation": "What it is made of",
+    "drawdown": "Worst fall from the peak, by month"
+  },
+  "series": {
+    "value": "Value",
+    "cost": "Cost",
+    "drawdown": "Below the peak"
+  },
+  "kinds": {
+    "buy": "Purchase",
+    "sell": "Sale",
+    "dividend": "Dividend",
+    "fee": "Fee"
+  },
+  "notes": {
+    "currency": "Priced in another currency: enter a price by hand",
+    "unavailable": "The price source is not answering",
+    "oversold": "More units sold than bought: a purchase is missing",
+    "noPrice": "No price yet: enter one by hand"
+  },
+  "drawdowns": {
+    "now": "Now",
+    "worst": "Worst and longest",
+    "typical": "Typical day (median)"
+  },
+  "tables": {
+    "holdings": "What you hold",
+    "drawdowns": "Falls from the peak",
+    "transactions": "Transactions",
+    "prices": "Prices entered by hand",
+    "instruments": "Your instruments"
+  },
+  "fields": {
+    "name": "Name",
+    "symbol": "Symbol",
+    "exchange": "Exchange",
+    "isin": "ISIN",
+    "instrument": "Instrument",
+    "date": "Date",
+    "kind": "Kind",
+    "quantity": "Units",
+    "amount": "Amount",
+    "fees": "Fees",
+    "price": "Price",
+    "units": "Units",
+    "priceDate": "Price of",
+    "cost": "Cost",
+    "value": "Value",
+    "gain": "Gain",
+    "gainRate": "Gain %",
+    "note": "Note",
+    "drawdown": "Fall",
+    "depth": "Depth",
+    "days": "Days",
+    "withRecords": "Delete its transactions and prices too"
+  },
+  "help": {
+    "symbol": "As the exchange lists it, without a suffix.",
+    "exchange": "The market's 4-character code (MIC), such as XETR for Xetra or XMIL for Milan. A price source needs it to tell one market from another.",
+    "name": "Left empty, the symbol is used.",
+    "instrument": "Add yours under Instruments.",
+    "quantity": "How many were bought or sold. Leave it empty for a dividend or a fee.",
+    "amount": "The whole trade without fees, the dividend or the fee. For units received for free, as in a split, enter a purchase of zero.",
+    "fees": "What the broker charged on top.",
+    "price": "Of one unit, in this instance's currency. It wins over any other price for that day.",
+    "withRecords": "Needed only when the instrument has transactions or prices."
+  },
+  "forms": {
+    "addTransaction": "Add a transaction",
+    "editTransaction": "Edit the transaction",
+    "removeTransaction": "Delete the transaction",
+    "addPrice": "Add a price",
+    "editPrice": "Edit the price",
+    "removePrice": "Delete the price",
+    "addInstrument": "Add an instrument",
+    "editInstrument": "Edit the instrument",
+    "removeInstrument": "Delete the instrument"
+  },
+  "actions": {
+    "add": "Add",
+    "edit": "Save",
+    "remove": "Delete"
+  },
+  "empty": {
+    "holdings": "Nothing held yet. Add an instrument, then its purchases.",
+    "transactions": "No transactions in this selection.",
+    "prices": "No prices entered by hand in this selection.",
+    "instruments": "No instruments. Add the funds or shares you hold."
+  },
+  "errors": {
+    "symbol": "Enter a symbol of at most 32 characters.",
+    "exchange": "Enter the exchange's 4-character code, such as XETR, or leave it empty.",
+    "isin": "Enter a 12-character ISIN, or leave it empty.",
+    "name": "Enter a name of at most 100 characters.",
+    "taken": "Another instrument has this symbol and exchange.",
+    "inUse": "This instrument has transactions or prices. Tick the box to delete them with it.",
+    "instrument": "Choose an instrument.",
+    "date": "Enter a date.",
+    "dateAhead": "This day has not come yet.",
+    "kind": "Choose a kind.",
+    "quantity": "Enter how many units were bought or sold.",
+    "noUnits": "A dividend and a fee have no units: leave this empty.",
+    "oversold": "More units are sold than were held on that day.",
+    "amount": "Enter an amount of zero or more.",
+    "fees": "Enter an amount of zero or more, or leave it empty.",
+    "price": "Enter a price greater than zero.",
+    "dateTaken": "This instrument already has a price for this day."
+  },
+  "ingest": {
+    "invalid": "The row's instrument, date, units or amount is missing or wrong.",
+    "duplicate": "Another row of the import has the same identifier.",
+    "out_of_scope": "The row's date is outside the months of this import."
+  }
+}

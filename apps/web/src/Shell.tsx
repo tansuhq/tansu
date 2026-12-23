@@ -4,6 +4,7 @@ import type { SessionUser } from "./auth/client.ts";
 import { FormatContext } from "./blocks/context.ts";
 import type { Catalog } from "./catalog.ts";
 import { HomePage } from "./home/HomePage.tsx";
+import { NavMenu } from "./NavMenu.tsx";
 import { arrangeNav, buildNav } from "./nav.ts";
 import { navPrefs, useNavPrefs } from "./nav-prefs.ts";
 import { NotFoundPage, PluginPage } from "./pages/index.tsx";
@@ -26,7 +27,7 @@ export function Account({ user, signOut }: { user: SessionUser; signOut: () => v
   );
 }
 
-/** The layout: the sidebar beside the content column, which keeps min-w-0 so wide content scrolls inside it. */
+/** The layout: the sidebar beside the content column (above it on a small screen, behind a menu button), which keeps min-w-0 so wide content scrolls inside it. */
 export function Shell({
   pathname,
   search = "",
@@ -64,14 +65,16 @@ export function Shell({
     currency: catalog.instance.baseCurrency,
     currencyExponent: catalog.instance.currencyExponent,
     language: i18n.language,
+    timeZone: catalog.instance.timeZone,
   };
   return (
     <FormatContext value={format}>
       <div lang={i18n.language} className="flex min-h-dvh flex-col bg-background font-sans text-text md:flex-row">
         <aside className="bg-surface md:w-64 md:shrink-0 md:border-e-hairline">
-          <p className="px-5 pt-4 font-display text-lg">{t("app.title")}</p>
-          <Sidebar nodes={nodes} pathname={pathname} failed={failed} />
-          {user && signOut ? <Account user={user} signOut={signOut} /> : null}
+          <NavMenu>
+            <Sidebar nodes={nodes} pathname={pathname} failed={failed} />
+            {user && signOut ? <Account user={user} signOut={signOut} /> : null}
+          </NavMenu>
         </aside>
         <main className="min-w-0 flex-1 p-card">
           <SafeModeBanner admin={user?.role === "admin"} />

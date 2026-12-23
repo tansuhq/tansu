@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { coreMigrationsDir, coreVersion, PROVISIONAL_INSTANCE } from "../src/boot.ts";
 import parity from "./fixtures/parity/src/index.ts";
-import paritySource, { source } from "./fixtures/parity-source/src/index.ts";
+import paritySource, { parts, source } from "./fixtures/parity-source/src/index.ts";
 
 // M2-28: one fixture plugin through @tansuhq/sdk/testing and through the
 // real loader, so the harness a plugin author trusts cannot drift from the
@@ -43,6 +43,12 @@ const contracts = new Map(
       kind: "query",
       cardinality: "single",
       methods: { count: { input: z.object({ month: z.string() }), output: z.object({ total: z.int() }) } },
+    }),
+    defineContract({
+      id: "parity-parts@1",
+      kind: "query",
+      cardinality: "multi",
+      methods: { parts: { input: z.object({ of: z.string() }), output: z.array(z.string()) } },
     }),
   ].map((contract) => [contract.id, contract] as const),
 );
@@ -102,7 +108,8 @@ async function real(): Promise<{ plugin: LoadedPlugin; request: (path: string, i
 type Init = RequestInit & { user: RouteUser | null };
 
 async function harness(config: Record<string, unknown> = { target: 1 }): Promise<Harness> {
-  const h = await createHarness({ dir, plugin: parity, contracts, providers: { "parity-source@1": source }, config });
+  const providers = { "parity-source@1": source, "parity-parts@1": parts };
+  const h = await createHarness({ dir, plugin: parity, contracts, providers, config });
   closing.push(() => h.close());
   return h;
 }
@@ -121,6 +128,18 @@ describe("the SDK harness and the real loader", () => {
       schedules: loader?.schedules.map(({ name, cadence }) => ({ name, cadence })),
       mcpTools: loader?.mcpTools.map((tool) => tool.name),
     });
+  });
+
+  it("agree on what a transaction keeps", async () => {
+    const { request } = await real();
+    const h = await harness();
+    const user: RouteUser = { id: 4, role: "viewer" };
+    const kept = { outcomes: ["a", "half way", "b", "nested_transaction"], rows: ["a1", "a2", "b1", "b2"] };
+    const [loader, sdk] = await Promise.all([
+      request("/transactions", { user }).then((response) => response.json()),
+      h.request("/transactions", { user }).then((response) => response.json()),
+    ]);
+    expect({ loader, sdk }).toEqual({ loader: kept, sdk: kept });
   });
 
   it("agree on who may call each route", async () => {
@@ -161,6 +180,18 @@ describe("the SDK harness and the real loader", () => {
     const fromHarness = await answers((path, { user, ...init }) => h.request(path, { ...init, user }));
     expect(fromHarness).toEqual(await answers(request));
     expect(fromHarness.abc).toEqual([200, { value: 3 }]);
+  });
+
+  it("agree on a contract the plugin both provides and reads", async () => {
+    const { request } = await real();
+    const h = await harness();
+    const user: RouteUser = { id: 4, role: "viewer" };
+    const [loader, sdk] = await Promise.all([
+      request("/parts", { user }).then((response) => response.json()),
+      h.request("/parts", { user }).then((response) => response.json()),
+    ]);
+    const every = [["own x"], ["source x"]];
+    expect({ loader, sdk }).toEqual({ loader: every, sdk: every });
   });
 
   it("agree on which settings are valid", async () => {

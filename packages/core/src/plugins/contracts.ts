@@ -1,4 +1,4 @@
-import { type ContractDefinition, ContractError, issuePaths, MonthSchema } from "@tansuhq/contracts";
+import { type ContractDefinition, ContractError, firstAnswer, issuePaths, MonthSchema } from "@tansuhq/contracts";
 import type { ContractChanged, PluginManifest } from "@tansuhq/sdk";
 
 // One class for every contract failure, shared with the SDK's harness (M2-28).
@@ -22,6 +22,7 @@ export class ContractBroker {
   readonly #log: (line: string) => void;
   readonly #providers = new Map<string, Provider[]>();
   #resolved: Map<string, Provider[]> | null = null;
+  #choices: ContractChoices = {};
   readonly #listeners: Listener[] = [];
   readonly warnings: string[] = [];
 
@@ -45,19 +46,20 @@ export class ContractBroker {
       throw new Error(`${plugin.id}: ${contractId} is not in the manifest's provides`);
     const contract = this.#contracts.get(contractId);
     if (!contract) throw new Error(`${plugin.id}: ${contractId} is not a contract this core knows`);
+    if (contract.cardinality === "single" && plugin.manifest.optional?.includes(contractId))
+      throw new Error(`${plugin.id}: ${contractId} has a single provider: it cannot be in both provides and optional`);
     if ((contract.kind === "ingestion") !== (via === "ingest"))
       throw new Error(
         `${plugin.id}: ${contractId} is ${contract.kind === "ingestion" ? "an ingestion contract: use api.ingest" : `a ${contract.kind} contract: use api.provide`}`,
       );
-    const methods = via === "ingest" ? { ingest: implementation } : implementation;
-    if (typeof methods !== "object" || methods === null)
+    if (typeof implementation !== "object" || implementation === null)
       throw new Error(`${plugin.id}: ${contractId}: the implementation is not an object`);
     for (const name of Object.keys(contract.methods))
-      if (typeof (methods as Record<string, unknown>)[name] !== "function")
+      if (typeof (implementation as Record<string, unknown>)[name] !== "function")
         throw new Error(`${plugin.id}: ${contractId}: method ${name} is missing`);
     const list = this.#providers.get(contractId) ?? [];
     if (list.some((p) => p.pluginId === plugin.id)) throw new Error(`${plugin.id}: ${contractId} is provided twice`);
-    list.push({ pluginId: plugin.id, source: plugin.source, implementation: methods as Implementation });
+    list.push({ pluginId: plugin.id, source: plugin.source, implementation: implementation as Implementation });
     this.#providers.set(contractId, list);
   }
 
@@ -86,6 +88,7 @@ export class ContractBroker {
    * and no choice, the first wins and a warning names the others.
    */
   resolve(choices: ContractChoices = {}): void {
+    this.#choices = choices;
     const resolved = new Map<string, Provider[]>();
     for (const [contractId, list] of this.#providers) {
       if (list.length === 0) continue;
@@ -119,6 +122,20 @@ export class ContractBroker {
     this.#resolved = resolved;
   }
 
+  /** The contracts with a priority that several plugins provide, each with its providers' ids in order. */
+  priorities(): { contract: string; providers: string[] }[] {
+    return [...(this.#resolved ?? [])]
+      .filter(([id, list]) => list.length > 1 && this.#contracts.get(id)?.priority)
+      .map(([contract, list]) => ({ contract, providers: list.map((p) => p.pluginId) }))
+      .sort((a, b) => a.contract.localeCompare(b.contract));
+  }
+
+  /** Changes a contract's order while the plugins run: the next call follows it, and consumers drop what they cached. */
+  reorder(contractId: string, order: readonly string[]): void {
+    this.resolve({ ...this.#choices, order: { ...this.#choices.order, [contractId]: [...order] } });
+    this.#deliver(Object.freeze({ contractId }));
+  }
+
   /** The client `api.contracts.get` returns: null for a missing optional contract. */
   client(plugin: { id: string; manifest: PluginManifest }, contractId: string): unknown {
     const declared = [...(plugin.manifest.requires ?? []), ...(plugin.manifest.optional ?? [])];
@@ -126,22 +143,31 @@ export class ContractBroker {
       throw new Error(`${plugin.id}: ${contractId} is not in the manifest's requires or optional`);
     if (!this.#resolved) throw new Error(`${plugin.id}: contracts are resolved after every plugin's setup`);
     const contract = this.#contracts.get(contractId);
-    const providers = this.#resolved.get(contractId);
-    if (!contract || !providers?.length) return null;
+    if (!contract || !this.#resolved.get(contractId)?.length) return null;
+    // Read at each call: an admin can change the order while a consumer holds its client.
+    const providers = () => this.#resolved?.get(contractId) ?? [];
     const call = (provider: Provider, method: string, input: unknown) => this.#call(contract, provider, method, input);
     return Object.freeze(
       Object.fromEntries(
         Object.keys(contract.methods).map((method) => [
           method,
           contract.cardinality === "single"
-            ? (input: unknown) => call(providers[0] as Provider, method, input)
-            : (input: unknown) =>
-                Promise.all(
-                  providers.map(async (provider) => ({
-                    provider: provider.pluginId,
-                    result: await call(provider, method, input),
-                  })),
-                ),
+            ? (input: unknown) => call(providers()[0] as Provider, method, input)
+            : contract.priority
+              ? (input: unknown) => {
+                  const ordered = providers();
+                  return firstAnswer(
+                    ordered.map((p) => p.pluginId),
+                    (index) => call(ordered[index] as Provider, method, input),
+                  );
+                }
+              : (input: unknown) =>
+                  Promise.all(
+                    providers().map(async (provider) => ({
+                      provider: provider.pluginId,
+                      result: await call(provider, method, input),
+                    })),
+                  ),
         ]),
       ),
     );
@@ -219,6 +245,10 @@ export class ContractBroker {
         ? { contractId }
         : { contractId, months: Object.freeze([...payload.months]) as string[] },
     );
+    this.#deliver(event);
+  }
+
+  #deliver(event: ContractChanged): void {
     for (const { pluginId, listener } of [...this.#listeners])
       queueMicrotask(() => {
         Promise.resolve()
@@ -229,7 +259,7 @@ export class ContractBroker {
                 level: "error",
                 message: "contract.changed listener failed",
                 plugin: pluginId,
-                contract: contractId,
+                contract: event.contractId,
                 error: error instanceof Error ? error.name : typeof error,
               }),
             ),

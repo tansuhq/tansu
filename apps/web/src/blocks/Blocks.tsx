@@ -5,11 +5,12 @@ import {
   type ChartSpec,
   chartDataSchema,
   dataUrl,
-  editForm,
+  type FormSpec,
   type KpiData,
   KpiDataSchema,
   type KpiSpec,
   type PageSpec,
+  rowForm,
   type Sort,
   TableDataSchema,
   type TableSpec,
@@ -28,7 +29,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { chartEmpty, missingSeries, modeOf, themeColours, watchMode } from "./chart.ts";
-import { FormatContext, useScope } from "./context.ts";
+import { FiltersContext, FormatContext, useScope } from "./context.ts";
 import { type BlockView, blockView, startLoad } from "./data.ts";
 import { FormBlock } from "./Form.tsx";
 import { GRID, spanClass } from "./grid.ts";
@@ -112,7 +113,8 @@ export function KpiView({ spec, view }: { spec: KpiSpec; view: BlockView<KpiData
 const kpiEmpty = (data: KpiData) => data.value === null;
 
 function KpiBlock({ plugin, spec }: { plugin: string; spec: KpiSpec }) {
-  const outcome = useOutcome(safeUrl(() => dataUrl(plugin, spec.data)));
+  const filters = useContext(FiltersContext);
+  const outcome = useOutcome(safeUrl(() => dataUrl(plugin, spec.data, filters)));
   return <KpiView spec={spec} view={blockView(outcome, KpiDataSchema, kpiEmpty)} />;
 }
 
@@ -130,6 +132,7 @@ export function TableView({
   onSort,
   more,
   onEdit,
+  onRemove,
 }: {
   spec: TableSpec;
   view: BlockView<Row[]>;
@@ -138,10 +141,16 @@ export function TableView({
   more?: MoreRows | undefined;
   /** Opens the row's edit form; without it, no row is editable. */
   onEdit?: ((row: Row) => void) | undefined;
+  /** The same for the form that deletes it. */
+  onRemove?: ((row: Row) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const format = useContext(FormatContext);
-  const actionsOf = (rows: readonly Row[]) => rows.map((row) => rowAction(row, onEdit !== undefined));
+  const actionsOf = (rows: readonly Row[]) => rows.map((row) => rowAction(row, Boolean(onEdit ?? onRemove)));
+  const buttons = [
+    { label: "blocks.table.edit", open: onEdit },
+    { label: "blocks.table.remove", open: onRemove },
+  ];
   return (
     <BlockFrame title={spec.title} view={view} empty={spec.empty}>
       {(rows) => {
@@ -149,7 +158,8 @@ export function TableView({
         const withActions = actions.some((action) => action !== null);
         return (
           <>
-            <div className="overflow-x-auto">
+            {/* Positioned, so that the hidden header scrolls with the table instead of widening the page. */}
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-text-muted">
@@ -194,15 +204,21 @@ export function TableView({
                             key={column.field}
                             className={`${CELL} ${ALIGN[column.align ?? "start"]}${column.format ? " tabular" : ""}`}
                           >
-                            {cellText(column, row[column.field], { ...format })}
+                            {cellText(column, row[column.field], format, t)}
                           </td>
                         ))}
                         {withActions ? (
                           <td className={`${CELL} text-end`}>
-                            {action?.kind === "edit" ? (
-                              <button type="button" onClick={() => onEdit?.(row)} className={ROW_ACTION}>
-                                {t("blocks.table.edit")}
-                              </button>
+                            {action?.kind === "own" ? (
+                              <span className="inline-flex gap-3">
+                                {buttons.map(({ label, open }) =>
+                                  open ? (
+                                    <button key={label} type="button" onClick={() => open(row)} className={ROW_ACTION}>
+                                      {t(label)}
+                                    </button>
+                                  ) : null,
+                                )}
+                              </span>
                             ) : action?.kind === "source" ? (
                               <a href={action.href} target="_blank" rel="noopener noreferrer" className={ROW_ACTION}>
                                 {t("blocks.table.source")}
@@ -231,13 +247,14 @@ export function TableView({
   );
 }
 
-/** A row's edit form over the page; Escape or the close button leaves it. */
-export function EditDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** A row's form over the page; Escape or the close button leaves it. */
+export function RowDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Focus moves into the dialog, and Escape leaves it from anywhere on the page.
-    box.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+    const dialog = box.current;
+    (dialog?.querySelector<HTMLElement>("input, select, textarea") ?? dialog?.querySelector("button"))?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
@@ -264,29 +281,47 @@ export function EditDialog({ title, onClose, children }: { title: string; onClos
   );
 }
 
+/** What a delete is about to take away: the row as the table shows it. */
+export function RowToRemove({ spec, row }: { spec: Pick<TableSpec, "columns">; row: Row }) {
+  const { t } = useTranslation();
+  const format = useContext(FormatContext);
+  return (
+    <>
+      <p>
+        {spec.columns
+          .map((column) => `${t(column.label)}: ${cellText(column, row[column.field], format, t)}`)
+          .join(" · ")}
+      </p>
+      <p className="text-sm text-text-muted">{t("blocks.form.confirmDelete")}</p>
+    </>
+  );
+}
+
 function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
   const scope = useScope();
+  const filters = useContext(FiltersContext);
   const { language } = useContext(FormatContext);
   const collator = useMemo(() => new Intl.Collator(language), [language]);
   const [sort, setSort] = useState<Sort | null>(spec.sort ?? null);
   const [later, setLater] = useState<Later | null>(null);
   const generation = useGeneration(scope);
-  const url = safeUrl(() => tableUrl(plugin, spec, spec.paging === "cursor" ? sort : null, null));
+  const url = safeUrl(() => tableUrl(plugin, spec, spec.paging === "cursor" ? sort : null, null, filters));
   const first = blockView(useOutcome(url), TableDataSchema, (data) => data.rows.length === 0);
   // Later pages belong to one first page, loaded once: a refresh starts again from the first.
   const from = url && `${generation} ${url}`;
   const { view, more } = tableState(spec, from, first, later, sort, collator);
   const onMore = () => {
-    const next = more && safeUrl(() => tableUrl(plugin, spec, sort, more.cursor));
+    const next = more && safeUrl(() => tableUrl(plugin, spec, sort, more.cursor, filters));
     if (!more || !from || !next) return;
     setLater({ from, rows: more.rows, cursor: more.cursor, loading: true, failed: false });
     startLoad(scope, next, (outcome) =>
       setLater((previous) => (previous?.from === from ? pageArrived(previous, outcome) : previous)),
     );
   };
-  const form = editForm(spec);
-  const [editing, setEditing] = useState<Row | null>(null);
-  const close = useCallback(() => setEditing(null), []);
+  const [edit, remove] = [rowForm(spec, "edit"), rowForm(spec, "remove")];
+  const [open, setOpen] = useState<{ row: Row; form: FormSpec } | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const opens = (form: FormSpec | null) => (form ? (row: Row) => setOpen({ row, form }) : undefined);
   return (
     <>
       <TableView
@@ -295,12 +330,14 @@ function TableBlock({ plugin, spec }: { plugin: string; spec: TableSpec }) {
         sort={sort}
         onSort={(field) => setSort(nextSort(sort, field))}
         more={more ? { loading: more.loading, failed: more.failed, onMore } : undefined}
-        onEdit={form ? setEditing : undefined}
+        onEdit={opens(edit)}
+        onRemove={opens(remove)}
       />
-      {form && editing ? (
-        <EditDialog title={form.title} onClose={close}>
-          <FormBlock plugin={plugin} spec={form} row={editing} onClose={close} />
-        </EditDialog>
+      {open ? (
+        <RowDialog title={open.form.title} onClose={close}>
+          {open.form === remove ? <RowToRemove spec={spec} row={open.row} /> : null}
+          <FormBlock plugin={plugin} spec={open.form} row={open.row} onClose={close} confirmed={open.form === remove} />
+        </RowDialog>
       ) : null}
     </>
   );
@@ -348,8 +385,9 @@ export function ChartView({
 const documentRoot = () => (typeof document === "undefined" ? null : document.documentElement);
 
 function ChartBlock({ plugin, spec }: { plugin: string; spec: ChartSpec }) {
+  const filters = useContext(FiltersContext);
   const view = blockView(
-    useOutcome(safeUrl(() => dataUrl(plugin, spec.data))),
+    useOutcome(safeUrl(() => dataUrl(plugin, spec.data, filters))),
     chartDataSchema(spec.chart.kind),
     (data) => chartEmpty(spec.chart.kind, data),
   );
@@ -385,12 +423,13 @@ export function Block({ plugin, spec }: { plugin: string; spec: BlockSpec }) {
   }
 }
 
-/** A declarative page: its title and a 12-column grid of blocks, inside the page's data scope. */
-export function PageView({ plugin, spec }: { plugin: string; spec: PageSpec }) {
+/** A declarative page: its title, its filters when it has some, and a 12-column grid of blocks, inside the page's data scope. */
+export function PageView({ plugin, spec, filters }: { plugin: string; spec: PageSpec; filters?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <section className="flex flex-col gap-grid">
       <h1 className="font-display text-2xl">{t(spec.title)}</h1>
+      {filters}
       <div className={GRID}>
         {spec.blocks.map(({ block, span }, index) => (
           // Blocks have no id of their own; their position in the file is stable.

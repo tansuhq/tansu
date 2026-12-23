@@ -3,6 +3,7 @@ import {
   type ContractChanged,
   checkCadence,
   checkJobName,
+  checkTool,
   createHttpClient,
   type ExportHandler,
   type HostApi,
@@ -13,6 +14,7 @@ import {
   type McpTool,
   type PluginManifest,
   type RouteEnv,
+  runTransaction,
 } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import type { Database } from "../database.ts";
@@ -66,7 +68,7 @@ export type Registrations = {
   mcpTools: McpTool[];
   listeners: { event: string; listener: (payload: never) => unknown }[];
   providers: { contractId: string; implementation: unknown }[];
-  ingestors: { contractId: string; handler: unknown }[];
+  ingestors: { contractId: string; implementation: unknown }[];
   exporter: ExportHandler | null;
   importer: ImportHandler | null;
 };
@@ -127,9 +129,9 @@ export function createHostApi(options: {
       broker.register(self, contractId, implementation, "provide");
       registrations.providers.push({ contractId, implementation });
     }),
-    ingest: during("ingest", (contractId, handler) => {
-      broker.register(self, contractId, handler, "ingest");
-      registrations.ingestors.push({ contractId, handler });
+    ingest: during("ingest", (contractId, implementation) => {
+      broker.register(self, contractId, implementation, "ingest");
+      registrations.ingestors.push({ contractId, implementation });
     }),
     routes: during("routes", (mount) => registrations.routes.push(mount)),
     schedule: during("schedule", (name, cadence, job) => {
@@ -139,7 +141,10 @@ export function createHostApi(options: {
       if (typeof job !== "function") throw new TypeError(`${id}: job ${name} has no handler`);
       registrations.schedules.push({ name, cadence: checkCadence(cadence), job });
     }),
-    mcpTool: during("mcpTool", (tool) => registrations.mcpTools.push(tool as McpTool)),
+    mcpTool: during("mcpTool", (tool) => {
+      checkTool(tool as McpTool, registrations.mcpTools);
+      registrations.mcpTools.push(tool as McpTool);
+    }),
     exportData: during("exportData", (handler) => {
       if (typeof handler !== "function") throw new TypeError(`${id}: exportData needs a handler`);
       if (registrations.exporter) throw new Error(`${id}: exportData is registered twice`);
@@ -158,6 +163,7 @@ export function createHostApi(options: {
     }),
     plugin: Object.freeze({ ...options.plugin }),
     db: options.db,
+    transaction: (fn) => runTransaction(options.db, fn),
     get config() {
       return config;
     },

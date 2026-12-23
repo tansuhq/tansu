@@ -25,7 +25,9 @@ async function render(view: Parameters<typeof HomeView>[0]) {
   i18n.addResourceBundle("en", "toy", { widgets: { a: "Alpha", b: "Beta" }, kpi: { count: "Count" } });
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <FormatContext value={{ numberLocale: "en-US", currency: "EUR", currencyExponent: 2, language: "en" }}>
+      <FormatContext
+        value={{ numberLocale: "en-US", currency: "EUR", currencyExponent: 2, language: "en", timeZone: "UTC" }}
+      >
         <ScopeContext value={createDataScope(() => new Promise(() => {}))}>
           <HomeView {...view} />
         </ScopeContext>

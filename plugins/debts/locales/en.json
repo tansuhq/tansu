@@ -1,0 +1,97 @@
+{
+  "name": "Debts",
+  "pages": {
+    "overview": "Loans and debts",
+    "balances": "Statements"
+  },
+  "kpi": {
+    "owed": "Still owed",
+    "paid": "Paid this month",
+    "vsLastYear": "vs a year ago"
+  },
+  "charts": {
+    "owed": "What is left to repay"
+  },
+  "series": {
+    "owed": "Owed",
+    "planned": "Planned"
+  },
+  "kinds": {
+    "mortgage": "Mortgage",
+    "loan": "Loan",
+    "credit": "Credit card",
+    "other": "Other"
+  },
+  "tables": {
+    "liabilities": "Your debts",
+    "balances": "Statements"
+  },
+  "fields": {
+    "name": "Name",
+    "kind": "Kind",
+    "principal": "Amount borrowed",
+    "rate": "Yearly rate",
+    "instalments": "Monthly instalments",
+    "firstMonth": "First instalment",
+    "owed": "Still owed",
+    "thisMonth": "This month",
+    "paidOff": "Paid off in",
+    "liability": "Debt",
+    "month": "Month",
+    "balance": "Still owed",
+    "payment": "Paid",
+    "interest": "Interest",
+    "withBalances": "Delete its statements too"
+  },
+  "help": {
+    "principal": "For a loan already under way, you can enter what is left today and the instalments left. Leave this and the next three fields empty for a debt without a plan, such as a credit card.",
+    "rate": "The nominal rate, without fees. 0 when there is no interest.",
+    "instalments": "How many there are, one a month, of the same amount.",
+    "firstMonth": "The month you pay the first one.",
+    "liability": "Add yours under Loans and debts.",
+    "balance": "What was left to repay at the end of the month. For a loan, the instalments that follow are worked out from here.",
+    "payment": "What you paid in the month, interest included. Left empty, it is worked out.",
+    "interest": "The interest part of what you paid, if you know it.",
+    "withBalances": "Needed only when the debt has statements."
+  },
+  "forms": {
+    "addLiability": "Add a debt",
+    "editLiability": "Edit the debt",
+    "removeLiability": "Delete the debt",
+    "addBalance": "Add a statement",
+    "editBalance": "Edit the statement",
+    "removeBalance": "Delete the statement"
+  },
+  "actions": {
+    "add": "Add",
+    "edit": "Save",
+    "remove": "Delete"
+  },
+  "empty": {
+    "liabilities": "No debts. Add a mortgage, a loan or a credit card, if you have one.",
+    "balances": "No statements in this selection."
+  },
+  "errors": {
+    "name": "Enter a name of at most 100 characters.",
+    "taken": "Another debt has this name.",
+    "kind": "Choose a kind.",
+    "terms": "Fill in all the loan's terms, or none of them.",
+    "principal": "Enter an amount greater than zero.",
+    "rate": "Enter a yearly rate from 0% to 100%.",
+    "instalments": "Enter a whole number of monthly instalments, from 1 to 600.",
+    "firstMonth": "Enter the month of the first instalment.",
+    "inUse": "This debt has statements. Tick the box to delete them with it.",
+    "liability": "Choose a debt.",
+    "month": "Enter a month.",
+    "monthAhead": "This month has not started yet.",
+    "monthTaken": "This debt already has a statement for this month.",
+    "balance": "Enter an amount of zero or more.",
+    "payment": "Enter an amount of zero or more, or leave it empty.",
+    "interestOver": "The interest cannot be more than what you paid."
+  },
+  "ingest": {
+    "invalid": "The row's debt, month or balance is missing or wrong.",
+    "duplicate": "Another row of the import has the same identifier.",
+    "out_of_scope": "The row's month is outside the months of this import."
+  }
+}

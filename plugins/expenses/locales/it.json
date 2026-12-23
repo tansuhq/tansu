@@ -1,0 +1,104 @@
+{
+  "name": "Spese",
+  "pages": {
+    "log": "Registro spese",
+    "analysis": "Analisi",
+    "recurring": "Ricorrenti",
+    "categories": "Categorie"
+  },
+  "kpi": {
+    "thisMonth": "Questo mese finora",
+    "lastMonth": "Mese scorso",
+    "vsSameDays": "rispetto agli stessi giorni dell'anno scorso",
+    "vsSameMonth": "rispetto allo stesso mese dell'anno scorso"
+  },
+  "charts": {
+    "monthly": "Spese per mese",
+    "lastYear": "Confronto con l'anno scorso",
+    "byCategory": "Spese per categoria",
+    "byCategoryYear": "Per categoria, ultimi 12 mesi",
+    "paretoCategories": "Categorie, dalla più grande",
+    "paretoMerchants": "Esercenti, dal più grande",
+    "incomeFlow": "Dalle entrate alle categorie"
+  },
+  "series": {
+    "fixed": "Fisse",
+    "flexible": "Variabili",
+    "total": "Spese",
+    "lastYear": "Un anno prima",
+    "amount": "Spese",
+    "cumulative": "Quota cumulata"
+  },
+  "tables": {
+    "transactions": "Spese",
+    "categories": "Categorie",
+    "recurring": "Spese ricorrenti"
+  },
+  "fields": {
+    "date": "Data",
+    "amount": "Importo",
+    "category": "Categoria",
+    "merchant": "Esercente",
+    "description": "Descrizione",
+    "name": "Nome",
+    "fixed": "Spesa fissa",
+    "day": "Giorno del mese",
+    "firstMonth": "Primo mese",
+    "lastMonth": "Ultimo mese",
+    "moveTo": "Sposta le sue spese in"
+  },
+  "help": {
+    "refund": "Un rimborso è negativo.",
+    "fixed": "Una spesa che torna comunque, come l'affitto.",
+    "day": "In un mese più corto, l'ultimo giorno.",
+    "firstMonth": "I mesi da qui a oggi vengono aggiunti subito.",
+    "lastMonth": "Lascialo vuoto finché continua.",
+    "moveTo": "Serve solo se la categoria contiene spese."
+  },
+  "forms": {
+    "addTransaction": "Aggiungi una spesa",
+    "editTransaction": "Modifica la spesa",
+    "removeTransaction": "Elimina la spesa",
+    "addCategory": "Aggiungi una categoria",
+    "editCategory": "Modifica la categoria",
+    "removeCategory": "Elimina la categoria",
+    "addRecurring": "Aggiungi una spesa ricorrente",
+    "editRecurring": "Modifica la spesa ricorrente",
+    "removeRecurring": "Elimina la spesa ricorrente"
+  },
+  "actions": {
+    "add": "Aggiungi",
+    "edit": "Salva",
+    "remove": "Elimina"
+  },
+  "empty": {
+    "expenses": "Ancora nessuna spesa. Aggiungi la prima nel registro.",
+    "period": "Nessuna spesa in questa selezione.",
+    "categories": "Nessuna categoria: aggiungine una per registrare le spese.",
+    "recurring": "Ancora niente di ricorrente. Aggiungi l'affitto, un abbonamento o una bolletta: verrà registrata ogni mese.",
+    "flow": "Nessuna entrata o spesa in questo periodo."
+  },
+  "unavailable": {
+    "income": "Installa un plugin per le entrate per vedere come si dividono tra le categorie."
+  },
+  "errors": {
+    "categoryName": "Un nome da 1 a 100 caratteri.",
+    "categoryTaken": "Un'altra categoria ha già questo nome.",
+    "categoryInUse": "Questa categoria contiene spese o spese ricorrenti: scegli la categoria a cui passano.",
+    "categoryTarget": "Scegli un'altra categoria esistente.",
+    "date": "Una data esistente, per esempio 31/01/2030.",
+    "amount": "Un importo in cifre.",
+    "category": "Scegli una delle categorie.",
+    "merchant": "Al massimo 200 caratteri.",
+    "description": "Al massimo 1000 caratteri.",
+    "day": "Un giorno da 1 a 31.",
+    "month": "Un mese esistente, per esempio 01/2030.",
+    "firstMonth": "Al massimo dieci anni fa.",
+    "lastMonth": "Non prima del primo mese."
+  },
+  "ingest": {
+    "invalid": "Nella riga la data, l'importo o la categoria manca o è sbagliata.",
+    "duplicate": "Un'altra riga dell'importazione ha lo stesso identificativo.",
+    "out_of_scope": "La data della riga è fuori dai mesi di questa importazione."
+  }
+}

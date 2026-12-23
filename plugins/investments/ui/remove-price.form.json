@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "investments:forms.removePrice",
+  "fields": [],
+  "submit": {
+    "method": "DELETE",
+    "path": "prices",
+    "label": "investments:actions.remove"
+  }
+}

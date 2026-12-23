@@ -1,0 +1,57 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "net-worth:tables.balances",
+  "data": {
+    "path": "balances",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      },
+      "accountId": {
+        "filter": "account.value"
+      }
+    }
+  },
+  "columns": [
+    {
+      "field": "month",
+      "label": "net-worth:fields.month",
+      "format": "month",
+      "sortable": true
+    },
+    {
+      "field": "account",
+      "label": "net-worth:fields.account",
+      "sortable": true
+    },
+    {
+      "field": "balance",
+      "label": "net-worth:fields.balance",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "costBasis",
+      "label": "net-worth:fields.costBasis",
+      "format": "money",
+      "align": "end"
+    }
+  ],
+  "sort": {
+    "field": "month",
+    "direction": "desc"
+  },
+  "paging": "cursor",
+  "empty": "net-worth:empty.balances",
+  "edit": {
+    "form": "ui/edit-balance.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-balance.form.json"
+  }
+}

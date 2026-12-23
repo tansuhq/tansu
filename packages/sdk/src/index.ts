@@ -35,6 +35,7 @@ export {
   definePlugin,
   type HostApi,
   type HostEvents,
+  type Ingestion,
   type IngestResult,
   type Instance,
   isPluginDefinition,
@@ -43,6 +44,7 @@ export {
   type McpTool,
   type PluginDefinition,
   type Role,
+  type RouteContext,
   type RouteEnv,
   type RouteUser,
 } from "./host-api.ts";
@@ -56,6 +58,7 @@ export {
   type HttpInit,
   HttpLimitError,
 } from "./http.ts";
+export { type BatchPlan, planBatch } from "./ingestion.ts";
 export {
   ContractIdSchema,
   PackagePathSchema,
@@ -70,5 +73,45 @@ export {
   referencedPaths,
   SemverRangeSchema,
 } from "./manifest.ts";
+export {
+  amountText,
+  checkTool,
+  runTool,
+  TOOL_DATA_NOTICE,
+  TOOL_DESCRIPTION_MAX_LENGTH,
+  TOOL_NAME_MAX_LENGTH,
+  TOOL_RESULT_MAX_LENGTH,
+  type ToolOutcome,
+  ToolRefusedError,
+  toolDescription,
+  toolName,
+} from "./mcp.ts";
 export { hasRole, ROLES, requireRole } from "./roles.ts";
+export {
+  type Cursor,
+  chunks,
+  type FormBody,
+  invalid,
+  invalidInput,
+  isId,
+  nameKey,
+  type PageQuery,
+  type Refusal,
+  readBody,
+  readCursor,
+  readPageQuery,
+  refuse,
+  type SortKind,
+  versioned,
+  writeCursor,
+  writeRoutes,
+} from "./rows.ts";
 export { tablePrefix, tables } from "./tables.ts";
+export {
+  isolateTransactions,
+  NestedTransactionError,
+  outsideTransaction,
+  runTransaction,
+  type TransactionScope,
+  TransactionTimeoutError,
+} from "./transaction.ts";

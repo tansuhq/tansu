@@ -2,7 +2,7 @@
 
 From foundations to v1.0.0. Each row below is one future issue: one contract or behaviour, verifiable on its own, sized for one PR of under about 400 changed lines of production code ([process](process.md#backlog)). Titles are written as the PR title will be. `human` marks a slice in an area that needs a human merge.
 
-M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
+M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; M3's issues (#157 to #174, [milestone M3](https://github.com/tansuhq/tansu/milestone/3)) were created, in working order, when the maintainer started it, and so were M4's (#208 to #222, [milestone M4](https://github.com/tansuhq/tansu/milestone/4)) and M5's (#240 to #250, [milestone M5](https://github.com/tansuhq/tansu/milestone/5)); each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
 
 ## Gates
 
@@ -88,7 +88,7 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 
 | # | Slice | Done when | |
 |---|---|---|---|
-| M3-01 | `feat(scripts): add the synthetic household generator` | `scripts/demo-data` seeds a plausible, invented household for screenshots and e2e | |
+| M3-01 | `feat(scripts): add the synthetic household generator` | `scripts/demo-data` writes a plausible, invented household for screenshots and e2e; M3-18 loads it | |
 | M3-02 | `feat(theme): add the default palette` | wood, iron and one accent, light and dark, nine identity hues; screenshots on demo data; passes `tansu theme check` | human |
 | M3-03 | `feat(contracts): add the expense contracts` | `expense-transactions@1`, `monthly-expenses@1`, `expenses.ingest@1` with conformance suites | |
 | M3-04 | `feat(expenses): store transactions and categories` | migrations, fixed flag, append-only colour order | |
@@ -102,6 +102,12 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 | M3-12 | `feat(contracts): add the income contracts` | `monthly-income@1`, `income.ingest@1` with conformance suites | |
 | M3-13 | `feat(income): track monthly income by source` | sources with kinds, entries, provider, ingestion, page | |
 | M3-14 | `feat(expenses): show income flowing into categories` | Sankey when `monthly-income@1` is present, degraded message otherwise | |
+| M3-15 | `feat(expenses): ship editable starter categories` | a new instance has a generic set, invented for Tansu; the user renames, removes and adds; nothing comes back once removed | |
+| M3-16 | `feat(sdk): give plugins transactions` | `api.transaction` commits or rolls back as a whole, in the core and the harness | |
+| M3-17 | `feat(web): add page filters` | `month-range` and `select` filters from the declarative spec, kept in the URL | |
+| M3-18 | `feat(expenses): export and import expenses` | the plugin's tables round-trip; the demo household loads through the import | |
+
+M3-15 to M3-18 were added when the issues were written: the maintainer asked for the starter categories, and the other three are parts the docs promise and no slice carried. M3-02 comes last, so the palette is judged on the real expense pages.
 
 ## M4: Balance sheet
 
@@ -118,6 +124,14 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 | M4-09 | `feat(debts): generate amortization schedules` | constant-instalment schedules into the future | |
 | M4-10 | `feat(debts): import schedules` | `debts.ingest@1` passes conformance | |
 | M4-11 | `feat(debts): provide liabilities and pages` | `liabilities@1` passes conformance; balance chart | |
+| M4-12 | `feat(sdk): let a plugin consume a contract it provides` | `net-worth` lists `asset-balances@1` under `provides` and `optional`, and sums its own accounts with everyone else's | |
+| M4-13 | `feat(net-worth): accept ingested balances` | `asset-balances.ingest@1` passes conformance | |
+| M4-14 | `feat(net-worth): export and import balances` | the plugin's tables round-trip; the demo household has accounts | |
+| M4-15 | `feat(debts): export and import loans` | the plugin's tables round-trip; the demo household has a loan | |
+
+M4-12 to M4-15 were added when the issues were written: parts the docs promise and no slice carried. The issues' numbers give the working order.
+
+Done on 23 December 2026. An account that another plugin reports is marked, in `net-worth`, as tracked elsewhere from a month on, which answers the double-counting question of M4-05 ([contracts](contracts/v1.md#asset-balances1)).
 
 ## M5: Markets
 
@@ -131,6 +145,13 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 | M5-06 | `feat(investments): value the portfolio` | latest price, month-end series, `asset-balances@1` with cost basis | |
 | M5-07 | `feat(investments): add performance and drawdown` | ported metrics with tests | |
 | M5-08 | `feat(investments): add the investment pages and widgets` | holdings, value chart, currency-mismatch warning | |
+| M5-09 | `feat(investments): enter prices by hand` | a price on a date for an instrument no price plugin knows | |
+| M5-10 | `feat(investments): accept ingestion` | `investments.ingest@1` passes conformance | |
+| M5-11 | `feat(investments): export and import investments` | the plugin's tables round-trip; the demo household invests | |
+
+M5-09 to M5-11 were added when the issues were written: parts the docs promise and no slice carried, and prices by hand so that a portfolio has a value without a price plugin. The issues' numbers give the working order.
+
+Done on 23 December 2026. `yahoo-prices` ships switched off, because Yahoo's terms refuse automated collection without permission ([AR-11](architecture/accepted-risks.md#ar-11-yahoo-prices-reads-an-undocumented-endpoint-that-yahoos-terms-do-not-open-to-it)); it was built on fixtures and has not yet run against Yahoo.
 
 ## M6: Independence
 
@@ -147,6 +168,11 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 | M6-09 | `feat(fi): add the simulator page` | custom page with live sliders through the import map | |
 | M6-10 | `docs(fi): document the model` | the predecessor's model rewritten in English, no real figures | |
 | M6-11 | `test(fi): prove parity with the predecessor` | a snapshot on a synthetic fixture matches, or each difference is explained | |
+| M6-12 | `feat(web): share the chart with custom pages` | a custom page draws with the shell's ECharts, through the import map | |
+
+M6-12 was added while M6-09 was written: a custom page had no way to draw a chart but to bring its own ECharts.
+
+Done on 23 December 2026. The state-pension estimate covers employees whose first contribution is after 1995, and the rules are those in force in December 2026 ([`country-it`](../plugins/country-it/docs/rules.md)). The model and its simplifications are in [`fi`](../plugins/fi/docs/model.md).
 
 ## M7: Connectors
 
@@ -162,6 +188,14 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 | M7-08 | `feat(google-sheets): import a sheet once` | leave the sheet behind | |
 | M7-09 | `docs(adr): decide the Apps Script bridge` | spike S5 done; ADR 0025 rewritten with evidence | |
 | M7-10 | `feat(google-sheets): connect through the Apps Script bridge` | only if M7-09 accepts it | human |
+| M7-11 | `feat(sdk): map a long table to a contract's rows` | the mapping both connectors share | |
+| M7-12 | `feat(contracts): hand a connector's rows over to the user` | imported rows become rows entered by hand | |
+| M7-13 | `feat(google-sheets): sign in with a service account` | the key signs, and nothing shows it | human |
+| M7-14 | `feat(google-sheets): export and import mappings` | the plugin's links round-trip | |
+
+M7-11 to M7-14 were added when the issues were written: a mapping shared by two plugins lives in the SDK, and the sign-in needs a human merge that the reading does not. The issues' numbers give the working order.
+
+Done on 23 December 2026. Neither way in to Google has met the real one: [ADR 0025](adr/0025-google-auth-without-gcp.md) lists what to measure before the first release.
 
 ## M8: MCP
 
@@ -174,6 +208,9 @@ Done on 17 December 2026. Five issues joined the milestone while it ran, each fo
 | M8-05 | `feat(investments): add the investments tool` | holdings and performance | |
 | M8-06 | `feat(fi): add the projection tool` | the same numbers as the page | |
 | M8-07 | `feat(core): add the raw-tables tool` | through each plugin's export hook | |
+| M8-08 | `feat(sdk): check and run MCP tools` | one set of rules for a tool, in the core and in the harness | |
+
+M8-08 was added when the issues were written, so that the plugins' tools do not wait for the endpoint, which needs a human merge. The issues' numbers give the working order.
 
 ## M9: Release readiness
 

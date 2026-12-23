@@ -1,0 +1,55 @@
+{
+  "name": "File",
+  "pages": {
+    "import": "Importa un file"
+  },
+  "page": {
+    "title": "Importa un file CSV",
+    "intro": "Scegli un file esportato dalla banca o dal foglio di calcolo e indica che cosa sono le sue colonne. Il file resta in questo browser: vengono scritte solo le righe che confermi.",
+    "file": "File",
+    "fileHelp": "CSV o testo separato da tabulazioni, con una riga di nomi delle colonne.",
+    "reading": "Come leggere {{file}}",
+    "into": "Aggiungi a",
+    "intoHelp": "Continua un’importazione per aggiungere il file successivo: le righe che ha già vengono riconosciute.",
+    "new": "Una nuova importazione",
+    "name": "Nome dell’importazione",
+    "nameHelp": "Usa un’importazione per ogni conto, per esempio “Conto corrente”.",
+    "readsAnew": "Hai cambiato il modo in cui questa importazione legge i file. Le righe già scritte potrebbero entrare una seconda volta: annulla prima l’importazione, poi importa di nuovo tutti i suoi file.",
+    "preview": "Anteprima, importi in {{currency}}",
+    "import": "Importa le righe ({{count}})",
+    "sending": "Inviate {{sent}} di {{total}}.",
+    "past": "Le tue importazioni",
+    "none": "Ancora nessuna importazione.",
+    "last": "{{dataset}}. Righe scritte: {{rows}}. Ultimo file: {{file}}, {{date}}.",
+    "noPlugins": "Nessun plugin di questa istanza tiene dati che un file possa riempire. Attiva prima Spese, Entrate, Patrimonio, Investimenti o Debiti."
+  },
+  "actions": {
+    "undo": "Annulla l’importazione",
+    "release": "Rendi mie le righe",
+    "cancel": "Lascia così"
+  },
+  "confirm": {
+    "undo": "Cancella tutte le righe scritte da questa importazione, da tutti i suoi file. Puoi importare di nuovo i file.",
+    "release": "Le righe diventano come se le avessi inserite a mano: puoi modificarle, e questa importazione esce dall’elenco. Importare di nuovo gli stessi file aggiungerebbe le righe una seconda volta."
+  },
+  "result": {
+    "written": "Aggiunte: {{inserted}}. Aggiornate: {{updated}}. Già presenti: {{unchanged}}.",
+    "rejected": "Riga {{line}} rifiutata: {{reason}}",
+    "undone": "Importazione annullata. Righe cancellate: {{deleted}}.",
+    "released": "Righe ora tue: {{released}}.",
+    "dropped": "Lasciate fuori, perché c’era già una tua voce: {{dropped}}."
+  },
+  "errors": {
+    "name": "Inserisci un nome da 1 a 100 caratteri.",
+    "nameTaken": "Esiste già un’importazione con questo nome: sceglila in “Aggiungi a” oppure usa un altro nome.",
+    "mapping": "Le colonne non sono state scelte tutte.",
+    "dataset": "Questa importazione contiene un altro tipo di dati.",
+    "noPlugin": "Il plugin che tiene questi dati è spento o non installato.",
+    "gone": "Questa importazione non esiste più.",
+    "offline": "Il server non ha risposto. Riprova: le righe già scritte vengono riconosciute.",
+    "failed": "Qualcosa è andato storto. Riprova: le righe già scritte vengono riconosciute.",
+    "tooBig": "Il file supera i 20 MB. Dividilo in file più piccoli.",
+    "workbook": "Questo è un file di Excel, non un CSV. Esporta il foglio in CSV e scegli quello.",
+    "empty": "Il file non ha righe sotto i nomi delle colonne."
+  }
+}
