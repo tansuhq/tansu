@@ -21,6 +21,25 @@ export interface SheetClient {
   read(titles: readonly string[]): Promise<Cell[][][]>;
 }
 
+/** What a tab of Tansu's holds: a `date` is `YYYY-MM-DD`, and so is a `month`, shown without its day. */
+export type OwnTab = {
+  /** The tab's number, chosen by Tansu. */
+  id: number;
+  title: string;
+  /** Not in the spreadsheet yet. */
+  isNew: boolean;
+  columns: { title: string; kind: "date" | "month" | "money" | "text" }[];
+  rows: (string | number | null)[][];
+};
+
+/** A way in that may also write, asked for only where the user wants a copy of Tansu's data. */
+export interface SheetWriter extends Pick<SheetClient, "open"> {
+  /** Whether any cell of these tabs is a formula. */
+  hasFormula(titles: readonly string[]): Promise<boolean>;
+  /** Makes each tab hold these rows and nothing else, as values and never as formulas; a new one is protected. */
+  write(tabs: readonly OwnTab[]): Promise<void>;
+}
+
 /** Why a sheet could not be read, as the page says it (`google-sheets:problems.<code>`). */
 export const SHEET_PROBLEMS = [
   /** Nobody gave the plugin a way in, or Google refuses the one it has. */
@@ -29,6 +48,8 @@ export const SHEET_PROBLEMS = [
   "api_disabled",
   /** The sheet exists, or not, but this account may not open it. */
   "not_shared",
+  /** This account may read the sheet, but not write to it. */
+  "not_editor",
   "not_found",
   /** An Excel file kept in Drive: it opens there, but the API does not read it. */
   "not_a_sheet",

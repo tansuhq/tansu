@@ -8,9 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 import { createPanel, type Draft, type Panel } from "../src/pages/panel.ts";
 import SheetsPage from "../src/pages/sheets.tsx";
 import { Connect, LastSync, Page } from "../src/pages/view.tsx";
-import type { Link } from "../src/schema.ts";
+import type { Link, Mirror } from "../src/schema.ts";
 import type { Report } from "../src/sync.ts";
 import { keeper, mapping, SPENDING, sheet, start, URL_OF } from "./fake.ts";
+import { google, household, startGoogle } from "./google.ts";
 
 const en = JSON.parse(readFileSync(new URL("../locales/en.json", import.meta.url), "utf8")) as Strings;
 const t = translator("google-sheets", {
@@ -42,7 +43,7 @@ function elements(node: ReactNode): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap(elements);
   if (!isValidElement<Props>(node)) return [];
   const { type, props } = node;
-  if (typeof type === "function" && /^(Page|Card|Connect|DraftEditor|Links)$/.test(type.name))
+  if (typeof type === "function" && /^(Page|Card|Connect|DraftEditor|Links|SheetForm|Mirrors)$/.test(type.name))
     return elements((type as (props: unknown) => ReactNode)(props));
   return [node, ...(typeof props.children === "function" ? [] : elements(props.children))];
 }
@@ -174,6 +175,35 @@ describe("the page", () => {
     const more = { ...panel.state(), outcome: { kind: "released", released: 1, dropped: 2 } } as const;
     expect(renderToStaticMarkup(<Page {...{ panel, state: more, language: "en", t }} />)).toContain(
       "already there: 2.",
+    );
+  });
+
+  it("copies Tansu's data to a sheet, says how it went, and stops", async () => {
+    const { state, transport } = google(["Mine", "Tansu · Months"]);
+    const { harness } = await startGoogle(transport, household([]).providers);
+    const panel = createPanel((url, init) => harness.request(url.replace("/api/p/google-sheets", ""), init ?? {}));
+    const html = () => show(panel);
+    await panel.start();
+    expect(html()).toContain("Share the sheet with this address as an editor");
+    await panel.mirror(URL_OF);
+    expect(html()).toContain("a tab with the name Tansu needs");
+    expect(html()).not.toContain("Up to date on");
+    state.tabs.pop();
+    await press(panel, "Copy now");
+    expect(html()).toContain("Up to date on 01/15/2030");
+    expect(html()).not.toContain("Left empty");
+    await press(panel, "Stop copying");
+    expect(html()).toContain("The two tabs stay in the sheet");
+    await press(panel, "Cancel");
+    await press(panel, "Stop copying");
+    await press(panel, "Stop copying");
+    expect(panel.state()).toMatchObject({ mirrors: [], outcome: { kind: "stopped" } });
+    expect(html()).toContain("The copy has stopped.");
+    const report = { at: "2030-01-15T09:30:00.000Z", blank: ["income", "netWorth"] as const };
+    const mirror = { id: 1, spreadsheetId: "x", spreadsheetTitle: "T", copiedAt: null, report } as unknown as Mirror;
+    const more = { ...panel.state(), mirrors: [mirror, { ...mirror, id: 2, report: null }] };
+    expect(renderToStaticMarkup(<Page {...{ panel, state: more, language: "en", t }} />)).toContain(
+      "no plugin keeps them: income, net worth.",
     );
   });
 

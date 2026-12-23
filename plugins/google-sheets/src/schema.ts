@@ -1,11 +1,14 @@
 import { tables } from "@tansuhq/sdk";
 import type { Mapping } from "@tansuhq/sdk/tabular";
 import { integer, text } from "drizzle-orm/sqlite-core";
+import type { MirrorReport } from "./mirrors.ts";
 import type { Report } from "./sync.ts";
 
-// The Drizzle definition of the table: it mirrors migrations/, which a test checks.
+// The Drizzle definitions of the tables: they mirror migrations/, which a test checks.
 
-export const links = tables("google-sheets")("links", {
+const t = tables("google-sheets");
+
+export const links = t("links", {
   id: integer().primaryKey({ autoIncrement: true }),
   name: text().notNull(),
   nameKey: text("name_key").notNull().unique(),
@@ -21,3 +24,15 @@ export const links = tables("google-sheets")("links", {
   report: text({ mode: "json" }).$type<Report>(),
 });
 export type Link = typeof links.$inferSelect;
+
+export const mirrors = t("mirrors", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  spreadsheetId: text("spreadsheet_id").notNull().unique(),
+  spreadsheetTitle: text("spreadsheet_title").notNull(),
+  expensesTab: integer("expenses_tab").notNull(),
+  monthsTab: integer("months_tab").notNull(),
+  digest: text(),
+  copiedAt: text("copied_at"),
+  report: text({ mode: "json" }).$type<MirrorReport>(),
+});
+export type Mirror = typeof mirrors.$inferSelect;

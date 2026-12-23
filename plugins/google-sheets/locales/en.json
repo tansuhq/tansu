@@ -22,7 +22,10 @@
     "about": "{{dataset}}, from the tab {{tab}} of {{title}}.",
     "aboutMonths": "{{dataset}}, from the tabs of {{title}} named as a month.",
     "paused": "Paused: the hourly sync leaves it out.",
-    "noPlugins": "No plugin of this instance keeps data a sheet could fill. Turn on Expenses, Income, Net worth, Investments or Debts first."
+    "noPlugins": "No plugin of this instance keeps data a sheet could fill. Turn on Expenses, Income, Net worth, Investments or Debts first.",
+    "mirror": "Copy Tansu to a sheet",
+    "mirrorIntro": "Tansu adds two tabs of its own to a spreadsheet, your expenses and the totals of each month, and brings them up to date every hour. Your formulas can read them. Tansu writes nowhere else in the sheet, and nothing you write in those tabs comes back.",
+    "shareEditor": "Share the sheet with this address as an editor, then paste its link: {{account}}"
   },
   "actions": {
     "open": "Open",
@@ -35,12 +38,16 @@
     "release": "Import and leave the sheet",
     "remove": "Disconnect",
     "sheet": "Open the sheet",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "mirror": "Copy here",
+    "copy": "Copy now",
+    "stop": "Stop copying"
   },
   "confirm": {
     "release": "Tansu reads the sheet one last time. Then its rows are as if you had entered them by hand: you can change them, and the sheet is no longer read. Connecting it again would add the rows a second time.",
     "left": "Rows that cannot be read and will not come: {{count}}.",
-    "remove": "This deletes from Tansu the rows that came from this tab. The sheet stays as it is."
+    "remove": "This deletes from Tansu the rows that came from this tab. The sheet stays as it is.",
+    "stop": "The two tabs stay in the sheet as they are now. To start again in the same sheet, delete or rename them first."
   },
   "report": {
     "done": "Synced on {{at}}. Added: {{inserted}}. Updated: {{updated}}. Deleted: {{deleted}}. Unchanged: {{unchanged}}.",
@@ -49,13 +56,16 @@
     "never": "Not synced yet.",
     "held": "In the months of these rows nothing was deleted, in case it is a typo.",
     "rejected": "Row {{line}} was refused: {{reason}}",
-    "newColumns": "Columns not read, because the mapping says nothing about them: {{columns}}."
+    "newColumns": "Columns not read, because the mapping says nothing about them: {{columns}}.",
+    "copied": "Up to date on {{at}}.",
+    "blank": "Left empty, because this same sheet feeds them or no plugin keeps them: {{totals}}."
   },
   "result": {
     "saved": "Done. The last sync is below.",
     "removed": "Sheet disconnected. Rows deleted: {{deleted}}.",
     "released": "Sheet left behind. Rows now yours: {{released}}.",
-    "dropped": "Left out, because an entry of yours was already there: {{dropped}}."
+    "dropped": "Left out, because an entry of yours was already there: {{dropped}}.",
+    "stopped": "The copy has stopped."
   },
   "problems": {
     "credentials": "Tansu has no valid key for Google. An administrator can paste it in the plugin’s settings.",
@@ -73,7 +83,10 @@
     "no_column": "The tab lost columns the mapping reads: {{columns}}. Put them back, or change the mapping.",
     "no_rows": "Not one row could be read. If you emptied the tab on purpose, disconnect it.",
     "too_long": "One month alone has more than 5,000 rows.",
-    "failed": "Something went wrong on this server. The log says more."
+    "failed": "Something went wrong on this server. The log says more.",
+    "not_editor": "Tansu’s address may read this sheet but not write to it. Share it again as an editor.",
+    "tab_taken": "The sheet already has a tab with the name Tansu needs, and Tansu did not add it. Delete or rename it, then copy again.",
+    "formula": "Someone wrote a formula in one of Tansu’s tabs, and Tansu does not write over it. Move it to another tab, then copy again."
   },
   "errors": {
     "url": "This is not the link of a Google Sheet.",
@@ -86,6 +99,12 @@
     "failed": "Something went wrong. Try again.",
     "emptyTab": "This tab has no rows below its column names.",
     "lastSync": "The last sync did not go through, so nothing changed hands. The reason is below.",
-    "leftRows": "More rows than before cannot be read, so nothing changed hands. Put them right, or confirm again to leave them behind."
+    "leftRows": "More rows than before cannot be read, so nothing changed hands. Put them right, or confirm again to leave them behind.",
+    "mirrored": "Tansu copies to this sheet already."
+  },
+  "totals": {
+    "expenses": "expenses",
+    "income": "income",
+    "netWorth": "net worth"
   }
 }

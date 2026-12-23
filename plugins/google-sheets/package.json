@@ -34,7 +34,11 @@
       "income.ingest@1",
       "asset-balances.ingest@1",
       "investments.ingest@1",
-      "debts.ingest@1"
+      "debts.ingest@1",
+      "expense-transactions@1",
+      "monthly-expenses@1",
+      "monthly-income@1",
+      "net-worth-series@1"
     ],
     "runtimes": [
       "node",

@@ -22,7 +22,10 @@
     "about": "{{dataset}}, dalla scheda {{tab}} di {{title}}.",
     "aboutMonths": "{{dataset}}, dalle schede di {{title}} con il nome di un mese.",
     "paused": "In pausa: la sincronizzazione oraria la salta.",
-    "noPlugins": "Nessun plugin di questa istanza tiene dati che un foglio possa riempire. Attiva prima Spese, Entrate, Patrimonio, Investimenti o Debiti."
+    "noPlugins": "Nessun plugin di questa istanza tiene dati che un foglio possa riempire. Attiva prima Spese, Entrate, Patrimonio, Investimenti o Debiti.",
+    "mirror": "Copia Tansu in un foglio",
+    "mirrorIntro": "Tansu aggiunge a un foglio due schede sue, le tue spese e i totali di ogni mese, e le aggiorna ogni ora. Le tue formule possono leggerle. Tansu non scrive altrove nel foglio, e quello che scrivi in quelle schede non torna indietro.",
+    "shareEditor": "Condividi il foglio con questo indirizzo come editor, poi incolla il suo link: {{account}}"
   },
   "actions": {
     "open": "Apri",
@@ -35,12 +38,16 @@
     "release": "Importa e lascia il foglio",
     "remove": "Scollega",
     "sheet": "Apri il foglio",
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "mirror": "Copia qui",
+    "copy": "Copia ora",
+    "stop": "Smetti di copiare"
   },
   "confirm": {
     "release": "Tansu legge il foglio un’ultima volta. Poi le righe diventano come se le avessi inserite a mano: puoi modificarle, e il foglio non viene più letto. Collegarlo di nuovo aggiungerebbe le righe una seconda volta.",
     "left": "Righe che non si riescono a leggere e che non arriveranno: {{count}}.",
-    "remove": "Cancella da Tansu le righe arrivate da questa scheda. Il foglio resta com’è."
+    "remove": "Cancella da Tansu le righe arrivate da questa scheda. Il foglio resta com’è.",
+    "stop": "Le due schede restano nel foglio come sono ora. Per ricominciare nello stesso foglio, prima cancellale o rinominale."
   },
   "report": {
     "done": "Sincronizzato il {{at}}. Aggiunte: {{inserted}}. Aggiornate: {{updated}}. Cancellate: {{deleted}}. Invariate: {{unchanged}}.",
@@ -49,13 +56,16 @@
     "never": "Non ancora sincronizzato.",
     "held": "Nei mesi di queste righe non è stato cancellato nulla, nel caso sia un errore di battitura.",
     "rejected": "Riga {{line}} rifiutata: {{reason}}",
-    "newColumns": "Colonne non lette, perché la mappatura non ne parla: {{columns}}."
+    "newColumns": "Colonne non lette, perché la mappatura non ne parla: {{columns}}.",
+    "copied": "Aggiornato il {{at}}.",
+    "blank": "Lasciati vuoti, perché li riempie questo stesso foglio o nessun plugin li tiene: {{totals}}."
   },
   "result": {
     "saved": "Fatto. L’ultima sincronizzazione è qui sotto.",
     "removed": "Foglio scollegato. Righe cancellate: {{deleted}}.",
     "released": "Foglio lasciato. Righe ora tue: {{released}}.",
-    "dropped": "Lasciate fuori, perché c’era già una tua voce: {{dropped}}."
+    "dropped": "Lasciate fuori, perché c’era già una tua voce: {{dropped}}.",
+    "stopped": "La copia è ferma."
   },
   "problems": {
     "credentials": "Tansu non ha una chiave valida per Google. Un amministratore può incollarla nelle impostazioni del plugin.",
@@ -73,7 +83,10 @@
     "no_column": "Nella scheda mancano colonne lette dalla mappatura: {{columns}}. Rimettile, oppure cambia la mappatura.",
     "no_rows": "Non si è riusciti a leggere nemmeno una riga. Se hai svuotato la scheda di proposito, scollegala.",
     "too_long": "Un solo mese ha più di 5.000 righe.",
-    "failed": "Qualcosa è andato storto su questo server. Il log dice di più."
+    "failed": "Qualcosa è andato storto su questo server. Il log dice di più.",
+    "not_editor": "L’indirizzo di Tansu può leggere questo foglio ma non scriverci. Condividilo di nuovo come editor.",
+    "tab_taken": "Nel foglio c’è già una scheda con il nome che serve a Tansu, e non l’ha aggiunta Tansu. Cancellala o rinominala, poi copia di nuovo.",
+    "formula": "Qualcuno ha scritto una formula in una delle schede di Tansu, e Tansu non ci scrive sopra. Spostala in un’altra scheda, poi copia di nuovo."
   },
   "errors": {
     "url": "Questo non è il link di un foglio Google.",
@@ -86,6 +99,12 @@
     "failed": "Qualcosa è andato storto. Riprova.",
     "emptyTab": "Questa scheda non ha righe sotto i nomi delle colonne.",
     "lastSync": "L’ultima sincronizzazione non è riuscita, quindi le righe restano del foglio. Il motivo è qui sotto.",
-    "leftRows": "Le righe che non si riescono a leggere sono più di prima, quindi tutte restano del foglio. Correggile, oppure conferma di nuovo per lasciarle indietro."
+    "leftRows": "Le righe che non si riescono a leggere sono più di prima, quindi tutte restano del foglio. Correggile, oppure conferma di nuovo per lasciarle indietro.",
+    "mirrored": "Tansu copia già in questo foglio."
+  },
+  "totals": {
+    "expenses": "spese",
+    "income": "entrate",
+    "netWorth": "patrimonio netto"
   }
 }

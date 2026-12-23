@@ -85,6 +85,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 - No telemetry ([ADR 0015](adr/0015-privacy.md)). Outbound traffic comes from installed plugins and from the update check, which sends nothing and can be turned off.
 - Logs never contain amounts, descriptions, merchant or account names (rule 29).
 - The diagnostics bundle redacts the same fields and every secret; the issue template asks for it and forbids real data.
+- **Writing to a sheet.** The `google-sheets` plugin writes only to a spreadsheet the user asked for a copy in, and there only to tabs it added, known by the number it chose for each and protected so that its account alone edits them; the sheet's owner still can, so it checks for a formula first and writes nothing when it finds one.
 - **Formula injection.** Mirror-out writes cells as raw values, never as formulas, and CSV exports prefix a cell starting with `=`, `+`, `-` or `@` so a spreadsheet does not evaluate it.
 
 ### MCP
