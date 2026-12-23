@@ -44,6 +44,7 @@
       "node",
       "workerd"
     ],
+    "configSchema": "config.schema.json",
     "migrations": "migrations",
     "locales": "locales",
     "ui": {

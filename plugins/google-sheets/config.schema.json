@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "serviceAccountKey": {
+      "type": "string",
+      "maxLength": 5000,
+      "title": "Service account key",
+      "x-tansu-label": "google-sheets:config.serviceAccountKey.label",
+      "x-tansu-help": "google-sheets:config.serviceAccountKey.help",
+      "x-tansu-order": 1,
+      "x-tansu-secret": true,
+      "x-tansu-role": "admin"
+    }
+  },
+  "additionalProperties": false
+}

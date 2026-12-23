@@ -106,5 +106,11 @@
     "expenses": "spese",
     "income": "entrate",
     "netWorth": "patrimonio netto"
+  },
+  "config": {
+    "serviceAccountKey": {
+      "label": "Chiave dell’account di servizio",
+      "help": "Tutto il contenuto del file JSON che Google Cloud dà quando crei una chiave per un account di servizio. Resta su questa istanza, non viene più mostrata e serve a raggiungere i fogli che condividi con l’indirizzo dell’account."
+    }
   }
 }
