@@ -1,7 +1,9 @@
+import type { ReleaseResult } from "@tansuhq/contracts";
 import type { Cell, Mapping } from "@tansuhq/sdk/tabular";
 import { notationOf, tabMonth } from "@tansuhq/sdk/tabular";
 import { startDraft } from "@tansuhq/ui/mapping";
 import { askPlugin, type Fetch, Refused } from "@tansuhq/ui/page";
+import { behind } from "../batches.ts";
 import type { Tab } from "../client.ts";
 import type { Setup } from "../routes.ts";
 import type { Link } from "../schema.ts";
@@ -23,7 +25,13 @@ export type Draft = {
   mapping: Mapping;
 };
 /** What became of the last thing the user did. */
-export type Outcome = { kind: "saved" } | { kind: "removed"; deleted: number } | { kind: "refused"; key: string };
+export type Outcome =
+  | { kind: "saved" }
+  | { kind: "removed"; deleted: number }
+  | ({ kind: "released" } & ReleaseResult)
+  | { kind: "refused"; key: string };
+/** What waits for a yes: the page may not open a dialog of the browser's. */
+export type Asked = { id: number; what: "release" | "remove" };
 
 export type State = {
   /** Null until the plugin answers. */
@@ -32,8 +40,7 @@ export type State = {
   opened: Opened | null;
   draft: Draft | null;
   outcome: Outcome | null;
-  /** The link whose removal waits for a yes: the page may not open a dialog of the browser's. */
-  asked: number | null;
+  asked: Asked | null;
   busy: boolean;
 };
 
@@ -139,8 +146,15 @@ export function createPanel(fetch: Fetch) {
         return {};
       }),
 
-    ask: (asked: number | null) => set({ asked }),
-    remove: (id: number) =>
+    ask: (asked: Asked | null) => set({ asked }),
+    /** Leaves the sheet, but not more of its rows than the page says cannot come. */
+    release: ({ id, report }: Link) =>
+      run(async () => {
+        const result = await ask<ReleaseResult>("/links/release", "POST", { id, left: report ? behind(report) : 0 });
+        const { draft } = state;
+        return { draft: draft?.link?.id === id ? null : draft, outcome: { kind: "released", ...result } };
+      }),
+    remove: ({ id }: Link) =>
       run(async () => {
         const { deleted } = await ask<{ deleted: number }>("/links", "DELETE", { id });
         const { draft } = state;

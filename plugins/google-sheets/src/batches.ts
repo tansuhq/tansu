@@ -63,3 +63,7 @@ export function batchesOf(
   close();
   return batches;
 }
+
+/** Rows of the sheet its plugin does not have, after a sync that wrote. */
+export const behind = ({ left, rejected }: { left?: { count: number }; rejected?: { count: number } }) =>
+  (left?.count ?? 0) + (rejected?.count ?? 0);

@@ -32,11 +32,14 @@
     "edit": "Cambia la mappatura",
     "pause": "Metti in pausa",
     "resume": "Riprendi",
+    "release": "Importa e lascia il foglio",
     "remove": "Scollega",
     "sheet": "Apri il foglio",
     "cancel": "Annulla"
   },
   "confirm": {
+    "release": "Tansu legge il foglio un’ultima volta. Poi le righe diventano come se le avessi inserite a mano: puoi modificarle, e il foglio non viene più letto. Collegarlo di nuovo aggiungerebbe le righe una seconda volta.",
+    "left": "Righe che non si riescono a leggere e che non arriveranno: {{count}}.",
     "remove": "Cancella da Tansu le righe arrivate da questa scheda. Il foglio resta com’è."
   },
   "report": {
@@ -50,7 +53,9 @@
   },
   "result": {
     "saved": "Fatto. L’ultima sincronizzazione è qui sotto.",
-    "removed": "Foglio scollegato. Righe cancellate: {{deleted}}."
+    "removed": "Foglio scollegato. Righe cancellate: {{deleted}}.",
+    "released": "Foglio lasciato. Righe ora tue: {{released}}.",
+    "dropped": "Lasciate fuori, perché c’era già una tua voce: {{dropped}}."
   },
   "problems": {
     "credentials": "Tansu non ha una chiave valida per Google. Un amministratore può incollarla nelle impostazioni del plugin.",
@@ -79,6 +84,8 @@
     "gone": "Questo foglio non è più collegato.",
     "offline": "Il server non ha risposto. Riprova.",
     "failed": "Qualcosa è andato storto. Riprova.",
-    "emptyTab": "Questa scheda non ha righe sotto i nomi delle colonne."
+    "emptyTab": "Questa scheda non ha righe sotto i nomi delle colonne.",
+    "lastSync": "L’ultima sincronizzazione non è riuscita, quindi le righe restano del foglio. Il motivo è qui sotto.",
+    "leftRows": "Le righe che non si riescono a leggere sono più di prima, quindi tutte restano del foglio. Correggile, oppure conferma di nuovo per lasciarle indietro."
   }
 }

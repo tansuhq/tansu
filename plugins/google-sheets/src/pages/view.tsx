@@ -12,10 +12,11 @@ import {
   unmapped,
 } from "@tansuhq/ui/mapping";
 import type { Translate } from "@tansuhq/ui/page";
+import { behind } from "../batches.ts";
 import { sheetUrl } from "../client.ts";
 import type { Setup } from "../routes.ts";
 import type { Link } from "../schema.ts";
-import type { Draft, Opened, Outcome, Panel, State } from "./panel.ts";
+import type { Asked, Draft, Opened, Outcome, Panel, State } from "./panel.ts";
 
 // What the page shows, from what it is given: the state is panel.ts's.
 
@@ -198,7 +199,7 @@ export function LastSync({ link, ...look }: Look & { link: Link }) {
   );
 }
 
-export function Links(props: Look & { links: readonly Link[]; asked: number | null; busy: boolean; panel: Panel }) {
+export function Links(props: Look & { links: readonly Link[]; asked: Asked | null; busy: boolean; panel: Panel }) {
   const { links, asked, busy, panel, ...look } = props;
   const { t } = look;
   if (links.length === 0) return <p className="text-sm">{t(key("page.none"))}</p>;
@@ -229,11 +230,16 @@ export function Links(props: Look & { links: readonly Link[]; asked: number | nu
           </p>
           {link.paused ? <p className="text-sm">{t(key("page.paused"))}</p> : null}
           <LastSync link={link} {...look} />
-          {asked === link.id ? (
+          {asked?.id === link.id ? (
             <div role="alert" className="flex flex-col gap-2">
-              <p className="text-sm">{t(key("confirm.remove"))}</p>
+              <p className="text-sm">
+                {t(key(`confirm.${asked.what}`))}
+                {asked.what === "release" && link.report && behind(link.report) > 0
+                  ? ` ${t(key("confirm.left"), { count: String(behind(link.report)) })}`
+                  : ""}
+              </p>
               <div className="flex flex-wrap gap-2">
-                {button("remove", () => panel.remove(link.id), "primary")}
+                {button(asked.what, () => panel[asked.what](link), "primary")}
                 {button("cancel", () => panel.ask(null))}
               </div>
             </div>
@@ -242,7 +248,8 @@ export function Links(props: Look & { links: readonly Link[]; asked: number | nu
               {button("sync", () => panel.sync(link))}
               {button("edit", () => panel.edit(link))}
               {button(link.paused ? "resume" : "pause", () => panel.pause(link))}
-              {button("remove", () => panel.ask(link.id))}
+              {button("release", () => panel.ask({ id: link.id, what: "release" }))}
+              {button("remove", () => panel.ask({ id: link.id, what: "remove" }))}
             </div>
           )}
         </li>
@@ -262,7 +269,12 @@ export function Result({ outcome, t }: { outcome: Outcome; t: Translate }) {
     <p role="status">
       {outcome.kind === "saved"
         ? t(key("result.saved"))
-        : t(key("result.removed"), { deleted: String(outcome.deleted) })}
+        : outcome.kind === "removed"
+          ? t(key("result.removed"), { deleted: String(outcome.deleted) })
+          : t(key("result.released"), { released: String(outcome.released) })}
+      {outcome.kind === "released" && outcome.dropped > 0
+        ? ` ${t(key("result.dropped"), { dropped: String(outcome.dropped) })}`
+        : ""}
     </p>
   );
 }

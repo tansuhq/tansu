@@ -32,11 +32,14 @@
     "edit": "Change the mapping",
     "pause": "Pause",
     "resume": "Resume",
+    "release": "Import and leave the sheet",
     "remove": "Disconnect",
     "sheet": "Open the sheet",
     "cancel": "Cancel"
   },
   "confirm": {
+    "release": "Tansu reads the sheet one last time. Then its rows are as if you had entered them by hand: you can change them, and the sheet is no longer read. Connecting it again would add the rows a second time.",
+    "left": "Rows that cannot be read and will not come: {{count}}.",
     "remove": "This deletes from Tansu the rows that came from this tab. The sheet stays as it is."
   },
   "report": {
@@ -50,7 +53,9 @@
   },
   "result": {
     "saved": "Done. The last sync is below.",
-    "removed": "Sheet disconnected. Rows deleted: {{deleted}}."
+    "removed": "Sheet disconnected. Rows deleted: {{deleted}}.",
+    "released": "Sheet left behind. Rows now yours: {{released}}.",
+    "dropped": "Left out, because an entry of yours was already there: {{dropped}}."
   },
   "problems": {
     "credentials": "Tansu has no valid key for Google. An administrator can paste it in the plugin’s settings.",
@@ -79,6 +84,8 @@
     "gone": "This sheet is no longer connected.",
     "offline": "The server did not answer. Try again.",
     "failed": "Something went wrong. Try again.",
-    "emptyTab": "This tab has no rows below its column names."
+    "emptyTab": "This tab has no rows below its column names.",
+    "lastSync": "The last sync did not go through, so nothing changed hands. The reason is below.",
+    "leftRows": "More rows than before cannot be read, so nothing changed hands. Put them right, or confirm again to leave them behind."
   }
 }

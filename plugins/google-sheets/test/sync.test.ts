@@ -11,14 +11,26 @@ import { DAY, ID, keeper, mapping, SPENDING, sheet, start, URL_OF } from "./fake
 const EXPENSES = "expenses.ingest@1";
 async function connected(cells: Cell[][] = SPENDING) {
   const { state, connect } = sheet({ Spese: cells, Altro: [] });
-  const { rows, provider, batches } = keeper();
+  const { rows, owned, provider, batches, state: plugin } = keeper();
   const app = await start(connect, { [EXPENSES]: provider });
   const list = async () => ((await (await app.harness.request("/links")).json()) as { rows: Link[] }).rows;
   const report = async () => (await list())[0]?.report;
   const add = (more: object = {}) =>
     app.send("/links", "POST", { name: "Home", spreadsheetId: ID, tabId: 0, mapping, ...more });
   const sync = () => app.send("/links/sync", "POST", { id: 1 });
-  return { ...app, state, rows, batches, list, report, add, sync, tab: () => state.tabs[0] as (typeof state.tabs)[0] };
+  return {
+    ...app,
+    state,
+    plugin,
+    rows,
+    owned,
+    batches,
+    list,
+    report,
+    add,
+    sync,
+    tab: () => state.tabs[0] as (typeof state.tabs)[0],
+  };
 }
 
 describe("connecting a tab", () => {
@@ -314,6 +326,59 @@ describe("a link", () => {
     expect(sql.map((c) => [c.name, c.type, c.notnull === 1 || c.pk === 1, c.dflt_value !== null])).toEqual(
       columns.map((c) => [c.name, c.getSQLType().toUpperCase(), c.notNull || c.primary, c.default !== undefined]),
     );
+  });
+});
+
+describe("leaving a sheet behind", () => {
+  it("syncs once more, then the rows are the user's and the sheet is no longer read", async () => {
+    const { add, send, tab, owned, list, harness, state } = await connected();
+    await add();
+    tab().cells = [...SPENDING, [DAY + 90, 5, "Fun"]];
+    expect((await send("/links/release", "POST", { id: 1 })).body).toEqual({ released: 4, dropped: 0 });
+    expect([owned(), await list()]).toEqual([4, []]);
+    state.asked = [];
+    await harness.runJob("sync");
+    expect(state.asked).toEqual([]);
+    expect(owned()).toBe(4);
+    expect((await send("/links/release", "POST", { id: 1 })).status).toBe(404);
+  });
+
+  it("hands nothing over when the last sync fails, even half way", async () => {
+    const many = Array.from({ length: 3000 }, (_, i): Cell[] => [DAY, i + 1, "Food"]);
+    const later = many.map(([, amount, name]): Cell[] => [DAY + 40, amount, name]);
+    const { add, send, tab, plugin, owned, rows, list, state } = await connected();
+    await add();
+    const refused = async (problem: string) => {
+      expect((await send("/links/release", "POST", { id: 1 })).body).toMatchObject({
+        error: { fields: { sheet: "google-sheets:errors.lastSync" } },
+      });
+      expect(owned()).toBe(0);
+      expect(await list()).toMatchObject([{ paused: false, report: { problem } }]);
+    };
+    state.fails = "quota";
+    await refused("quota");
+    state.fails = null;
+    plugin.fails = "ingest";
+    tab().cells = [SPENDING[0] as Cell[], ...many, ...later];
+    await refused("failed");
+    // January went in; the rows of the other months are still the old ones.
+    expect(rows()).toHaveLength(3000 + 2);
+    plugin.fails = "release";
+    tab().cells = SPENDING;
+    // The answer is the host's plain "Internal Server Error".
+    await expect(send("/links/release", "POST", { id: 1 })).rejects.toThrow("Internal S");
+    expect(owned()).toBe(0);
+    expect(await list()).toMatchObject([{ paused: false }]);
+  });
+
+  it("leaves behind only the rows the user was told of", async () => {
+    const { add, send, owned, tab } = await connected([...SPENDING, [DAY, "12,5O", "Food"]]);
+    await add();
+    tab().cells.push([DAY, 1, "Refused"]);
+    const release = (left: number) => send("/links/release", "POST", { id: 1, left });
+    expect((await release(1)).body).toMatchObject({ error: { fields: { sheet: "google-sheets:errors.leftRows" } } });
+    expect(owned()).toBe(0);
+    expect((await release(2)).body).toEqual({ released: 3, dropped: 0 });
   });
 });
 
