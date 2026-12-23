@@ -19,6 +19,8 @@ export type Problem = {
   text: string;
   /** In a wide table, the column it is in. */
   column?: string;
+  /** The month of the row, when that much of it could be read. */
+  month?: string;
 };
 export type MappedTable = {
   rows: MappedRow[];
@@ -186,7 +188,9 @@ function mapLong(table: Table, mapping: LongMapping, exponent: number): MappedTa
       const source = mapping.fields[field];
       problems.push({ line, field, problem: "refused", text: source ? show(cellOf(source)) : "" });
     }
-    result.problems.push(...problems);
+    const day = read.date as { date: string } | undefined;
+    const month = (read.month as string | undefined) ?? day?.date.slice(0, 7);
+    result.problems.push(...problems.map((problem) => ({ ...problem, ...(month && { month }) })));
   }
   return result;
 }
@@ -259,7 +263,7 @@ function mapWide(table: Table, mapping: WideMapping, exponent: number): MappedTa
         const part = parts.find(({ field }) => field === path) ?? main;
         problems.push({ line, field: path, problem: "refused", text: show(cellIn(part.column)), column: part.column });
       }
-      result.problems.push(...problems);
+      result.problems.push(...problems.map((problem) => ({ ...problem, month })));
     }
   }
   return result;

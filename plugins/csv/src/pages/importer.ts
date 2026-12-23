@@ -1,6 +1,7 @@
+import { type Fetch, Refused } from "@tansuhq/ui/page";
 import type { Setup } from "../routes.ts";
 import type { Source } from "../sources.ts";
-import { type Fetch, importRows, load, Refused, release, undo } from "./api.ts";
+import { importRows, load, release, undo } from "./api.ts";
 import { type Draft, mapDraft, openFile } from "./draft.ts";
 
 // The page's state and what the user does to it, without React.

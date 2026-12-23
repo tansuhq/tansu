@@ -1,1 +1,81 @@
-{ "name": "Google Sheets" }
+{
+  "name": "Google Sheets",
+  "page": {
+    "start": "Before you start",
+    "startIntro": "Tansu reads your sheets through a Google service account: an address that sees only the sheets you share with it.",
+    "step1": "In Google Cloud, create a project and switch on the Google Sheets API.",
+    "step2": "In the same project create a service account, then a key for it of type JSON.",
+    "step3": "Ask an administrator to paste the whole file in Settings, Plugins, Google Sheets.",
+    "connect": "Connect a sheet",
+    "share": "Share the sheet with this address as a viewer, then paste its link: {{account}}",
+    "url": "Link to the sheet",
+    "tab": "Tab of {{title}}",
+    "chooseTab": "Choose a tab",
+    "reading": "How to read {{tab}}",
+    "sample": "The preview shows the first {{rows}} of {{total}} rows. A sync reads them all.",
+    "name": "Name",
+    "nameHelp": "How this sheet is called in Tansu. It cannot change later.",
+    "preview": "Preview, amounts in {{currency}}",
+    "links": "Connected sheets",
+    "none": "No sheet connected yet.",
+    "about": "{{dataset}}, from the tab {{tab}} of {{title}}.",
+    "paused": "Paused: the hourly sync leaves it out.",
+    "noPlugins": "No plugin of this instance keeps data a sheet could fill. Turn on Expenses, Income, Net worth, Investments or Debts first."
+  },
+  "actions": {
+    "open": "Open",
+    "connect": "Connect and sync",
+    "save": "Save and sync",
+    "sync": "Sync now",
+    "edit": "Change the mapping",
+    "pause": "Pause",
+    "resume": "Resume",
+    "remove": "Disconnect",
+    "sheet": "Open the sheet",
+    "cancel": "Cancel"
+  },
+  "confirm": {
+    "remove": "This deletes from Tansu the rows that came from this tab. The sheet stays as it is."
+  },
+  "report": {
+    "done": "Synced on {{at}}. Added: {{inserted}}. Updated: {{updated}}. Deleted: {{deleted}}. Unchanged: {{unchanged}}.",
+    "failed": "Tried on {{at}}, and changed nothing.",
+    "last": "The rows are those of {{at}}.",
+    "never": "Not synced yet.",
+    "held": "In the months of these rows nothing was deleted, in case it is a typo.",
+    "rejected": "Row {{line}} was refused: {{reason}}",
+    "newColumns": "Columns not read, because the mapping says nothing about them: {{columns}}."
+  },
+  "result": {
+    "saved": "Done. The last sync is below.",
+    "removed": "Sheet disconnected. Rows deleted: {{deleted}}."
+  },
+  "problems": {
+    "credentials": "Tansu has no valid key for Google. An administrator can paste it in the plugin’s settings.",
+    "api_disabled": "The Google Sheets API is off in the Google Cloud project of the key. Switch it on, then wait a few minutes.",
+    "not_shared": "The sheet is not shared with Tansu’s address.",
+    "not_found": "There is no sheet at this address, or it was deleted.",
+    "not_a_sheet": "This is an Excel file kept in Google Drive. In Google Sheets choose File, Save as Google Sheets, and connect the copy.",
+    "no_tab": "The tab is no longer in the sheet.",
+    "quota": "Google is asking for fewer requests. The next sync tries again.",
+    "unavailable": "Google did not answer. The next sync tries again.",
+    "too_large": "The sheet is too large to read at once. Move the older rows to another sheet.",
+    "bad_answer": "Google answered something Tansu does not understand.",
+    "no_plugin": "The plugin that keeps this data is switched off or not installed.",
+    "no_column": "The tab lost columns the mapping reads: {{columns}}. Put them back, or change the mapping.",
+    "no_rows": "Not one row could be read. If you emptied the tab on purpose, disconnect it.",
+    "too_long": "One month alone has more than 5,000 rows.",
+    "failed": "Something went wrong on this server. The log says more."
+  },
+  "errors": {
+    "url": "This is not the link of a Google Sheet.",
+    "name": "Enter a name of 1 to 100 characters.",
+    "nameTaken": "A connected sheet has this name already.",
+    "mapping": "The columns are not fully chosen.",
+    "dataset": "A connected sheet keeps its kind of data. Disconnect it and connect it again to change it.",
+    "gone": "This sheet is no longer connected.",
+    "offline": "The server did not answer. Try again.",
+    "failed": "Something went wrong. Try again.",
+    "emptyTab": "This tab has no rows below its column names."
+  }
+}

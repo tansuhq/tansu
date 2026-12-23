@@ -5,14 +5,22 @@
     "outDir": "dist",
     "tsBuildInfoFile": "dist/tsconfig.test.tsbuildinfo",
     "lib": ["ES2024", "DOM"],
-    "jsx": "react-jsx",
-    "types": ["node"]
+    "types": ["node"],
+    "jsx": "react-jsx"
   },
-  "include": ["locales/*.json", "test"],
+  "include": ["test", "locales/*.json"],
   "references": [
-    { "path": "./tsconfig.json" },
-    { "path": "../../packages/sdk/tsconfig.testing.json" },
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/ui" }
+    {
+      "path": "./tsconfig.json"
+    },
+    {
+      "path": "./tsconfig.pages.json"
+    },
+    {
+      "path": "../../packages/sdk/tsconfig.testing.json"
+    },
+    {
+      "path": "../../packages/contracts"
+    }
   ]
 }

@@ -3,6 +3,21 @@ import { type ReactNode, useId } from "react";
 // The wizard's form controls, for the pages around it too.
 
 export const CONTROL = "h-control w-full border-hairline bg-surface px-2 text-base text-text";
+export const BUTTON = {
+  primary:
+    "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50",
+  secondary:
+    "h-control border-hairline bg-surface px-4 text-text pressable hover:bg-surface-sunken active:opacity-80 disabled:opacity-50",
+} as const;
+
+export function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-grid border-token bg-surface p-card">
+      <h2 className="text-sm text-text-muted">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export function Labelled({ label, help, children }: { label: string; help?: string; children(id: string): ReactNode }) {
   const id = useId();

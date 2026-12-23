@@ -41,7 +41,7 @@
   "ready": "Rows ready: {{count}}.",
   "skipped": "Left out because they have no amount, or are not spending: {{count}}.",
   "preview": "The first rows, as they will be stored",
-  "problems": "Rows that cannot be read, and will not be written: {{count}}.",
+  "problems": "Values that cannot be read, so their rows will not be written: {{count}}.",
   "more": "And {{count}} more.",
   "noColumn": "The table has no column named {{columns}}.",
   "newColumns": "Columns not read, because nothing is said about them: {{columns}}.",

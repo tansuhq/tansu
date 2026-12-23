@@ -116,6 +116,9 @@ function notationThatReads(numbers: readonly Cell[], days: readonly Cell[], usua
   };
 }
 
+/** A day between 1955 and 2119, as a sheet counts them. */
+const isDay = (cell: Cell) => Number.isInteger(cell) && (cell as number) > 20_000 && (cell as number) < 80_000;
+
 const TOTALS = /^(sub-?)?(total[ei]?|sum|somma|average|media)\b/i;
 /** The amounts of a wide table's name that its lower header may say. */
 const AMOUNTS = ["balance", "costBasis", "payment", "interest"];
@@ -136,10 +139,17 @@ export function guessWide(
   /** How much of a column a reader understands. */
   const share = (cells: readonly Cell[], reads: (cell: Cell) => unknown) =>
     cells.length === 0 ? 0 : cells.filter((cell) => reads(cell) !== undefined).length / cells.length;
-  const month = header
-    // A number reads as a day of a sheet's calendar, so only text says that a column is one of months.
-    .filter(({ index }) => cellsOf(index).some((cell) => typeof cell === "string"))
-    .find(({ index }) => share(cellsOf(index), (cell) => readMonth(cell, usual)) > 0.5);
+  const isMonths = ({ index, text }: (typeof header)[number]) => {
+    const cells = cellsOf(index);
+    if (share(cells, (cell) => readMonth(cell, usual)) <= 0.5) return false;
+    // A sheet gives a date as a number, and any number reads as one: the header or the order has to say so too.
+    if (cells.some((cell) => typeof cell === "string")) return true;
+    return (
+      WORDS.month?.includes(nameKey(text)) ||
+      cells.every((cell, i) => isDay(cell) && (i === 0 || (cell as number) > (cells[i - 1] as number)))
+    );
+  };
+  const month = header.find(isMonths);
   if (!month) return null;
   const others = header.filter((column) => column !== month);
   const notation = notationThatReads(

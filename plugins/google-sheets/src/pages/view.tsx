@@ -1,0 +1,290 @@
+import { mapTable, notationOf } from "@tansuhq/sdk/tabular";
+import { formatValue } from "@tansuhq/ui";
+import {
+  BUTTON,
+  Card,
+  Choice,
+  CONTROL,
+  Labelled,
+  MappingEditor,
+  MappingPreview,
+  ProblemList,
+  unmapped,
+} from "@tansuhq/ui/mapping";
+import type { Translate } from "@tansuhq/ui/page";
+import { sheetUrl } from "../client.ts";
+import type { Setup } from "../routes.ts";
+import type { Link } from "../schema.ts";
+import type { Draft, Opened, Outcome, Panel, State } from "./panel.ts";
+
+// What the page shows, from what it is given: the state is panel.ts's.
+
+const key = (name: string) => `google-sheets:${name}`;
+type Look = { setup: Setup; language: string; t: Translate };
+
+/** What to do before any sheet can be read. */
+export function FirstSteps({ t }: { t: Translate }) {
+  return (
+    <Card title={t(key("page.start"))}>
+      <p>{t(key("page.startIntro"))}</p>
+      <ol className="list-decimal ps-5 text-sm">
+        {["step1", "step2", "step3"].map((step) => (
+          <li key={step}>{t(key(`page.${step}`))}</li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+export function Connect(props: {
+  account: string;
+  opened: Opened | null;
+  draft: Draft | null;
+  busy: boolean;
+  t: Translate;
+  onOpen(url: string): void;
+  onChoose(tab: number): void;
+}) {
+  const { account, opened, draft, busy, t, onOpen, onChoose } = props;
+  const chosen = draft && !draft.link ? String(draft.tab.id) : "";
+  return (
+    <Card title={t(key("page.connect"))}>
+      <p className="text-sm wrap-anywhere">{t(key("page.share"), { account })}</p>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onOpen(String(new FormData(event.currentTarget).get("url") ?? ""));
+        }}
+      >
+        <div className="grow">
+          <Labelled label={t(key("page.url"))}>
+            {(id) => <input id={id} name="url" type="url" required maxLength={500} className={CONTROL} />}
+          </Labelled>
+        </div>
+        <button type="submit" className={BUTTON.primary} disabled={busy}>
+          {t(key("actions.open"))}
+        </button>
+      </form>
+      {opened ? (
+        <Choice
+          label={t(key("page.tab"), { title: opened.title })}
+          value={chosen}
+          options={[
+            ...(chosen === "" ? [{ value: "", label: t(key("page.chooseTab")) }] : []),
+            ...opened.tabs.map(({ id, title }) => ({ value: String(id), label: title })),
+          ]}
+          onChange={(id) => onChoose(Number(id))}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+export function DraftEditor(
+  props: Look & { draft: Draft; busy: boolean; onChange(draft: Draft): void; onSave(): void; onCancel(): void },
+) {
+  const { draft, setup, language, busy, t, onChange, onSave, onCancel } = props;
+  const { link, tab, table, total, name, mapping } = draft;
+  const mapped = unmapped(mapping).length === 0 ? mapTable(table, mapping, setup.currencyExponent) : null;
+  return (
+    <Card title={t(key("page.reading"), { tab: tab.title })}>
+      {link ? null : (
+        <Labelled label={t(key("page.name"))} help={t(key("page.nameHelp"))}>
+          {(id) => (
+            <input
+              id={id}
+              type="text"
+              maxLength={100}
+              value={name}
+              onChange={(event) => onChange({ ...draft, name: event.currentTarget.value })}
+              className={CONTROL}
+            />
+          )}
+        </Labelled>
+      )}
+      <MappingEditor
+        {...{ table, mapping, t }}
+        datasets={link ? [mapping.dataset] : setup.datasets}
+        usual={notationOf(setup.numberLocale)}
+        onChange={(next) => onChange({ ...draft, mapping: next })}
+      />
+      {mapped ? (
+        <>
+          <h3 className="text-sm text-text-muted">{t(key("page.preview"), { currency: setup.currency })}</h3>
+          {total > table.length ? (
+            <p className="text-sm">{t(key("page.sample"), { rows: String(table.length), total: String(total) })}</p>
+          ) : null}
+          <MappingPreview dataset={mapping.dataset} mapped={mapped} format={{ ...setup, language }} t={t} />
+        </>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={BUTTON.primary}
+          disabled={busy || !mapped?.rows.length || name.trim() === ""}
+          onClick={onSave}
+        >
+          {t(key(link ? "actions.save" : "actions.connect"))}
+        </button>
+        <button type="button" className={BUTTON.secondary} disabled={busy} onClick={onCancel}>
+          {t(key("actions.cancel"))}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+/** A moment as the user's clock shows it. */
+const moment = (iso: string, { setup, language }: Look) => {
+  const at = new Date(iso);
+  const day = [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((part) => String(part).padStart(2, "0"));
+  const time = at.toLocaleTimeString(setup.numberLocale, { hour: "2-digit", minute: "2-digit" });
+  return `${formatValue("date", day.join("-"), { ...setup, language })} ${time}`;
+};
+
+/** How a link's last sync went. */
+export function LastSync({ link, ...look }: Look & { link: Link }) {
+  const { t } = look;
+  const { report, syncedAt, mapping } = link;
+  if (!report) return <p className="text-sm">{t(key("report.never"))}</p>;
+  const { problem, columns = [], counts, left, rejected, newColumns = [] } = report;
+  const at = moment(report.at, look);
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {problem ? (
+        <>
+          <p className="text-bad">{t(key(`problems.${problem}`), { columns: columns.join(", ") })}</p>
+          <p>
+            {t(key("report.failed"), { at })}
+            {syncedAt ? ` ${t(key("report.last"), { at: moment(syncedAt, look) })}` : ""}
+          </p>
+        </>
+      ) : (
+        <p>
+          {t(key("report.done"), {
+            at,
+            ...Object.fromEntries(Object.entries(counts ?? {}).map(([k, v]) => [k, String(v)])),
+          })}
+        </p>
+      )}
+      {left ? (
+        <>
+          <ProblemList dataset={mapping.dataset} problems={left.first} count={left.count} t={t} />
+          {problem ? null : <p>{t(key("report.held"))}</p>}
+        </>
+      ) : null}
+      {rejected ? (
+        <ul className="list-disc ps-5 text-bad">
+          {rejected.first.map(({ line, reason }) => (
+            <li key={line}>{t(key("report.rejected"), { line: String(line), reason: t(reason) })}</li>
+          ))}
+          {rejected.count > rejected.first.length ? (
+            <li>{t("mapping:more", { count: String(rejected.count - rejected.first.length) })}</li>
+          ) : null}
+        </ul>
+      ) : null}
+      {newColumns.length > 0 ? <p>{t(key("report.newColumns"), { columns: newColumns.join(", ") })}</p> : null}
+    </div>
+  );
+}
+
+export function Links(props: Look & { links: readonly Link[]; asked: number | null; busy: boolean; panel: Panel }) {
+  const { links, asked, busy, panel, ...look } = props;
+  const { t } = look;
+  if (links.length === 0) return <p className="text-sm">{t(key("page.none"))}</p>;
+  const button = (action: string, onClick: () => void, look: keyof typeof BUTTON = "secondary") => (
+    <button type="button" className={BUTTON[look]} disabled={busy} onClick={onClick}>
+      {t(key(`actions.${action}`))}
+    </button>
+  );
+  return (
+    <ul className="flex flex-col gap-grid">
+      {links.map((link) => (
+        <li key={link.id} className="flex flex-col gap-2">
+          <p className="font-bold">{link.name}</p>
+          <p className="text-sm text-text-muted">
+            {t(key("page.about"), {
+              dataset: t(`mapping:datasets.${link.mapping.dataset}`),
+              tab: link.tabTitle,
+              title: link.spreadsheetTitle,
+            })}{" "}
+            <a
+              href={sheetUrl(link.spreadsheetId, link.tabId ?? undefined)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:opacity-80 active:opacity-60"
+            >
+              {t(key("actions.sheet"))}
+            </a>
+          </p>
+          {link.paused ? <p className="text-sm">{t(key("page.paused"))}</p> : null}
+          <LastSync link={link} {...look} />
+          {asked === link.id ? (
+            <div role="alert" className="flex flex-col gap-2">
+              <p className="text-sm">{t(key("confirm.remove"))}</p>
+              <div className="flex flex-wrap gap-2">
+                {button("remove", () => panel.remove(link.id), "primary")}
+                {button("cancel", () => panel.ask(null))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {button("sync", () => panel.sync(link))}
+              {button("edit", () => panel.edit(link))}
+              {button(link.paused ? "resume" : "pause", () => panel.pause(link))}
+              {button("remove", () => panel.ask(link.id))}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Result({ outcome, t }: { outcome: Outcome; t: Translate }) {
+  if (outcome.kind === "refused")
+    return (
+      <p role="alert" className="text-bad">
+        {t(outcome.key)}
+      </p>
+    );
+  return (
+    <p role="status">
+      {outcome.kind === "saved"
+        ? t(key("result.saved"))
+        : t(key("result.removed"), { deleted: String(outcome.deleted) })}
+    </p>
+  );
+}
+
+/** The whole page; empty until its words and the plugin's first answer are here. */
+export function Page(props: { state: State; panel: Panel; language: string; t: Translate | null }) {
+  const { state, panel, language, t } = props;
+  const { setup, links, opened, draft, outcome, asked, busy } = state;
+  const result = outcome && t ? <Result outcome={outcome} t={t} /> : null;
+  if (!t || !setup) return result ?? <div aria-busy="true" />;
+  const look = { setup, language, t };
+  return (
+    <div className="flex flex-col gap-grid" aria-busy={busy}>
+      {setup.datasets.length === 0 ? <p role="alert">{t(key("page.noPlugins"))}</p> : null}
+      {setup.account === null ? (
+        <FirstSteps t={t} />
+      ) : (
+        <Connect {...{ account: setup.account, opened, draft, busy, t }} onOpen={panel.open} onChoose={panel.choose} />
+      )}
+      {result}
+      {draft ? (
+        <DraftEditor
+          {...{ draft, busy, ...look }}
+          onChange={panel.change}
+          onSave={panel.save}
+          onCancel={panel.cancel}
+        />
+      ) : null}
+      <Card title={t(key("page.links"))}>
+        <Links {...{ links, asked, busy, panel, ...look }} />
+      </Card>
+    </div>
+  );
+}

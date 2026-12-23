@@ -1,4 +1,4 @@
-type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+import type { Fetch } from "./page-request.ts";
 
 /** The page's words: nested strings, by dotted key. */
 export type Strings = Readonly<Record<string, unknown>>;

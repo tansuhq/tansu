@@ -108,7 +108,7 @@ describe("a wide table", () => {
     const { rows: read, problems } = mapTable(rows, { ...spending, columns: { ...spending.columns, Svago: null } }, 2);
     expect(read).toHaveLength(1);
     expect(problems).toEqual([
-      { line: 2, field: "amount", problem: "unreadable", text: "tanto", column: "Casa" },
+      { line: 2, field: "amount", problem: "unreadable", text: "tanto", column: "Casa", month: "2030-01" },
       { line: 3, field: "date", problem: "unreadable", text: "Totale", column: "Mese" },
       { line: 4, field: "date", problem: "missing", text: "", column: "Mese" },
     ]);
@@ -121,7 +121,7 @@ describe("a wide table", () => {
       },
     };
     expect(mapTable(paidIn, fund, 2).problems).toEqual([
-      { line: 3, field: "balance", problem: "missing", text: "", column: "Fondo: Saldo" },
+      { line: 3, field: "balance", problem: "missing", text: "", column: "Fondo: Saldo", month: "2030-01" },
     ]);
   });
 
@@ -180,6 +180,16 @@ describe("guessWide", () => {
       "Anna: Libri": { name: "Libri" },
       "Bruno: Cibo": { name: "Bruno: Cibo" },
     });
+  });
+
+  it("knows a sheet's dates, which are numbers, by their header or their order", () => {
+    const months = (header: string, days: unknown[]) =>
+      guessWide([[header, "Casa"], ...days.map((day) => [day as number, 5])], spending, notation)?.month;
+    expect(months("Mese", [47_484, 47_484])).toBe("Mese");
+    expect(months("", [47_484, 47_515])).toBeUndefined();
+    expect(months("Quando", [47_484, 47_515])).toBe("Quando");
+    expect(months("Quando", [47_515, 47_484])).toBeUndefined();
+    expect(months("Quando", [1, 2])).toBeUndefined();
   });
 
   it("finds nothing where no column holds months", () => {
