@@ -81,6 +81,22 @@ describe("the synthetic household", () => {
     assert.deepEqual(household({ today: "2019-12-31" }).balances, []);
   });
 
+  it("owes what it borrowed for the car and the cabin, from the month it got them", () => {
+    const owed = (today) => household({ today }).loans.map(({ name }) => name);
+    assert.deepEqual(owed("2022-04-30"), []);
+    assert.deepEqual(owed("2022-05-01"), ["Hatchback loan"]);
+    assert.deepEqual(owed(today), ["Hatchback loan", "Cabin mortgage"]);
+    for (const [loan, account] of [
+      ["Hatchback loan", "Blue hatchback"],
+      ["Cabin mortgage", "Cabin by the lake"],
+    ]) {
+      const { principal, firstMonth } = data.loans.find(({ name }) => name === loan);
+      // Bought the month before the first instalment, and for more than was lent.
+      const all = household({ today, months: 120 }).balances.filter((row) => row.account === account);
+      assert.ok(all[0].month < firstMonth && all[0].balance > principal, loan);
+    }
+  });
+
   it("is plausible: seasonal, and spends less than it earns over a year", () => {
     const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
     const heating = data.expenses.filter((row) => row.merchant === "Emberline Gas").map((row) => row.date.slice(5, 7));

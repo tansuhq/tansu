@@ -50,6 +50,16 @@ describe("the demo household", () => {
     harness.close();
   });
 
+  it("imports into the debts plugin, with the loans' terms", async () => {
+    const file = JSON.parse(cli("--plugin", "debts").stdout);
+    const dir = join(root, "plugins/debts");
+    const harness = await createHarness({ dir, plugin: await pluginAt(dir) });
+    expect(await harness.runImport(file)).toEqual({ inserted: 2, updated: 0, skipped: 0 });
+    expect(await harness.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: 0 });
+    expect(harness.sql.all("SELECT principal FROM debts_liabilities WHERE principal IS NULL")).toEqual([]);
+    harness.close();
+  });
+
   it("refuses a plugin it has no file for", () => {
     const { status, stderr } = cli("--plugin", "weather");
     expect(status).toBe(1);
