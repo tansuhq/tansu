@@ -1,0 +1,9 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "fi:kpi.withdrawal",
+  "data": {
+    "path": "kpi/withdrawal"
+  },
+  "format": "money"
+}

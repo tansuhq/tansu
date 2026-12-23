@@ -18,7 +18,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b tsconfig.json tsconfig.pages.json && vite build"
   },
   "dependencies": {
     "@tansuhq/contracts": "0.0.0",
@@ -46,6 +46,71 @@
       "workerd"
     ],
     "configSchema": "config.schema.json",
-    "locales": "locales"
+    "locales": "locales",
+    "ui": {
+      "sdk": "^0.0.0",
+      "css": "dist/pages/pages.css",
+      "pages": [
+        {
+          "id": "independence",
+          "title": "fi:pages.independence",
+          "module": "dist/pages/independence.js"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "progress",
+          "title": "fi:kpi.progress",
+          "spec": "ui/progress.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "withdrawal",
+          "title": "fi:kpi.withdrawal",
+          "spec": "ui/withdrawal.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "runway",
+          "title": "fi:kpi.runway",
+          "spec": "ui/runway.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "trajectory",
+          "title": "fi:charts.trajectory",
+          "spec": "ui/trajectory.chart.json",
+          "size": {
+            "w": 8,
+            "h": 3
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "independence",
+          "icon": "target",
+          "weight": 50
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tansuhq/ui": "0.0.0",
+    "@types/react": "19.3.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
   }
 }

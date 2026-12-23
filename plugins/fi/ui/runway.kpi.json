@@ -1,0 +1,11 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "fi:kpi.runway",
+  "data": {
+    "path": "kpi/runway"
+  },
+  "format": "number",
+  "decimals": 0,
+  "good": "up"
+}

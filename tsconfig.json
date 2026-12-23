@@ -41,6 +41,9 @@
       "path": "plugins/fi"
     },
     {
+      "path": "plugins/fi/tsconfig.pages.json"
+    },
+    {
       "path": "plugins/fi/tsconfig.test.json"
     },
     {

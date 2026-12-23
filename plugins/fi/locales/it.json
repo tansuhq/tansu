@@ -35,5 +35,93 @@
     "earlyIncomeHelp": "Dal primo mese permesso fino alla pensione statale. Disattivato: il fondo paga dalla pensione alla fine della simulazione.",
     "redemption": "Riscatta il fondo pensione senza lavoro",
     "redemptionHelp": "Appena e quanto le regole permettono, prima di ogni rendita."
+  },
+  "pages": {
+    "independence": "Indipendenza"
+  },
+  "kpi": {
+    "progress": "Progresso verso l'indipendenza",
+    "withdrawal": "Prelievo mensile",
+    "runway": "Autonomia sulle spese fisse, in mesi"
+  },
+  "charts": {
+    "trajectory": "Patrimonio e obiettivo"
+  },
+  "series": {
+    "cash": "Liquidità",
+    "investments": "Investimenti",
+    "fund": "Fondo pensione",
+    "pension": "Pensione statale",
+    "other": "Altre entrate",
+    "spent": "Spese",
+    "investable": "Patrimonio",
+    "projection": "Al ritmo di oggi",
+    "target": "Obiettivo",
+    "allSpending": "Tutte le spese",
+    "fixedSpending": "Spese fisse"
+  },
+  "page": {
+    "intro": "Quanto durerebbe il tuo patrimonio dopo la fine del lavoro, e da quando potrebbe pagarti la vita.",
+    "parameters": "Le tue ipotesi",
+    "choose": "Scegli",
+    "unsaved": "Quello che muovi qui non viene salvato. I valori di partenza sono nelle impostazioni del plugin.",
+    "reset": "Torna alle impostazioni",
+    "growth": "Come sono cambiate finora le tue spese: {{rate}} l'anno (anni misurati: {{years}}). Serve da confronto: la simulazione usa il cursore.",
+    "noFixed": "Nessuna spesa è segnata come fissa. Segna in Spese le categorie a cui non potresti rinunciare.",
+    "loading": "Calcolo in corso…",
+    "failed": "La simulazione non ha risposto. Riprova tra poco.",
+    "blocked": "Alla simulazione manca qualcosa",
+    "incomplete": "Cosa manca alla simulazione, che va avanti lo stesso",
+    "months": "{{count}} mesi",
+    "progressYear": "Un anno fa era {{progress}}",
+    "reached": "Indipendente da",
+    "reachedSooner": "{{count}} mesi prima di quanto sembrava un anno fa",
+    "reachedLater": "{{count}} mesi dopo quanto sembrava un anno fa",
+    "never": "Non entro 50 anni",
+    "withdrawalNote": "{{rate}} del patrimonio all'anno, tolte le tasse sui guadagni fin qui",
+    "assetsLast": "Il patrimonio dura fino a",
+    "assetsLastNote": "Dalla fine del lavoro, con le pensioni che seguono",
+    "toTheEnd": "La fine",
+    "withoutIncome": "Se oggi finisse ogni entrata",
+    "withoutIncomeNote": "Fin quando basta il patrimonio, con le sole spese fisse",
+    "runwayNote": "{{total}} su tutte le spese. Senza entrate e senza rendimenti.",
+    "assetsChart": "Quanto possiedi, mese per mese",
+    "nominal": "Nella moneta di ogni anno, inflazione compresa",
+    "sourcesChart": "Cosa paga ogni anno dopo il lavoro",
+    "sourcesNote": "Sopra la linea: le tasse su quello che vendi, o quello che avanza e viene investito",
+    "trajectoryNote": "L'obiettivo è un anno di spese diviso per il tasso di prelievo",
+    "runwayChart": "Mesi di spese coperti dal patrimonio",
+    "timeline": "Cosa succede e quando",
+    "assumptions": "Come è stimata la pensione statale"
+  },
+  "events": {
+    "workEnds": "Ultimo mese di lavoro",
+    "redemption": "Il fondo pensione paga un riscatto",
+    "fundIncome": "Il fondo pensione inizia a pagare",
+    "pension": "Inizia la pensione statale",
+    "depleted": "Il patrimonio finisce"
+  },
+  "inputs": {
+    "expenses": "Spese",
+    "assets": "Conti o investimenti"
+  },
+  "problems": {
+    "missing": "{{input}}: manca.",
+    "invalid": "{{input}}: questo valore non si può usare.",
+    "past": "{{input}}: deve essere nel futuro.",
+    "far": "{{input}}: è a più di 100 anni da oggi."
+  },
+  "missing": {
+    "all": "Nessun plugin dà le regole del tuo paese: tasse e pensioni non sono contate. Per l'Italia, attiva \"Italia: tasse e pensioni\".",
+    "income-tax": "Nessuna imposta sulla pensione statale: nessun plugin ne dà le regole.",
+    "capital-gains-tax": "Nessuna imposta su quello che vendi: nessun plugin ne dà le regole.",
+    "state-pension-estimate": "Nessuna pensione statale: nessun plugin la stima. Resta chiuso anche il fondo pensione, perché le sue regole contano da quella data.",
+    "pension-fund-rules": "Il fondo pensione non paga mai: nessun plugin ne dà le regole.",
+    "state-pension-settings": "Nessuna pensione statale: mancano i tuoi dati nelle impostazioni del plugin del tuo paese. Resta chiuso anche il fondo pensione, perché le sue regole contano da quella data."
+  },
+  "warnings": {
+    "costUnknown": "Di alcuni investimenti non è registrato quanto li hai pagati: il guadagno vale zero, e così la tassa.",
+    "paidInUnknown": "Non è registrato quanto hai versato nel fondo pensione: viene tassato tutto come se fosse versato.",
+    "membershipUnknown": "Il mese di iscrizione al fondo pensione non è nelle impostazioni: vale la tassa più alta."
   }
 }

@@ -21,9 +21,10 @@ describe("the demo household", () => {
     const file = JSON.parse(cli("--plugin", "expenses").stdout);
     const dir = join(root, "plugins/expenses");
     const harness = await createHarness({ dir, plugin: await pluginAt(dir) });
-    const rows = file.tables[0].rows.length;
+    const [names, rows] = file.tables.map(({ rows }: { rows: unknown[] }) => rows.length);
+    expect(names).toBeGreaterThan(1);
     expect(rows).toBeGreaterThan(1000);
-    expect(await harness.runImport(file)).toEqual({ inserted: rows, updated: 0, skipped: 0 });
+    expect(await harness.runImport(file)).toEqual({ inserted: names + rows, updated: 0, skipped: 0 });
     expect(await harness.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: rows });
     harness.close();
   });

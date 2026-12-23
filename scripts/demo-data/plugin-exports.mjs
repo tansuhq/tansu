@@ -9,11 +9,20 @@ const file = (plugin, today, tables) => ({
   exportedAt: `${today}T00:00:00.000Z`,
   tables: Object.entries(tables).map(([name, rows]) => ({ name, format: "csv", rows })),
 });
+// What the household could not stop paying, as a new install marks it.
+const FIXED = ["Housing", "Utilities", "Taxes and insurance"];
 // Without its id a row counts as entered by hand, so it can be edited.
 const byHand = (rows) => rows.map(({ externalId: _id, ...row }) => row);
 
 export const PLUGIN_EXPORTS = {
-  expenses: ({ today, expenses }) => file("expenses", today, { transactions: byHand(expenses) }),
+  expenses: ({ today, expenses }) =>
+    file("expenses", today, {
+      categories: [...new Set(expenses.map(({ category }) => category))].map((name) => ({
+        name,
+        fixed: FIXED.includes(name),
+      })),
+      transactions: byHand(expenses),
+    }),
   income: ({ today, income }) =>
     file("income", today, {
       sources: [...new Map(income.map(({ source, kind }) => [source, { name: source, kind }])).values()],
