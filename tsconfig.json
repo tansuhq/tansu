@@ -38,6 +38,12 @@
       "path": "plugins/greeting-provider/tsconfig.test.json"
     },
     {
+      "path": "plugins/fi"
+    },
+    {
+      "path": "plugins/fi/tsconfig.test.json"
+    },
+    {
       "path": "plugins/greeting-consumer"
     },
     {
