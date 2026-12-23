@@ -16,6 +16,11 @@
       "types": "./dist/src/page-entry.d.ts",
       "default": "./dist/src/page-entry.js"
     },
+    "./mapping": {
+      "@tansuhq/source": "./src/mapping-entry.ts",
+      "types": "./dist/src/mapping-entry.d.ts",
+      "default": "./dist/src/mapping-entry.js"
+    },
     "./spec": {
       "@tansuhq/source": "./src/spec.ts",
       "types": "./dist/src/spec.d.ts",
@@ -31,6 +36,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
+    "@tansuhq/sdk": "0.0.0",
     "echarts": "6.1.0",
     "lucide-react": "1.93.0",
     "zod": "4.6.7"

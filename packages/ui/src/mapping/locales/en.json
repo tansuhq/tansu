@@ -1,0 +1,107 @@
+{
+  "dataset": "What it holds",
+  "datasets": {
+    "expenses": "Expenses",
+    "income": "Income",
+    "balances": "Account balances",
+    "investments": "Trades",
+    "debts": "Debts and their schedules"
+  },
+  "headerRow": "Row with the column names",
+  "decimal": "How it writes numbers",
+  "dates": "How it writes days",
+  "dmy": "Day, month, year",
+  "mdy": "Month, day, year",
+  "columns": "Which column fills each field. * is required.",
+  "nothing": "None",
+  "same": "The same for every row",
+  "sameValue": "{{field}}, for every row",
+  "gone": "{{column}} (not in this table)",
+  "word": "“{{word}}” stands for",
+  "tooManyWords": "This column has {{count}} different values: too many to be a kind. Choose another one.",
+  "flip": "Spending is written below zero, as banks do",
+  "onlyPositive": "Leave out what is not spending, such as money received",
+  "unmapped": "Still to choose: {{fields}}.",
+  "ready": "Rows ready: {{count}}.",
+  "skipped": "Left out because they have no amount, or are not spending: {{count}}.",
+  "preview": "The first rows, as they will be stored",
+  "problems": "Rows that cannot be read, and will not be written: {{count}}.",
+  "more": "And {{count}} more.",
+  "noColumn": "The table has no column named {{columns}}.",
+  "problem": {
+    "missing": "Row {{line}}: {{field}} is empty.",
+    "unreadable": "Row {{line}}: “{{text}}” cannot be read as {{field}}.",
+    "unknown_word": "Row {{line}}: nobody said what “{{text}}” stands for ({{field}}).",
+    "refused": "Row {{line}}: “{{text}}” is not a valid {{field}}."
+  },
+  "fields": {
+    "expenses": {
+      "date": "Date",
+      "amount": "Amount",
+      "category": "Category",
+      "merchant": "Merchant",
+      "description": "Description"
+    },
+    "income": {
+      "month": "Month",
+      "source": "Source",
+      "amount": "Amount",
+      "kind": "Kind"
+    },
+    "balances": {
+      "month": "Month",
+      "account": "Account",
+      "class": "Class",
+      "balance": "Balance",
+      "costBasis": "Paid in"
+    },
+    "investments": {
+      "date": "Date",
+      "symbol": "Symbol",
+      "exchange": "Exchange (MIC code)",
+      "isin": "ISIN",
+      "kind": "Kind",
+      "quantity": "Units",
+      "amount": "Value",
+      "price": "Price of one unit",
+      "fees": "Fees"
+    },
+    "debts": {
+      "month": "Month",
+      "liability": "Debt",
+      "kind": "Kind",
+      "balance": "Still owed",
+      "payment": "Payment",
+      "interest": "Interest"
+    }
+  },
+  "choices": {
+    "income": {
+      "work": "Work",
+      "pension": "Pension",
+      "property": "Property",
+      "investment": "Investment",
+      "other": "Other"
+    },
+    "balances": {
+      "cash": "Cash",
+      "investments": "Investments",
+      "pension": "Pension",
+      "property": "Property",
+      "vehicle": "Vehicle",
+      "other": "Other"
+    },
+    "investments": {
+      "buy": "Purchase",
+      "sell": "Sale",
+      "dividend": "Dividend",
+      "fee": "Fee"
+    },
+    "debts": {
+      "mortgage": "Mortgage",
+      "loan": "Loan",
+      "credit": "Credit card",
+      "other": "Other"
+    }
+  }
+}

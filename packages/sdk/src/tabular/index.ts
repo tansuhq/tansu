@@ -13,6 +13,7 @@ export {
 } from "./datasets.ts";
 export { type MappedRow, type MappedTable, mapTable, type Problem } from "./map.ts";
 export { columnsOf, type FieldSource, type Mapping, MappingSchema } from "./mapping.ts";
+export { guessFields, guessHeaderRow, guessNotation, wordsIn } from "./suggest.ts";
 export {
   type Cell,
   isBlank,

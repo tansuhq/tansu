@@ -44,7 +44,7 @@ npm workspaces. Licences per [ADR 0014](../adr/0014-licensing.md).
 | `packages/adapter-node` | SQLite driver, filesystem, process control, password hashing | AGPL-3.0 | Node only |
 | `packages/sdk` | `definePlugin`, host API types, plugin test harness | MIT | portable |
 | `packages/contracts` | contract types, zod schemas, conformance suites, money helpers | MIT | portable |
-| `packages/ui` (`@tansuhq/ui`) | tokens, components, chart wrapper, declarative-spec schemas | MIT | browser |
+| `packages/ui` (`@tansuhq/ui`) | tokens, components, chart wrapper, declarative-spec schemas, the connectors' mapping wizard | MIT | browser |
 | `packages/cli` | `create-tansu-plugin`, `tansu plugin validate`, `tansu theme check` | MIT | Node only |
 | `plugins/<id>` | the ten standard plugins ([ADR 0013](../adr/0013-standard-plugins.md)) | AGPL-3.0 | portable |
 | `themes/default` | the default theme | MIT | data only |

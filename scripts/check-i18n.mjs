@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Rule 17 (docs/architecture/rules-registry.md): every UI string has an `en`
-// and an `it` entry. Checks the shell's namespace (apps/web/src/locales) and
-// each standard plugin's `locales` directory: the same keys on both sides,
+// and an `it` entry. Checks the shell's namespace (apps/web/src/locales), the
+// mapping wizard's (packages/ui/src/mapping/locales) and each standard plugin's `locales` directory: the same keys on both sides,
 // string values, and every plural form the language uses (CLDR, through
 // Intl.PluralRules): `_one`/`_other` in English, plus `_many` in Italian.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -63,9 +63,12 @@ export function compareLocales(byLanguage) {
 const CLDR_ORDER = ["zero", "one", "two", "few", "many", "other"];
 const byCldr = (a, b) => CLDR_ORDER.indexOf(a) - CLDR_ORDER.indexOf(b);
 
-/** The shell's namespace, then each standard plugin that declares `locales`. */
+/** The shell's namespace, the mapping wizard's, then each standard plugin that declares `locales`. */
 export function localeDirs(root) {
-  const dirs = [{ namespace: "tansu", dir: join(root, "apps", "web", "src", "locales") }];
+  const dirs = [
+    { namespace: "tansu", dir: join(root, "apps", "web", "src", "locales") },
+    { namespace: "mapping", dir: join(root, "packages", "ui", "src", "mapping", "locales") },
+  ];
   const plugins = join(root, "plugins");
   if (!existsSync(plugins)) return dirs;
   for (const entry of readdirSync(plugins, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
