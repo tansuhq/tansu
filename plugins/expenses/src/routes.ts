@@ -3,11 +3,11 @@ import {
   type HostApi,
   invalidInput,
   isId,
-  type Refusal,
   type RouteContext,
   readBody,
   refuse,
   versioned,
+  writeRoutes,
 } from "@tansuhq/sdk";
 import type { CategoryStore } from "./categories.ts";
 import { incomeFlow } from "./flow.ts";
@@ -58,41 +58,6 @@ export const categoryRoutes =
       return "refused" in result ? refuse(c, result) : c.json(result);
     });
   };
-
-type App = Parameters<Parameters<HostApi["routes"]>[0]>[0];
-type Outcome<T> = Promise<T | Refusal>;
-type Row = { id: number; version: number };
-
-/** Add, change and delete, for a store that reads a form's body itself. */
-function writeRoutes(
-  app: App,
-  path: string,
-  store: {
-    add(body: FormBody): Outcome<{ id: number }>;
-    change(row: Row, body: FormBody): Outcome<Row>;
-    remove(row: Row): Outcome<{ id: number }>;
-  },
-) {
-  app.post(path, async (c: RouteContext) => {
-    const result = await store.add(await readBody(c));
-    return "refused" in result ? refuse(c, result) : c.json(result, 201);
-  });
-
-  app.patch(path, async (c: RouteContext) => {
-    const body = await readBody(c);
-    const row = versioned(body);
-    if (!row) return invalidInput(c, VERSIONED);
-    const result = await store.change(row, body);
-    return "refused" in result ? refuse(c, result) : c.json(result);
-  });
-
-  app.delete(path, async (c: RouteContext) => {
-    const row = versioned(await readBody(c));
-    if (!row) return invalidInput(c, VERSIONED);
-    const result = await store.remove(row);
-    return "refused" in result ? refuse(c, result) : c.json(result);
-  });
-}
 
 /** /transactions: the log, one page at a time, and an expense's add, change and delete. */
 export const transactionRoutes =

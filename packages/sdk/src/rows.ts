@@ -1,4 +1,4 @@
-import type { RouteContext } from "./host-api.ts";
+import type { HostApi, RouteContext } from "./host-api.ts";
 
 // What a plugin with editable rows needs to serve the shell's forms and
 // tables (docs/plugin-api.md, Routes; docs/ui/declarative-spec.md). Rule 32
@@ -54,6 +54,31 @@ export function refuse(c: RouteContext, refusal: Refusal) {
     case "missing":
       return c.json({ error: { code: "not_found", message: "no such row" } }, 404);
   }
+}
+
+type App = Parameters<Parameters<HostApi["routes"]>[0]>[0];
+type Row = { id: number; version: number };
+
+/** Add, change and delete, for a store that reads a form's body itself. */
+export function writeRoutes(
+  app: App,
+  path: string,
+  store: {
+    add(body: FormBody): Promise<{ id: number } | Refusal>;
+    change(row: Row, body: FormBody): Promise<Row | Refusal>;
+    remove(row: Row, body: FormBody): Promise<{ id: number } | Refusal>;
+  },
+): void {
+  const answer = (c: RouteContext, result: object, status: 200 | 201 = 200) =>
+    "refused" in result ? refuse(c, result as Refusal) : c.json(result, status);
+  const onRow = (write: (row: Row, body: FormBody) => Promise<object>) => async (c: RouteContext) => {
+    const body = await readBody(c);
+    const row = versioned(body);
+    return row ? answer(c, await write(row, body)) : invalidInput(c, "id and version are the row's");
+  };
+  app.post(path, async (c: RouteContext) => answer(c, await store.add(await readBody(c)), 201));
+  app.patch(path, onRow(store.change));
+  app.delete(path, onRow(store.remove));
 }
 
 /**

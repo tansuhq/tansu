@@ -89,6 +89,7 @@ export {
   type SortKind,
   versioned,
   writeCursor,
+  writeRoutes,
 } from "./rows.ts";
 export { tablePrefix, tables } from "./tables.ts";
 export {

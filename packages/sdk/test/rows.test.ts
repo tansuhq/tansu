@@ -15,6 +15,7 @@ import {
   refuse,
   versioned,
   writeCursor,
+  writeRoutes,
 } from "../src/index.ts";
 
 describe("a form's body", () => {
@@ -56,6 +57,40 @@ describe("refuse", () => {
     const response = await new Hono<RouteEnv>().get("/", (c) => invalidInput(c, "no id")).request("/");
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: { code: "invalid_input", message: "no id" } });
+  });
+});
+
+describe("writeRoutes", () => {
+  const app = new Hono<RouteEnv>();
+  const seen: unknown[] = [];
+  writeRoutes(app, "/jars", {
+    add: async (body) => (body.name ? { id: 1 } : invalid("name", "ledger:errors.name")),
+    change: async (row, body) => {
+      seen.push([row, body]);
+      return { ...row, version: row.version + 1 };
+    },
+    remove: async ({ id, version }, body) => {
+      seen.push(body.why);
+      return version === 1 ? { id } : { refused: "stale" };
+    },
+  });
+  const send = async (method: string, body: object) => {
+    const response = await app.request("/jars", { method, body: JSON.stringify(body) });
+    return [response.status, await response.json()];
+  };
+
+  it("hands a store the body and the row it names, and answers what comes back", async () => {
+    expect(await send("POST", { name: "Jam" })).toEqual([201, { id: 1 }]);
+    expect(await send("POST", {})).toMatchObject([422, { error: { fields: { name: "ledger:errors.name" } } }]);
+    const body = { id: 4, version: 2, name: "Tea" };
+    expect(await send("PATCH", body)).toEqual([200, { id: 4, version: 3 }]);
+    expect(await send("DELETE", { id: 4, version: 1, why: "empty" })).toEqual([200, { id: 4 }]);
+    expect((await send("DELETE", { id: 4, version: 2 }))[0]).toBe(409);
+    expect(seen).toEqual([[{ id: 4, version: 2 }, body], "empty", undefined]);
+  });
+
+  it("refuses a change or a removal that names no row", async () => {
+    for (const method of ["PATCH", "DELETE"]) expect((await send(method, { id: 4 }))[0]).toBe(400);
   });
 });
 
