@@ -68,8 +68,8 @@ export const transactionRoutes =
       if (typeof query === "string") return invalidInput(c, query);
       const { rows, nextCursor } = await store.list(query);
       return c.json({
-        // A `sourceUrl` makes the table's row read-only; one that is not a
-        // web address shows no link (docs/ui/declarative-spec.md, table).
+        // A `sourceUrl` makes the table's row read-only, with a link to its
+        // connector (docs/ui/declarative-spec.md, table).
         rows: rows.map(({ source, externalId, ...row }) => (source === null ? row : { ...row, sourceUrl: source })),
         nextCursor,
       });
