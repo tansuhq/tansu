@@ -118,6 +118,8 @@ describe("the export and import routes on the toy plugins", () => {
     );
     const files = unzip(new Uint8Array(await response.arrayBuffer()));
     expect([...files.keys()].sort()).toEqual([
+      "csv.json",
+      "csv/imports.json",
       "debts.json",
       "debts/balances.csv",
       "debts/liabilities.csv",
@@ -125,6 +127,8 @@ describe("the export and import routes on the toy plugins", () => {
       "expenses/categories.csv",
       "expenses/recurring.csv",
       "expenses/transactions.csv",
+      "google-sheets.json",
+      "google-sheets/links.json",
       "greeting-consumer.json",
       "greeting-consumer/names.csv",
       "greeting-consumer/stats.json",

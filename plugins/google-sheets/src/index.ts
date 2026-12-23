@@ -1,5 +1,6 @@
 import { definePlugin, type HostApi } from "@tansuhq/sdk";
 import { type SheetClient, SheetError } from "./client.ts";
+import { exportLinks, importLinks } from "./data-export.ts";
 import { linkStore } from "./links.ts";
 import { restClient } from "./rest-client.ts";
 import { sheetRoutes } from "./routes.ts";
@@ -25,6 +26,8 @@ export const googleSheets = (signIn: (api: HostApi) => SignIn) =>
       const { connect, account } = signIn(api);
       const store = linkStore(api, connect);
       api.routes(sheetRoutes(api, store, account));
+      api.exportData(() => exportLinks(api));
+      api.importData(importLinks(api));
       // Off the hour, when every other program on Google's quota asks.
       api.schedule("sync", { every: "hour", minute: 23 }, ({ signal }) => store.syncAll(signal));
     },
