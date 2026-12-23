@@ -4,10 +4,10 @@ import {
   expenseTransactionsConformance,
   monthlyExpensesConformance,
 } from "@tansuhq/contracts/conformance";
+import { nameKey } from "@tansuhq/sdk";
 import { createHarness, type Harness } from "@tansuhq/sdk/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
-import { nameKey } from "../src/names.ts";
 
 const dir = new URL("..", import.meta.url).pathname;
 const BOTH = ["expense-transactions@1", "monthly-expenses@1"];

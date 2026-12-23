@@ -7,11 +7,11 @@ import {
   type SingleClient,
 } from "@tansuhq/contracts";
 import { type IngestProbe, incomeIngestConformance, monthlyIncomeConformance } from "@tansuhq/contracts/conformance";
+import { nameKey } from "@tansuhq/sdk";
 import { createHarness, type Harness } from "@tansuhq/sdk/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import en from "../locales/en.json" with { type: "json" };
 import plugin from "../src/index.ts";
-import { nameKey } from "../src/names.ts";
 
 const dir = new URL("..", import.meta.url).pathname;
 let harness: Harness;

@@ -72,6 +72,24 @@ export {
   SemverRangeSchema,
 } from "./manifest.ts";
 export { hasRole, ROLES, requireRole } from "./roles.ts";
+export {
+  type Cursor,
+  chunks,
+  type FormBody,
+  invalid,
+  invalidInput,
+  isId,
+  nameKey,
+  type PageQuery,
+  type Refusal,
+  readBody,
+  readCursor,
+  readPageQuery,
+  refuse,
+  type SortKind,
+  versioned,
+  writeCursor,
+} from "./rows.ts";
 export { tablePrefix, tables } from "./tables.ts";
 export {
   isolateTransactions,

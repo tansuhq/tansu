@@ -1,14 +1,19 @@
 import { IsoDateSchema } from "@tansuhq/contracts";
-import type { HostApi } from "@tansuhq/sdk";
+import {
+  type FormBody,
+  type HostApi,
+  isId,
+  type PageQuery,
+  type Refusal,
+  readPageQuery,
+  type SortKind,
+  writeCursor,
+} from "@tansuhq/sdk";
 import { and, asc, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
 import { fieldErrors, readSpending, type SpendingFields } from "./fields.ts";
-import { type Body, isId, type Refusal } from "./http.ts";
 import { inRange, RANGE_PROBLEM, type Range, readRange } from "./range.ts";
 import { categories, transactions } from "./schema.ts";
-
-const PAGE = 50;
-const MAX_PAGE = 500;
 
 // What each sortable column orders by. Never NULL, so a cursor can always
 // compare; rows with equal values go by id, which makes the order total.
@@ -19,49 +24,27 @@ const SORTS = {
   merchant: sql<string>`lower(coalesce(${transactions.merchant}, ''))`,
 };
 type Sort = keyof typeof SORTS;
+const SORT_KINDS: Record<Sort, SortKind> = { date: "text", amount: "integer", category: "text", merchant: "text" };
 
-export type TransactionQuery = Range & {
-  sort: Sort;
-  direction: "asc" | "desc";
-  limit: number;
-  /** The last row of the page before: its sort value and its id. */
-  after: [string | number, number] | null;
-  categoryId: number | null;
-  /** The exact name, as stored. */
-  merchant: string | null;
-};
-
-/** The cursor of a page sorted by `sort`, or null when it is not one. */
-export const readCursor = (cursor: string, sort: Sort): TransactionQuery["after"] => {
-  try {
-    const value: unknown = JSON.parse(cursor);
-    if (!Array.isArray(value) || value.length !== 2 || !isId(value[1])) return null;
-    const fits = sort === "amount" ? Number.isSafeInteger(value[0]) : typeof value[0] === "string";
-    return fits ? (value as [string | number, number]) : null;
-  } catch {
-    return null;
-  }
-};
+export type TransactionQuery = Range &
+  PageQuery<Sort> & {
+    categoryId: number | null;
+    /** The exact name, as stored. */
+    merchant: string | null;
+  };
 
 /** The query string of `GET /transactions`, checked; a string says what is wrong with it. */
 export function readTransactionQuery(query: Record<string, string | undefined>): TransactionQuery | string {
   // A filter left empty is one the user did not set.
   const given = (name: string) => query[name] || null;
-  const sort = given("sort") ?? "date";
-  if (!Object.hasOwn(SORTS, sort)) return `sort is one of ${Object.keys(SORTS).join(", ")}`;
-  const direction = given("direction") ?? "desc";
-  if (direction !== "asc" && direction !== "desc") return "direction is asc or desc";
-  const limit = Number(given("limit") ?? PAGE);
-  if (!isId(limit) || limit > MAX_PAGE) return `limit is 1 to ${MAX_PAGE}`;
-  const cursor = given("cursor");
-  const after = cursor === null ? null : readCursor(cursor, sort as Sort);
-  if (cursor !== null && after === null) return "cursor is not one this list gave for this sort";
+  const page = readPageQuery(query, SORT_KINDS, "date");
+  if (typeof page === "string") return page;
   const range = readRange(query);
   if (!range) return RANGE_PROBLEM;
   const category = given("categoryId");
   const categoryId = category === null ? null : Number(category);
   if (categoryId !== null && !isId(categoryId)) return "categoryId is a category's id";
-  return { sort: sort as Sort, direction, limit, after, ...range, categoryId, merchant: null };
+  return { ...page, ...range, categoryId, merchant: null };
 }
 
 type Values = SpendingFields & Pick<typeof transactions.$inferSelect, "date" | "precision">;
@@ -78,7 +61,7 @@ export function transactionStore(
   const find = async (id: number) => (await db.select().from(transactions).where(eq(transactions.id, id)).limit(1))[0];
 
   /** The body of a write as a row's values, or every field that is wrong with it. */
-  const readValues = async (body: Body, current?: Values): Promise<{ values: Values } | Refusal> => {
+  const readValues = async (body: FormBody, current?: Values): Promise<{ values: Values } | Refusal> => {
     const errors = fieldErrors();
     const { date } = body;
     if (!IsoDateSchema.safeParse(date).success) errors.add("date", "date");
@@ -134,11 +117,11 @@ export function transactionStore(
       const last = found.length > limit ? page.at(-1) : undefined;
       return {
         rows: page.map(({ sortValue, ...row }) => row),
-        nextCursor: last ? JSON.stringify([last.sortValue, last.id]) : null,
+        nextCursor: last ? writeCursor(last.sortValue, last.id) : null,
       };
     },
 
-    async add(body: Body): Promise<{ id: number } | Refusal> {
+    async add(body: FormBody): Promise<{ id: number } | Refusal> {
       await ready();
       const read = await readValues(body);
       if ("refused" in read) return read;
@@ -147,7 +130,7 @@ export function transactionStore(
       return row as { id: number };
     },
 
-    async change(target: Versioned, body: Body): Promise<Versioned | Refusal> {
+    async change(target: Versioned, body: FormBody): Promise<Versioned | Refusal> {
       await ready();
       const current = await editable(target);
       if ("refused" in current) return current;

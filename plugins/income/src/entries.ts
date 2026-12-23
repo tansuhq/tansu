@@ -1,12 +1,17 @@
 import { MonthSchema } from "@tansuhq/contracts";
-import type { HostApi } from "@tansuhq/sdk";
+import {
+  type FormBody,
+  type HostApi,
+  isId,
+  type PageQuery,
+  type Refusal,
+  readPageQuery,
+  type SortKind,
+  writeCursor,
+} from "@tansuhq/sdk";
 import { and, asc, desc, eq, gte, isNull, lte, type SQL, sql } from "drizzle-orm";
-import { type Body, isId, type Refusal } from "./http.ts";
 import { entries, sources } from "./schema.ts";
 import type { SourceStore } from "./sources.ts";
-
-const PAGE = 50;
-const MAX_PAGE = 500;
 
 // What each sortable column orders by; rows with equal values go by id,
 // which makes the order total.
@@ -16,27 +21,12 @@ const SORTS = {
   source: sql<string>`${sources.nameKey}`,
 };
 type Sort = keyof typeof SORTS;
+const SORT_KINDS: Record<Sort, SortKind> = { month: "text", amount: "integer", source: "text" };
 
-export type EntryQuery = {
+export type EntryQuery = PageQuery<Sort> & {
   from: string | null;
   to: string | null;
   sourceId: number | null;
-  sort: Sort;
-  direction: "asc" | "desc";
-  limit: number;
-  /** The last row of the page before: its sort value and its id. */
-  after: [string | number, number] | null;
-};
-
-const readCursor = (cursor: string, sort: Sort): EntryQuery["after"] => {
-  try {
-    const value: unknown = JSON.parse(cursor);
-    if (!Array.isArray(value) || value.length !== 2 || !isId(value[1])) return null;
-    const fits = sort === "amount" ? Number.isSafeInteger(value[0]) : typeof value[0] === "string";
-    return fits ? (value as [string | number, number]) : null;
-  } catch {
-    return null;
-  }
 };
 
 export const isMonth = (value: unknown): value is string => MonthSchema.safeParse(value).success;
@@ -50,16 +40,9 @@ export function readEntryQuery(query: Record<string, string | undefined>): Entry
   const source = given("sourceId");
   const sourceId = source === null ? null : Number(source);
   if (sourceId !== null && !isId(sourceId)) return "sourceId is a source's id";
-  const sort = given("sort") ?? "month";
-  if (!Object.hasOwn(SORTS, sort)) return `sort is one of ${Object.keys(SORTS).join(", ")}`;
-  const direction = given("direction") ?? "desc";
-  if (direction !== "asc" && direction !== "desc") return "direction is asc or desc";
-  const limit = Number(given("limit") ?? PAGE);
-  if (!isId(limit) || limit > MAX_PAGE) return `limit is 1 to ${MAX_PAGE}`;
-  const cursor = given("cursor");
-  const after = cursor === null ? null : readCursor(cursor, sort as Sort);
-  if (cursor !== null && after === null) return "cursor is not one this list gave for this sort";
-  return { from, to, sourceId, sort: sort as Sort, direction, limit, after };
+  const page = readPageQuery(query, SORT_KINDS, "month");
+  if (typeof page === "string") return page;
+  return { from, to, sourceId, ...page };
 }
 
 type Versioned = { id: number; version: number };
@@ -72,7 +55,7 @@ export function entryStore(
   changed: (months: string[]) => void,
 ) {
   /** The body of a write as a row's values, or every field that is wrong with it. */
-  const readValues = async ({ month, sourceId, amount }: Body): Promise<Values | Refusal> => {
+  const readValues = async ({ month, sourceId, amount }: FormBody): Promise<Values | Refusal> => {
     const fields: Record<string, string> = {};
     if (!isMonth(month)) fields.month = "income:errors.month";
     if (!Number.isSafeInteger(amount)) fields.amount = "income:errors.amount";
@@ -125,11 +108,11 @@ export function entryStore(
         rows: page.map(({ sortValue, connector, ...row }) =>
           connector === null ? row : { ...row, sourceUrl: connector },
         ),
-        nextCursor: last ? JSON.stringify([last.sortValue, last.id]) : null,
+        nextCursor: last ? writeCursor(last.sortValue, last.id) : null,
       };
     },
 
-    async add(body: Body): Promise<{ id: number } | Refusal> {
+    async add(body: FormBody): Promise<{ id: number } | Refusal> {
       const values = await readValues(body);
       if ("refused" in values) return values;
       const [row] = await db.insert(entries).values(values).returning({ id: entries.id });
@@ -137,7 +120,7 @@ export function entryStore(
       return row as { id: number };
     },
 
-    async change(target: Versioned, body: Body): Promise<Versioned | Refusal> {
+    async change(target: Versioned, body: FormBody): Promise<Versioned | Refusal> {
       const current = await editable(target);
       if ("refused" in current) return current;
       const values = await readValues(body);

@@ -1,7 +1,6 @@
 import { addMonths } from "@tansuhq/contracts";
-import type { HostApi } from "@tansuhq/sdk";
+import { type HostApi, nameKey } from "@tansuhq/sdk";
 import { and, eq, sql } from "drizzle-orm";
-import { nameKey } from "./names.ts";
 import { inRange, RANGE_PROBLEM, type Range, readRange } from "./range.ts";
 import { categories, transactions } from "./schema.ts";
 

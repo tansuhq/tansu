@@ -6,17 +6,10 @@ import {
   type ExpensesIngest,
   type IngestResult,
 } from "@tansuhq/contracts";
-import type { HostApi } from "@tansuhq/sdk";
+import { chunks, type HostApi, nameKey } from "@tansuhq/sdk";
 import { and, eq, inArray } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
-import { nameKey } from "./names.ts";
 import { categories, transactions } from "./schema.ts";
-
-/** Rows per statement: SQLite takes at most 32,766 values in one. */
-const CHUNK = 500;
-export function* chunks<T>(rows: readonly T[]): Generator<T[]> {
-  for (let start = 0; start < rows.length; start += CHUNK) yield rows.slice(start, start + CHUNK);
-}
 
 type Batch = Parameters<ContractImplementation<ExpensesIngest>["ingest"]>[0];
 type Stored = typeof transactions.$inferSelect;

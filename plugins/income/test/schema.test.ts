@@ -1,9 +1,9 @@
+import { nameKey } from "@tansuhq/sdk";
 import { createHarness, type Harness } from "@tansuhq/sdk/testing";
 import { eq } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
-import { nameKey } from "../src/names.ts";
 import { entries, sources } from "../src/schema.ts";
 
 const dir = new URL("..", import.meta.url).pathname;

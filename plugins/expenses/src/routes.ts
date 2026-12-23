@@ -1,14 +1,23 @@
-import type { HostApi, RouteContext } from "@tansuhq/sdk";
+import {
+  type FormBody,
+  type HostApi,
+  invalidInput,
+  isId,
+  type Refusal,
+  type RouteContext,
+  readBody,
+  refuse,
+  versioned,
+} from "@tansuhq/sdk";
 import type { CategoryStore } from "./categories.ts";
 import { incomeFlow } from "./flow.ts";
-import { type Body, invalidInput, isId, type Refusal, readBody, refuse, versioned } from "./http.ts";
 import { lastMonth, lastYearSeries, thisMonth } from "./last-year.ts";
 import { monthlyChart } from "./monthly.ts";
 import { categoryPie, type Pareto, pareto, paretoChart, readParetoQuery } from "./pareto.ts";
 import type { RecurringStore } from "./recurring.ts";
 import { readTransactionQuery, type TransactionStore } from "./transactions.ts";
 
-const categoryEdit = ({ name, fixed }: Body) =>
+const categoryEdit = ({ name, fixed }: FormBody) =>
   typeof name === "string" && (typeof fixed === "boolean" || fixed === undefined)
     ? { name, fixed: fixed ?? false }
     : null;
@@ -59,8 +68,8 @@ function writeRoutes(
   app: App,
   path: string,
   store: {
-    add(body: Body): Outcome<{ id: number }>;
-    change(row: Row, body: Body): Outcome<Row>;
+    add(body: FormBody): Outcome<{ id: number }>;
+    change(row: Row, body: FormBody): Outcome<Row>;
     remove(row: Row): Outcome<{ id: number }>;
   },
 ) {
