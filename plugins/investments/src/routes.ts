@@ -1,4 +1,6 @@
 import { type HostApi, invalidInput, writeRoutes } from "@tansuhq/sdk";
+import { allocation, PERFORMANCE } from "./charts.ts";
+import { readFilter } from "./filter.ts";
 import { holdings } from "./holdings.ts";
 import type { InstrumentStore } from "./instruments.ts";
 import { type PriceStore, readPriceQuery } from "./prices.ts";
@@ -36,9 +38,15 @@ export const investmentRoutes =
     writeRoutes(app, "/prices", prices);
   };
 
-/** What each instrument held is worth today. */
+/** What each instrument held is worth today, and how they did: all of them, or the one `instrumentId` names. */
 export const holdingRoutes =
   (api: Parameters<typeof holdings>[0]): Parameters<HostApi["routes"]>[0] =>
   (app) => {
     app.get("/holdings", async (c) => c.json({ rows: await holdings(api) }));
+    app.get("/allocation", async (c) => c.json(await allocation(api)));
+    for (const [path, show] of Object.entries(PERFORMANCE))
+      app.get(path, async (c) => {
+        const filter = readFilter(c.req.query());
+        return typeof filter === "string" ? invalidInput(c, filter) : c.json(await show(api, filter.instrumentId));
+      });
   };

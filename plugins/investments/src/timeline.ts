@@ -10,8 +10,12 @@ export type PriceSource = "hand" | "provider" | "trade";
 export type Quote = { date: IsoDate; price: number; source: PriceSource };
 export type Transaction = Trade & { kind: InvestmentKind; amount: Money; fees: Money };
 
-/** A day with a trade or a new price, and the holding at its end; `quote` is null when no price is known yet. */
-export type Day = Position & { date: IsoDate; quote: Quote | null; value: Money };
+/**
+ * A day with a trade or a new price, and the holding at its end. `quote` is
+ * null when no price is known yet. `growth` is what one unit held since the
+ * price before is worth now, against then: 1.02 is 2% more.
+ */
+export type Day = Position & { date: IsoDate; quote: Quote | null; value: Money; growth: number };
 
 /** `units` at `price`, in minor units; `scale` is how many of them make one of the currency. */
 export const worth = (units: number, price: number, scale: number): Money =>
@@ -33,14 +37,24 @@ export function timeline(transactions: readonly Transaction[], quotes: readonly 
 
   const days: Day[] = [];
   let position = NOTHING;
-  let quote: Quote | null = null;
+  let quote = null as Quote | null;
   for (const date of [...new Set([...trades.keys(), ...quoted.keys()])].sort()) {
     const today = trades.get(date) ?? [];
-    const before = position.units;
+    const split = dilution(position.units, today);
     for (const each of today) position = trade(position, each);
-    quote = quoted.get(date) ?? tradePrice(today, scale) ?? diluted(quote, before, position.units, today);
+    const before = quote;
+    // A price plugin's closes already count the units a split adds.
+    const diluted: number = before && before.source !== "provider" ? split : 1;
+    quote = quoted.get(date) ?? tradePrice(today, scale) ?? (before && { ...before, price: before.price / diluted });
     if (today.length === 0 && position.units === 0) continue;
-    days.push({ ...position, date, quote, value: quote ? worth(position.units, quote.price, scale) : 0 });
+    const value = quote ? worth(position.units, quote.price, scale) : 0;
+    days.push({
+      ...position,
+      date,
+      quote,
+      value,
+      growth: before && quote ? (quote.price * diluted) / before.price : 1,
+    });
   }
   return days;
 }
@@ -52,10 +66,11 @@ function tradePrice(trades: readonly Transaction[], scale: number): Quote | null
 }
 
 /**
- * Units that came for nothing, as in a split, make each one worth less and
- * the whole worth the same. A price plugin's closes already count them.
+ * How many units each one held became: those that came for nothing, as in a
+ * split, make each one worth less and the whole worth the same.
  */
-function diluted(quote: Quote | null, before: number, after: number, trades: readonly Transaction[]): Quote | null {
-  if (!quote || quote.source === "provider" || before === 0 || !trades.some(({ kind }) => kind === "buy")) return quote;
-  return { ...quote, price: (quote.price * before) / after };
+function dilution(held: number, trades: readonly Transaction[]): number {
+  if (held === 0) return 1;
+  const free = trades.filter(({ kind, amount }) => kind === "buy" && amount === 0);
+  return free.reduce((units, { quantity }) => units + quantity, held) / held;
 }

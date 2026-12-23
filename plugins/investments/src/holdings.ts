@@ -1,6 +1,6 @@
 import type { IsoDate, PriceHistory, PriorityClient } from "@tansuhq/contracts";
 import type { HostApi } from "@tansuhq/sdk";
-import { asc, lte } from "drizzle-orm";
+import { asc, eq, lte } from "drizzle-orm";
 import type { Instrument } from "./instruments.ts";
 import { instruments, prices, transactions } from "./schema.ts";
 import { type Day, type Quote, type Transaction, timeline } from "./timeline.ts";
@@ -32,11 +32,12 @@ async function providerQuotes(
   }
 }
 
-/** Every instrument ever traded, in creation order, day by day up to `until`. */
-export async function readHoldings(api: Api, until: IsoDate): Promise<Holding[]> {
+/** Every instrument ever traded, or the one asked for, in creation order, day by day up to `until`. */
+export async function readHoldings(api: Api, until: IsoDate, instrumentId: number | null = null): Promise<Holding[]> {
   const { db, instance } = api;
+  const only = instrumentId === null ? undefined : eq(instruments.id, instrumentId);
   const [listed, rows, typed] = await Promise.all([
-    db.select().from(instruments).orderBy(asc(instruments.id)),
+    db.select().from(instruments).where(only).orderBy(asc(instruments.id)),
     db.select().from(transactions).where(lte(transactions.date, until)).orderBy(asc(transactions.date)),
     db.select().from(prices).where(lte(prices.date, until)),
   ]);

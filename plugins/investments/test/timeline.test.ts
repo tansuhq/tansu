@@ -50,6 +50,20 @@ describe("a holding, day by day", () => {
     expect(days([buy, split], quote("2030-02-01", 52)).at(-1)).toBe("2030-02-01 20 104000 provider");
   });
 
+  it("says how much one unit grew between two prices, splits aside", () => {
+    const growth = (transactions: Line[], ...quotes: Quote[]) =>
+      timeline(lines(...transactions), quotes, 100).map((day) => day.growth);
+    const split: Line = ["2030-02-01", "buy", 10, 0];
+    const sold: Line = ["2030-02-01", "sell", 5, 25_000];
+    expect(growth([buy], quote("2030-01-11", 110), quote("2030-01-12", 99))).toEqual([1, 1.1, 0.9]);
+    // Typed prices are what a unit was worth then: 100, and 50 for one of twice as many.
+    expect(growth([buy, split])).toEqual([1, 1]);
+    expect(growth([buy, split, sold])).toEqual([1, 1]);
+    expect(growth([buy, split], quote("2030-02-01", 60))).toEqual([1, 1.2]);
+    // A price plugin's old closes already are of the new units.
+    expect(growth([buy, split], quote("2030-01-10", 50), quote("2030-02-01", 60))).toEqual([1, 1.2]);
+  });
+
   it("is worth nothing while no price is known, and pays no heed to dividends and fees", () => {
     expect(days([["2030-01-10", "buy", 3, 0]])).toEqual(["2030-01-10 3 0 none"]);
     expect(days([buy, ["2030-01-20", "dividend", 0, 500], ["2030-01-21", "fee", 0, 100]])).toHaveLength(1);
