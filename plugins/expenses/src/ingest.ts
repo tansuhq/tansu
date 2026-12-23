@@ -6,8 +6,8 @@ import {
   type ExpensesIngest,
   type IngestResult,
 } from "@tansuhq/contracts";
-import { chunks, type HostApi, nameKey } from "@tansuhq/sdk";
-import { and, eq, inArray } from "drizzle-orm";
+import { chunks, type HostApi, nameKey, planBatch } from "@tansuhq/sdk";
+import { eq, inArray } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
 import { categories, transactions } from "./schema.ts";
 
@@ -16,8 +16,6 @@ type Stored = typeof transactions.$inferSelect;
 type Values = Pick<Stored, "date" | "precision" | "amount" | "categoryId" | "merchant" | "description">;
 
 const monthOf = ({ date }: { date: string }) => date.slice(0, 7);
-const differs = (stored: Stored, values: Values) =>
-  (Object.keys(values) as (keyof Values)[]).some((field) => stored[field] !== values[field]);
 
 /**
  * `expenses.ingest@1`: applies a connector's batch in one transaction. `changed`
@@ -31,71 +29,37 @@ export function ingestExpenses(
   return async (batch: Batch): Promise<IngestResult> => {
     // The starter set first, so that a batch's names meet it.
     await ready();
-    const { source, mode, scope } = batch;
+    const { source } = batch;
     const { rows, rejected } = checkRows<ExpenseRow>(batch, ExpenseRowSchema, monthOf);
-    const months = new Set<string>();
-
-    const counts = await api.transaction(async (tx) => {
+    const plan = await api.transaction(async (tx) => {
       const ids = await categoryIds(tx, rows);
       const mine = await tx.select().from(transactions).where(eq(transactions.source, source));
-      const stored = new Map(mine.map((row) => [row.externalId, row]));
-
-      const added: (typeof transactions.$inferInsert)[] = [];
-      let updated = 0;
-      for (const { externalId, category, merchant, description, ...row } of rows) {
-        const values: Values = {
+      const plan = planBatch(
+        batch,
+        rows,
+        mine,
+        ({ externalId: _id, category, merchant = null, description = null, ...row }): Values => ({
           ...row,
+          merchant,
+          description,
           categoryId: ids.get(nameKey(category)) as number,
-          merchant: merchant ?? null,
-          description: description ?? null,
-        };
-        const old = stored.get(externalId);
-        if (!old) added.push({ ...values, source, externalId });
-        else if (differs(old, values)) {
-          await tx
-            .update(transactions)
-            .set({ ...values, version: old.version + 1 })
-            .where(eq(transactions.id, old.id));
-          months.add(monthOf(old));
-          updated += 1;
-        } else continue;
-        months.add(monthOf(values));
-      }
-      for (const chunk of chunks(added)) await tx.insert(transactions).values(chunk);
-
-      // A row the batch carries, even a rejected one, is not missing from it.
-      const sent = new Set(batch.rows.map((row) => row.externalId));
-      const gone =
-        mode === "upsert"
-          ? []
-          : mine.filter(
-              (row) =>
-                !sent.has(row.externalId as string) &&
-                (!scope || (monthOf(row) >= scope.from && monthOf(row) <= scope.to)),
-            );
-      for (const chunk of chunks(gone))
-        await tx.delete(transactions).where(
-          and(
-            eq(transactions.source, source),
-            inArray(
-              transactions.id,
-              chunk.map((row) => row.id),
-            ),
-          ),
-        );
-      for (const row of gone) months.add(monthOf(row));
-
-      return {
-        inserted: added.length,
-        updated,
-        unchanged: rows.length - added.length - updated,
-        deleted: gone.length,
-      };
+        }),
+        (values) => monthOf(values),
+      );
+      for (const { id, version, values } of plan.changed)
+        await tx
+          .update(transactions)
+          .set({ ...values, version: version + 1 })
+          .where(eq(transactions.id, id));
+      for (const chunk of chunks(plan.added.map((row) => ({ ...row, source }))))
+        await tx.insert(transactions).values(chunk);
+      for (const chunk of chunks(plan.gone)) await tx.delete(transactions).where(inArray(transactions.id, chunk));
+      return plan;
     });
 
-    if (months.size > 0) changed([...months].sort());
+    if (plan.months.length > 0) changed(plan.months);
     return {
-      ...counts,
+      ...plan.counts,
       rejected: rejected.map(({ externalId, problem }) => ({ externalId, reason: `expenses:ingest.${problem}` })),
     };
   };

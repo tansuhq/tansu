@@ -7,8 +7,8 @@ import {
   type IngestResult,
   isLiquidClass,
 } from "@tansuhq/contracts";
-import { chunks, type HostApi, nameKey } from "@tansuhq/sdk";
-import { and, eq, inArray } from "drizzle-orm";
+import { chunks, type HostApi, nameKey, planBatch } from "@tansuhq/sdk";
+import { eq, inArray } from "drizzle-orm";
 import { accounts, balances } from "./schema.ts";
 
 type Batch = Parameters<ContractImplementation<AssetBalancesIngest>["ingest"]>[0];
@@ -21,59 +21,37 @@ type Batch = Parameters<ContractImplementation<AssetBalancesIngest>["ingest"]>[0
 export const ingestBalances =
   (api: Pick<HostApi, "transaction">, changed: (months: string[]) => void) =>
   async (batch: Batch): Promise<IngestResult> => {
-    const { source: connector, mode, scope } = batch;
+    const { source: connector } = batch;
     const { rows, rejected } = checkRows<AssetBalanceRow>(batch, AssetBalanceRowSchema, (row) => row.month);
-    const months = new Set<string>();
-
-    const counts = await api.transaction(async (tx) => {
+    const plan = await api.transaction(async (tx) => {
       const ids = await accountIds(tx, rows);
       const mine = await tx.select().from(balances).where(eq(balances.connector, connector));
-      const stored = new Map(mine.map((row) => [row.externalId, row]));
-
-      const added: (typeof balances.$inferInsert)[] = [];
-      let updated = 0;
-      for (const { externalId, account, month, balance, costBasis = null } of rows) {
-        const values = { month, balance, costBasis, accountId: ids.get(nameKey(account)) as number };
-        const old = stored.get(externalId);
-        if (!old) added.push({ ...values, connector, externalId });
-        else if (
-          old.month !== month ||
-          old.balance !== balance ||
-          old.costBasis !== costBasis ||
-          old.accountId !== values.accountId
-        ) {
-          await tx
-            .update(balances)
-            .set({ ...values, version: old.version + 1 })
-            .where(eq(balances.id, old.id));
-          months.add(old.month);
-          updated += 1;
-        } else continue;
-        months.add(month);
-      }
-      for (const chunk of chunks(added)) await tx.insert(balances).values(chunk);
-
-      // A row the batch carries, even a rejected one, is not missing from it.
-      const sent = new Set(batch.rows.map((row) => row.externalId));
-      const inScope = ({ month }: { month: string }) => !scope || (month >= scope.from && month <= scope.to);
-      const gone = mode === "upsert" ? [] : mine.filter((row) => !sent.has(row.externalId as string) && inScope(row));
-      for (const chunk of chunks(gone)) {
-        const lost = chunk.map(({ id }) => id);
-        await tx.delete(balances).where(and(eq(balances.connector, connector), inArray(balances.id, lost)));
-      }
-      for (const { month } of gone) months.add(month);
-
-      return {
-        inserted: added.length,
-        updated,
-        unchanged: rows.length - added.length - updated,
-        deleted: gone.length,
-      };
+      const plan = planBatch(
+        batch,
+        rows,
+        mine,
+        ({ account, month, balance, costBasis = null }) => ({
+          month,
+          balance,
+          costBasis,
+          accountId: ids.get(nameKey(account)) as number,
+        }),
+        ({ month }) => month,
+      );
+      for (const { id, version, values } of plan.changed)
+        await tx
+          .update(balances)
+          .set({ ...values, version: version + 1 })
+          .where(eq(balances.id, id));
+      for (const chunk of chunks(plan.added.map((row) => ({ ...row, connector }))))
+        await tx.insert(balances).values(chunk);
+      for (const chunk of chunks(plan.gone)) await tx.delete(balances).where(inArray(balances.id, chunk));
+      return plan;
     });
 
-    if (months.size > 0) changed([...months].sort());
+    if (plan.months.length > 0) changed(plan.months);
     return {
-      ...counts,
+      ...plan.counts,
       rejected: rejected.map(({ externalId, problem }) => ({ externalId, reason: `net-worth:ingest.${problem}` })),
     };
   };

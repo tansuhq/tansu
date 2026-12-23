@@ -57,6 +57,7 @@ export {
   type HttpInit,
   HttpLimitError,
 } from "./http.ts";
+export { type BatchPlan, planBatch } from "./ingestion.ts";
 export {
   ContractIdSchema,
   PackagePathSchema,
