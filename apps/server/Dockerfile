@@ -10,12 +10,14 @@ FROM mirror.gcr.io/library/node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d292
 WORKDIR /app
 COPY . .
 # The committed lockfile pins every integrity hash; no dependency runs a
-# lifecycle script (ADR 0022). Then drop dev dependencies for the runtime.
+# lifecycle script (ADR 0022). Then drop dev dependencies for the runtime, and
+# the greeting plugins, which exist for the tests and the plugin docs.
 RUN npm ci --ignore-scripts --no-audit --no-fund \
  && npm run build \
  && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
  && find packages plugins -mindepth 2 -maxdepth 2 \( -name src -o -name test -o -name 'tsconfig*.json' \) -exec rm -rf {} + \
- && find packages plugins -name '*.tsbuildinfo' -delete
+ && find packages plugins -name '*.tsbuildinfo' -delete \
+ && rm -rf plugins/greeting-* node_modules/@tansuhq/plugin-greeting-*
 
 # ---- runtime ---------------------------------------------------------------
 FROM mirror.gcr.io/library/node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
@@ -32,7 +34,7 @@ COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/apps/web/package.json ./apps/web/
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=build /app/packages ./packages
-# The standard plugins; the toy greeting plugins stay until M9-05 drops them.
+# The ten standard plugins (ADR 0013).
 COPY --from=build /app/plugins ./plugins
 RUN mkdir -p /data \
  && chown node:node /data

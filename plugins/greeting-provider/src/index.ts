@@ -2,7 +2,7 @@ import type { ContractImplementation, Greeting } from "@tansuhq/contracts";
 import { definePlugin } from "@tansuhq/sdk";
 
 // Toy provider of greeting@1 (docs/contracts/v1.md, Toy contract): proves the
-// contract machinery end to end and never ships in a release image (M9-05).
+// contract machinery end to end and never ships in a release image (apps/server/Dockerfile).
 
 const DEFAULT_SALUTATION = "Hello";
 
