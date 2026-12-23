@@ -35,6 +35,7 @@ A record is never edited to say something new. To change a decision, write a new
 | [0027](0027-plugins-in-the-monorepo.md) | First-party plugins stay in the monorepo, behind the same boundary as third-party ones | the maintainer, gate 1 |
 | [0028](0028-custom-page-styles.md) | Custom pages ship their own scoped stylesheet | issue #59, the maintainer |
 | [0029](0029-server-permission-profile.md) | The server runs under Node's permission model, and npm runs in the supervisor | issues #129 and #130, the maintainer |
+| [0030](0030-mcp-sign-in.md) | An assistant signs in through Tansu's own OAuth server | issue #333, the maintainer |
 
 ## Template
 
