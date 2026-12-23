@@ -8,7 +8,7 @@
 
 Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept at home rather than in a bank. Tansu is a self-hosted, plugin-based personal finance dashboard: a small core hosts plugins, the way Homebridge hosts accessory plugins.
 
-> **Status: pre-alpha.** The platform is done; the finance has begun. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. Two finance plugins record and analyse expenses and income; beside them are two toy ones that greet people by name. The screenshots are on synthetic data. The [roadmap](docs/roadmap.md) says what comes next. The architecture, the decisions and the plan are in [`docs/`](docs/).
+> **Status: pre-alpha.** The platform is done; the finance has begun. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. Four finance plugins keep expenses, income, what the household owns and what it owes; beside them are two toy ones that greet people by name. The screenshots are on synthetic data. The [roadmap](docs/roadmap.md) says what comes next. The architecture, the decisions and the plan are in [`docs/`](docs/).
 
 <p align="center">
   <img src="docs/assets/screenshots/analysis-light.png" width="860" alt="The expense analysis: this month and last month against a year before, spending by month and by category, and a diagram of income flowing into categories and savings">
@@ -27,6 +27,7 @@ Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept
 The core and the shell have no finance in them: each feature exists so that the finance plugins can rely on it.
 
 - **Cash flow.** The expenses plugin keeps a log, editable categories and recurring expenses, and analyses them by month, category and merchant. The income plugin keeps what comes in by source and month. With both, a diagram shows income flowing into categories and savings.
+- **Net worth and debts.** The net-worth plugin keeps accounts by class, with a balance a month, and sums what every plugin says the household owns, minus what it owes. The debts plugin works out a loan's instalments from its terms, up to the last one, and keeps a credit card's balance by hand. An early repayment lowers the instalments that follow.
 - **Plugins.** Settings → Plugins searches npm for Tansu plugins, shows a package's manifest, contracts and trust statement before it installs, and restarts into it. Tansu installs with no install scripts, refuses native code and backs up the database first; if the new plugin keeps the server from booting, the previous set comes back, and if that fails too the server starts in safe mode with third-party plugins off. Plugins can be disabled, upgraded, uninstalled and purged.
 - **What plugins can draw.** KPI cards, cartesian charts (bars, lines, trend lines), pie, treemap and Sankey charts, tables with paging and row editing, and forms, all declared as data and drawn by the shell; a plugin that needs more ships a custom page with its own stylesheet. Each user arranges their own Home grid and sidebar.
 - **What plugins can use.** Contracts between plugins, scheduled jobs in the instance's time zone, an HTTP client with timeouts and size limits, settings forms generated from a JSON schema, write-only secrets that never come back from the API or reach the logs, and export and import hooks.
@@ -42,6 +43,8 @@ The core and the shell have no finance in them: each feature exists so that the 
 | Plugins, their scheduled jobs and the catalog | Backups, export and restore |
 | ![The expense log: filters by period and category, a form to add an expense, and the table](docs/assets/screenshots/expenses-log.png) | ![The income page: last month against a year before, income by month and kind, a form to add an entry, and the table](docs/assets/screenshots/income.png) |
 | The expense log, with its filters and form | Income by month and kind, with its entries |
+| ![The net-worth overview: net worth and liquid assets against a year before, assets, debts and net worth by month, assets by class, and the table of accounts](docs/assets/screenshots/net-worth.png) | ![The debts page: what is still owed, what was paid this month, the balance up to the last instalment, a form to add a debt, and the table](docs/assets/screenshots/debts.png) |
+| Net worth, assets by class and every account | Debts, up to the last instalment |
 
 ## Try it
 
