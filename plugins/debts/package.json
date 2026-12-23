@@ -29,7 +29,10 @@
     "manifest": 1,
     "id": "debts",
     "kind": "domain",
-    "provides": [],
+    "provides": [
+      "liabilities@1",
+      "debts.ingest@1"
+    ],
     "runtimes": [
       "node",
       "workerd"

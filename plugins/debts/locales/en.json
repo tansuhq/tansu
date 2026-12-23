@@ -8,6 +8,12 @@
     "principal": "Enter an amount greater than zero.",
     "rate": "Enter a yearly rate from 0% to 100%.",
     "instalments": "Enter a whole number of monthly instalments, from 1 to 600.",
-    "firstMonth": "Enter the month of the first instalment."
+    "firstMonth": "Enter the month of the first instalment.",
+    "inUse": "This debt has balances. Tick the box to delete them with it."
+  },
+  "ingest": {
+    "invalid": "The row's debt, month or balance is missing or wrong.",
+    "duplicate": "Another row of the import has the same identifier.",
+    "out_of_scope": "The row's month is outside the months of this import."
   }
 }
