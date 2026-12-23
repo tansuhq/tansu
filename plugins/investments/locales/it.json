@@ -18,5 +18,10 @@
     "fees": "Inserisci un importo pari o superiore a zero, oppure lascia vuoto.",
     "price": "Inserisci un prezzo maggiore di zero.",
     "dateTaken": "Questo strumento ha già un prezzo per questo giorno."
+  },
+  "ingest": {
+    "invalid": "Nella riga lo strumento, la data, le unità o l'importo manca o è sbagliato.",
+    "duplicate": "Un'altra riga dell'importazione ha lo stesso identificativo.",
+    "out_of_scope": "La data della riga è fuori dai mesi di questa importazione."
   }
 }

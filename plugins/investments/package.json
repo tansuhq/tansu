@@ -30,7 +30,8 @@
     "id": "investments",
     "kind": "domain",
     "provides": [
-      "asset-balances@1"
+      "asset-balances@1",
+      "investments.ingest@1"
     ],
     "optional": [
       "price-history@1"

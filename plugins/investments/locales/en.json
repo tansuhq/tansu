@@ -18,5 +18,10 @@
     "fees": "Enter an amount of zero or more, or leave it empty.",
     "price": "Enter a price greater than zero.",
     "dateTaken": "This instrument already has a price for this day."
+  },
+  "ingest": {
+    "invalid": "The row's instrument, date, units or amount is missing or wrong.",
+    "duplicate": "Another row of the import has the same identifier.",
+    "out_of_scope": "The row's date is outside the months of this import."
   }
 }
