@@ -74,8 +74,10 @@ export {
 export { hasRole, ROLES, requireRole } from "./roles.ts";
 export { tablePrefix, tables } from "./tables.ts";
 export {
-  detectNestedTransactions,
+  isolateTransactions,
   NestedTransactionError,
+  outsideTransaction,
   runTransaction,
   type TransactionScope,
+  TransactionTimeoutError,
 } from "./transaction.ts";
