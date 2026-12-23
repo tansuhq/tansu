@@ -11,6 +11,11 @@
     },
     "./tokens.css": "./src/tokens.css",
     "./page.css": "./src/page.css",
+    "./page": {
+      "@tansuhq/source": "./src/page-entry.ts",
+      "types": "./dist/src/page-entry.d.ts",
+      "default": "./dist/src/page-entry.js"
+    },
     "./spec": {
       "@tansuhq/source": "./src/spec.ts",
       "types": "./dist/src/spec.d.ts",
