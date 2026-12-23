@@ -55,6 +55,7 @@ export function ingestionCases<Row extends object>(
     Row & { externalId: string },
   ];
   const all = [first, second, third, fourth];
+  const changedRow = { ...changed, externalId: "r1" };
   const oneMonth = { from: monthOf(first), to: monthOf(first) };
   const batch = (more: Partial<IngestBatch<Row>> = {}): IngestBatch<Row> => ({
     source: SOURCE,
@@ -154,6 +155,24 @@ export function ingestionCases<Row extends object>(
       await expectStored(probe, [], "the emptied source", OTHER);
       await expectStored(probe, all, "the first source");
     }),
+    testCase("releases a source's rows as if entered by hand, and no other's", async (probe) => {
+      await probe.ingest(batch());
+      await probe.ingest(batch({ source: OTHER, rows: [changedRow] }));
+      await expectMonths(probe, all.map(monthOf), async () => {
+        const { released, dropped } = await probe.release({ source: SOURCE });
+        expectThat(released === 4 && dropped === 0, "every row is released");
+      });
+      const stored = await probe.stored();
+      const byHand = stored.filter((s) => s.source === null && s.externalId === null).map((s) => canonical(s.row));
+      expectThat(same(byHand.sort(), [...rows].map(canonical).sort()), "the released rows, as they were");
+      await expectStored(probe, [changedRow], "the other source", OTHER);
+      await expectMonths(probe, [], async () => {
+        const again = await probe.release({ source: SOURCE });
+        expectThat(again.released === 0 && again.dropped === 0, "a source without rows has none to release");
+      });
+      expectResult(await probe.ingest(batch({ mode: "snapshot", rows: [] })), {}, "a snapshot after the release");
+      expectThat((await probe.stored()).length === 5, "the source no longer reaches the rows it released");
+    }),
     testCase(
       "never touches rows entered by hand",
       async (probe) => {
@@ -194,3 +213,24 @@ export function ingestionCases<Row extends object>(
     }),
   ];
 }
+
+/**
+ * For a contract with one value by hand per name and month: what `release`
+ * does when `first` and `later`, one source's rows, or `byHand` and `later`
+ * share one.
+ */
+export const releaseIntoTakenPlaces = <Row extends object>(
+  today: IsoDate,
+  { byHand, taken, first, later }: { byHand: Row; taken: Row; first: Row; later: Row },
+): ConformanceCase<IngestFixture<Row>, IngestProbe<Row>> => ({
+  name: "drops a released row whose place is taken by hand, or by a later one of the same source",
+  fixture: { today, manual: [byHand] },
+  async run(probe) {
+    const rows = [taken, first, later].map((row, i) => ({ ...row, externalId: `r${i + 1}` }));
+    await probe.ingest({ source: SOURCE, mode: "upsert", rows });
+    const { released, dropped } = await probe.release({ source: SOURCE });
+    expectThat(released === 1 && dropped === 2, "one row is released, two are dropped");
+    const stored = (await probe.stored()).map((s) => `${s.source} ${canonical(s.row)}`).sort();
+    expectThat(same(stored, [byHand, later].map((row) => `null ${canonical(row)}`).sort()), "the rows that counted");
+  },
+});

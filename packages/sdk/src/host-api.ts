@@ -1,4 +1,4 @@
-import type { IngestResult } from "@tansuhq/contracts";
+import type { IngestResult, ReleaseResult } from "@tansuhq/contracts";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import type { Context, Hono } from "hono";
 import type { z } from "zod";
@@ -70,10 +70,17 @@ export interface ContractClients {
   get(contractId: string): unknown;
 }
 
+/** What a plugin gives to accept an ingestion contract; the core checks what goes in and out. */
+export type Ingestion = {
+  ingest(batch: never): IngestResult | Promise<IngestResult>;
+  /** Makes a source's rows the user's own. */
+  release(query: { source: string }): ReleaseResult | Promise<ReleaseResult>;
+};
+
 export interface HostApi {
   // Registration, during setup only.
   provide(contractId: string, implementation: Record<string, (...args: never[]) => unknown>): void;
-  ingest(contractId: string, handler: (batch: unknown) => IngestResult | Promise<IngestResult>): void;
+  ingest(contractId: string, implementation: Ingestion): void;
   routes(mount: (app: Hono<RouteEnv>) => void): void;
   /** Runs `job` on `cadence` in the instance's time zone; `name` (kebab-case, unique in the plugin) keys its stored state. */
   schedule(name: string, cadence: Cadence, job: Job): void;

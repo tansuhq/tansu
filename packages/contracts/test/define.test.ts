@@ -16,8 +16,12 @@ describe("defineContract", () => {
     expect(Object.isFrozen(contract)).toBe(true);
     expect(Object.isFrozen(contract.methods)).toBe(true);
     expect(
-      defineContract({ id: "demo.ingest@2", kind: "ingestion", cardinality: "single", methods: { ingest: method } })
-        .kind,
+      defineContract({
+        id: "demo.ingest@2",
+        kind: "ingestion",
+        cardinality: "single",
+        methods: { ingest: method, release: method },
+      }).kind,
     ).toBe("ingestion");
   });
 
@@ -37,7 +41,7 @@ describe("defineContract", () => {
     ],
     [
       { id: "demo.ingest@1", kind: "ingestion", cardinality: "single", methods: { push: method } },
-      /one method, ingest/,
+      /two methods, ingest and release/,
     ],
   ])("rejects %o", (definition, error) => {
     expect(() => defineContract(definition as never)).toThrow(error);

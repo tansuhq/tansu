@@ -20,7 +20,10 @@ const ingest = defineContract({
   id: "counter.ingest@1",
   kind: "ingestion",
   cardinality: "single",
-  methods: { ingest: { input: z.array(z.number()), output: z.object({ inserted: z.number() }) } },
+  methods: {
+    ingest: { input: z.array(z.number()), output: z.object({ inserted: z.number() }) },
+    release: { input: z.object({ source: z.string() }), output: z.object({ released: z.number() }) },
+  },
 });
 const quotes = defineContract({
   id: "quotes@1",
@@ -49,7 +52,12 @@ describe("register", () => {
   it("accepts a provider for a contract in its manifest", () => {
     const { broker: b } = broker();
     b.register(provider("a", "standard", ["counter@1"]), "counter@1", { count: () => 1 }, "provide");
-    b.register(provider("a", "standard", ["counter.ingest@1"]), "counter.ingest@1", () => ({ inserted: 0 }), "ingest");
+    b.register(
+      provider("a", "standard", ["counter.ingest@1"]),
+      "counter.ingest@1",
+      { ingest: () => ({ inserted: 0 }), release: () => ({ released: 0 }) },
+      "ingest",
+    );
     expect(b.providers("counter@1").map((p) => p.pluginId)).toEqual(["a"]);
     expect(b.providers("nothing@1")).toEqual([]);
   });

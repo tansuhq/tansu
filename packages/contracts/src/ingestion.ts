@@ -9,12 +9,13 @@ import { type MonthRange, MonthRangeSchema } from "./time.ts";
 
 export const MAX_INGEST_ROWS = 5000;
 
+/** The connector's id and the user's name for the source: `google-sheets:household`. */
+const SourceSchema = z.string().min(1).max(200);
 const IngestRowSchema = z.looseObject({ externalId: z.string().min(1).max(500) });
 
 export const IngestBatchSchema = z
   .object({
-    /** The connector's id and the user's name for the source: `google-sheets:household`. */
-    source: z.string().min(1).max(200),
+    source: SourceSchema,
     mode: z.enum(["upsert", "snapshot"]),
     /** Snapshot only: the months the batch covers completely. */
     scope: MonthRangeSchema.optional(),
@@ -46,13 +47,25 @@ export const IngestResultSchema = z.object({
 });
 export type IngestResult = z.infer<typeof IngestResultSchema>;
 
-/** An ingestion contract: `single`, one `ingest` method, the shared envelope. */
+/** What `release` did with a source's rows. */
+export const ReleaseResultSchema = z.object({
+  /** Rows that are now as if entered by hand. */
+  released: CountSchema,
+  /** Rows deleted because one entered by hand, or a later one, holds their place. */
+  dropped: CountSchema,
+});
+export type ReleaseResult = z.infer<typeof ReleaseResultSchema>;
+
+/** An ingestion contract: `single`, the shared envelope, and `release` for a source the user leaves behind. */
 export const defineIngestion = <const Id extends string>(id: Id) =>
   defineContract({
     id,
     kind: "ingestion",
     cardinality: "single",
-    methods: { ingest: { input: IngestBatchSchema, output: IngestResultSchema } },
+    methods: {
+      ingest: { input: IngestBatchSchema, output: IngestResultSchema },
+      release: { input: z.object({ source: SourceSchema }), output: ReleaseResultSchema },
+    },
   });
 
 export type RowProblem = "invalid" | "duplicate" | "out_of_scope";

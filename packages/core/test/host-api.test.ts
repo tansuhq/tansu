@@ -26,7 +26,10 @@ const contracts = new Map(
       id: "demo.ingest@1",
       kind: "ingestion",
       cardinality: "single",
-      methods: { ingest: { input: z.unknown(), output: z.unknown() } },
+      methods: {
+        ingest: { input: z.unknown(), output: z.unknown() },
+        release: { input: z.unknown(), output: z.unknown() },
+      },
     }),
   ].map((c) => [c.id, c]),
 );
@@ -81,7 +84,11 @@ describe("createHostApi", () => {
     expect(registrations.importer).toBe(importer);
     api.on("config.changed", () => {});
     api.provide("demo-data@1", { read: () => 1 });
-    api.ingest("demo.ingest@1", () => ({ inserted: 0, updated: 0, unchanged: 0, deleted: 0, rejected: [] }));
+    api.ingest("demo.ingest@1", {
+      ingest: () => ({ inserted: 0, updated: 0, unchanged: 0, deleted: 0, rejected: [] }),
+      release: () => ({ released: 0, dropped: 0 }),
+    });
+    expect(() => api.ingest("demo.ingest@1", { ingest: () => 0 } as never)).toThrow(/method release is missing/);
     expect(() => api.provide("demo.ingest@1", { ingest: () => 0 })).toThrow(/use api\.ingest/);
     api.mcpTool({ name: "q", description: "d", input: {} as never, run: () => null });
     expect(registrations.routes).toEqual([mount]);

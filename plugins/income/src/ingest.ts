@@ -5,6 +5,7 @@ import {
   type IncomeRow,
   IncomeRowSchema,
   type IngestResult,
+  type ReleaseResult,
 } from "@tansuhq/contracts";
 import { chunks, type HostApi, nameKey, planBatch } from "@tansuhq/sdk";
 import { eq, inArray } from "drizzle-orm";
@@ -47,6 +48,21 @@ export const ingestIncome =
       ...plan.counts,
       rejected: rejected.map(({ externalId, problem }) => ({ externalId, reason: `income:ingest.${problem}` })),
     };
+  };
+
+/** `release`: a source's rows become rows entered by hand, which the user may change. */
+export const releaseIncome =
+  (api: Pick<HostApi, "transaction">, changed: (months: string[]) => void) =>
+  async ({ source }: { source: string }): Promise<ReleaseResult> => {
+    const rows = await api.transaction((tx) =>
+      tx
+        .update(entries)
+        .set({ connector: null, externalId: null })
+        .where(eq(entries.connector, source))
+        .returning({ month: entries.month }),
+    );
+    if (rows.length > 0) changed([...new Set(rows.map((row) => row.month))].sort());
+    return { released: rows.length, dropped: 0 };
   };
 
 /**

@@ -1,5 +1,5 @@
 import type { DebtScheduleRow } from "../liabilities.ts";
-import { type IngestFixture, type IngestProbe, ingestionCases } from "./ingestion.ts";
+import { type IngestFixture, type IngestProbe, ingestionCases, releaseIntoTakenPlaces } from "./ingestion.ts";
 import { type ConformanceSuite, expectThat } from "./suite.ts";
 
 const house: DebtScheduleRow = {
@@ -32,6 +32,12 @@ export const debtsIngestConformance: ConformanceSuite<IngestFixture<DebtSchedule
         { ...house, kind: "overdraft" },
         { liability: "Card", month: "2030-03", balance: 1 },
       ],
+    }),
+    releaseIntoTakenPlaces("2030-07-15", {
+      byHand: house,
+      taken: { ...house, balance: 1 },
+      first: { ...card, balance: 2 },
+      later: card,
     }),
     {
       name: "matches a liability by name, ignoring case and outer spaces, and leaves its kind alone",

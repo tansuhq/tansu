@@ -28,7 +28,7 @@ import {
   type SingleClient,
   validatingClient,
 } from "../src/index.ts";
-import { FLAWS, handler, type Ingest, probe, type RowType } from "./ingest-reference.ts";
+import { FLAWS, handler, type Ingest, probe, RELEASE_FLAWS, type RowType, releaser } from "./ingest-reference.ts";
 
 const failed = (results: { name: string; ok: boolean }[]) =>
   results
@@ -195,6 +195,11 @@ describe("asset-balances.ingest@1 conformance", () => {
   it("is registered and passes a correct provider", async () => {
     expect(CONTRACTS.get("asset-balances.ingest@1")).toBe(assetBalancesIngest);
     expect(await ingesting(handler(ASSETS))).toBe("");
+  });
+
+  it.each(RELEASE_FLAWS)("fails a provider whose release %s", async (flaw, name) => {
+    const factory = probe(assetBalancesIngest, handler(ASSETS), true, releaser(flaw));
+    expect(failed(await runConformance(assetBalancesIngestConformance, factory))).toMatch(name);
   });
 
   it.each([...FLAWS, ["splits names", /matches an account/] as const])(

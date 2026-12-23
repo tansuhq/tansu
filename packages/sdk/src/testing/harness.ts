@@ -249,9 +249,9 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
       provided.set(contractId, implementation as Implementation);
     }),
-    ingest: during("ingest", (contractId, handler) => {
+    ingest: during("ingest", (contractId, implementation) => {
       if (!declares("provides", contractId)) throw new Error(`${id}: ${contractId} is not in provides`);
-      provided.set(contractId, { ingest: handler as (input: never) => unknown });
+      provided.set(contractId, implementation as Implementation);
     }),
     routes: during("routes", (mount) => routes.push(mount)),
     schedule: during("schedule", (name, cadence, job) => {
