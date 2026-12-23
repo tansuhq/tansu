@@ -1,6 +1,7 @@
 import { type AssetClass, AssetClassSchema, isLiquidClass } from "@tansuhq/contracts";
 import { type FormBody, type HostApi, invalid, nameKey, type Refusal } from "@tansuhq/sdk";
 import { and, asc, count, eq, ne } from "drizzle-orm";
+import { isMonth } from "./balances.ts";
 import { accounts, balances } from "./schema.ts";
 
 export const MAX_NAME = 100;
@@ -20,8 +21,10 @@ export function accountStore(api: Pick<HostApi, "db" | "transaction">, changed: 
     const known = AssetClassSchema.safeParse(body.class);
     if (!known.success) return invalid("class", "net-worth:errors.class");
     const assetClass: AssetClass = known.data;
-    const { liquid = isLiquidClass(assetClass) } = body;
+    const { liquid = isLiquidClass(assetClass), elsewhereFrom = null } = body;
     if (typeof liquid !== "boolean") return invalid("liquid", "net-worth:errors.liquid");
+    if (elsewhereFrom !== null && !isMonth(elsewhereFrom))
+      return invalid("elsewhereFrom", "net-worth:errors.elsewhere");
     const key = nameKey(name);
     const taken = await db
       .select({ id: accounts.id })
@@ -30,7 +33,7 @@ export function accountStore(api: Pick<HostApi, "db" | "transaction">, changed: 
       .limit(1);
     return taken.length > 0
       ? invalid("name", "net-worth:errors.accountTaken")
-      : { name, nameKey: key, class: assetClass, liquid };
+      : { name, nameKey: key, class: assetClass, liquid, elsewhereFrom };
   };
 
   return {
@@ -44,6 +47,7 @@ export function accountStore(api: Pick<HostApi, "db" | "transaction">, changed: 
           name: accounts.name,
           class: accounts.class,
           liquid: accounts.liquid,
+          elsewhereFrom: accounts.elsewhereFrom,
           version: accounts.version,
           balances: count(balances.id),
         })

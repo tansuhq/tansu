@@ -13,6 +13,8 @@ export const accounts = table("accounts", {
   class: text({ enum: ["cash", "investments", "pension", "property", "vehicle", "other"] }).notNull(),
   liquid: integer({ mode: "boolean" }).notNull(),
   version: integer().notNull().default(1),
+  /** The month another plugin starts reporting the account, which from then on is worth zero here. */
+  elsewhereFrom: text("elsewhere_from"),
 });
 
 export const balances = table("balances", {

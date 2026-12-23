@@ -2,7 +2,7 @@ import type { AssetAccount, AssetBalances, MultiClient } from "@tansuhq/contract
 import { assetBalancesConformance } from "@tansuhq/contracts/conformance";
 import type { Harness } from "@tansuhq/sdk/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { seed, start } from "./helpers.ts";
+import { caller, seed, start } from "./helpers.ts";
 
 let harness: Harness;
 beforeEach(async () => {
@@ -54,5 +54,47 @@ describe("which balance of a month counts", () => {
     seed(harness, [{ name: "Conto", class: "cash", liquid: true, balances: [] }]);
     connector("csv:a", 10, "2030-04");
     expect(await listed("2030-01", "2030-12")).toEqual([]);
+  });
+});
+
+describe("an account another plugin reports from a month on", () => {
+  const { send, rows } = caller(() => harness);
+  const mark = async (elsewhereFrom: string | null) => {
+    const [row] = await rows("/accounts");
+    const { id, version, name, liquid } = row as NonNullable<typeof row>;
+    const body = { id, version, name, liquid, class: "investments", elsewhereFrom };
+    expect((await send("/accounts", "PATCH", body)).status).toBe(200);
+  };
+  const worth = async (from = "2030-01") =>
+    (await listed(from, "2030-12")).map(({ series }) =>
+      series.map((m) => `${m.month} ${m.balance} ${m.costBasis ?? "-"} ${m.carried}`),
+    );
+  beforeEach(() => {
+    harness.clock.set("2030-04-15T12:00:00Z");
+    const balances = [
+      { month: "2030-01", balance: 10, costBasis: 8 },
+      { month: "2030-04", balance: 40, costBasis: 9 },
+    ];
+    seed(harness, [{ name: "Fund", class: "investments", liquid: true, balances }]);
+  });
+  const whole = [["2030-01 10 8 false", "2030-02 10 8 true", "2030-03 10 8 true", "2030-04 40 9 false"]];
+
+  it("keeps its balances before that month and counts zero from it on", async () => {
+    expect(await worth()).toEqual(whole);
+    await mark("2030-03");
+    expect(await worth()).toEqual([
+      ["2030-01 10 8 false", "2030-02 10 8 true", "2030-03 0 - false", "2030-04 0 - true"],
+    ]);
+    expect(await worth("2030-04")).toEqual([["2030-04 0 - true"]]);
+  });
+
+  it("comes back whole when the mark is cleared, and is not there when it never counted here", async () => {
+    await mark("2030-01");
+    expect(await worth()).toEqual([]);
+    await mark(null);
+    expect(await worth()).toEqual(whole);
+    // A month ahead changes nothing yet.
+    await mark("2030-05");
+    expect(await worth()).toEqual(whole);
   });
 });
