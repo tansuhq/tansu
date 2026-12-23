@@ -77,6 +77,12 @@
       "path": "plugins/net-worth/tsconfig.test.json"
     },
     {
+      "path": "plugins/yahoo-prices"
+    },
+    {
+      "path": "plugins/yahoo-prices/tsconfig.test.json"
+    },
+    {
       "path": "e2e"
     }
   ]

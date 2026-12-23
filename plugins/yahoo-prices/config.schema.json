@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "default": false,
+      "title": "Ask Yahoo Finance for prices",
+      "x-tansu-label": "yahoo-prices:config.enabled.label",
+      "x-tansu-help": "yahoo-prices:config.enabled.help",
+      "x-tansu-order": 1,
+      "x-tansu-role": "admin"
+    }
+  },
+  "additionalProperties": false
+}
