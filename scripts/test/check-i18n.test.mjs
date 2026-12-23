@@ -51,10 +51,12 @@ test("a value that is not a string fails", () => {
   assert.deepEqual(compareLocales({ en: { a: 1 }, it: { a: "x" } }), ["en: a is not a string"]);
 });
 
-test("the shell and every standard plugin with locales are checked, and a missing language fails", () => {
+test("the shell, the mapping wizard and every standard plugin with locales are checked, and a missing language fails", () => {
   const root = tree({
     "apps/web/src/locales/en.json": en,
     "apps/web/src/locales/it.json": it,
+    "packages/ui/src/mapping/locales/en.json": en,
+    "packages/ui/src/mapping/locales/it.json": it,
     "plugins/ledger/package.json": { tansu: { id: "ledger", locales: "strings" } },
     "plugins/ledger/strings/en.json": { name: "Ledger" },
     "plugins/quiet/package.json": { tansu: { id: "quiet" } },
@@ -63,6 +65,7 @@ test("the shell and every standard plugin with locales are checked, and a missin
     localeDirs(root).map(({ namespace, dir }) => [namespace, dir.slice(root.length + 1)]),
     [
       ["tansu", "apps/web/src/locales"],
+      ["mapping", "packages/ui/src/mapping/locales"],
       ["ledger", "plugins/ledger/strings"],
     ],
   );
@@ -70,6 +73,11 @@ test("the shell and every standard plugin with locales are checked, and a missin
 });
 
 test("an unreadable file is a problem, not a crash", () => {
-  const root = tree({ "apps/web/src/locales/en.json": "{", "apps/web/src/locales/it.json": it });
+  const root = tree({
+    "apps/web/src/locales/en.json": "{",
+    "apps/web/src/locales/it.json": it,
+    "packages/ui/src/mapping/locales/en.json": en,
+    "packages/ui/src/mapping/locales/it.json": it,
+  });
   assert.deepEqual(checkI18n(root), ["tansu: en.json is not valid JSON"]);
 });

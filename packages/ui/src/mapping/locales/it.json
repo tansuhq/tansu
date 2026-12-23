@@ -1,0 +1,107 @@
+{
+  "dataset": "Che cosa contiene",
+  "datasets": {
+    "expenses": "Spese",
+    "income": "Entrate",
+    "balances": "Saldi dei conti",
+    "investments": "Operazioni di investimento",
+    "debts": "Debiti e piani di rimborso"
+  },
+  "headerRow": "Riga con i nomi delle colonne",
+  "decimal": "Come scrive i numeri",
+  "dates": "Come scrive i giorni",
+  "dmy": "Giorno, mese, anno",
+  "mdy": "Mese, giorno, anno",
+  "columns": "Quale colonna riempie ogni campo. * è obbligatorio.",
+  "nothing": "Nessuna",
+  "same": "Uguale per tutte le righe",
+  "sameValue": "{{field}}, per tutte le righe",
+  "gone": "{{column}} (non c’è in questa tabella)",
+  "word": "“{{word}}” sta per",
+  "tooManyWords": "Questa colonna ha {{count}} valori diversi: troppi per essere un tipo. Scegline un’altra.",
+  "flip": "Le spese sono scritte sotto zero, come fanno le banche",
+  "onlyPositive": "Lascia fuori ciò che non è una spesa, come i soldi ricevuti",
+  "unmapped": "Ancora da scegliere: {{fields}}.",
+  "ready": "Righe pronte: {{count}}.",
+  "skipped": "Lasciate fuori perché senza importo, o perché non sono spese: {{count}}.",
+  "preview": "Le prime righe, come saranno salvate",
+  "problems": "Righe che non si riescono a leggere e non saranno scritte: {{count}}.",
+  "more": "E altre {{count}}.",
+  "noColumn": "La tabella non ha una colonna di nome {{columns}}.",
+  "problem": {
+    "missing": "Riga {{line}}: {{field}} è vuoto.",
+    "unreadable": "Riga {{line}}: “{{text}}” non si legge come {{field}}.",
+    "unknown_word": "Riga {{line}}: manca che cosa significa “{{text}}” ({{field}}).",
+    "refused": "Riga {{line}}: “{{text}}” non va bene come {{field}}."
+  },
+  "fields": {
+    "expenses": {
+      "date": "Data",
+      "amount": "Importo",
+      "category": "Categoria",
+      "merchant": "Esercente",
+      "description": "Descrizione"
+    },
+    "income": {
+      "month": "Mese",
+      "source": "Fonte",
+      "amount": "Importo",
+      "kind": "Tipo"
+    },
+    "balances": {
+      "month": "Mese",
+      "account": "Conto",
+      "class": "Classe",
+      "balance": "Saldo",
+      "costBasis": "Versato"
+    },
+    "investments": {
+      "date": "Data",
+      "symbol": "Simbolo",
+      "exchange": "Mercato (codice MIC)",
+      "isin": "ISIN",
+      "kind": "Tipo",
+      "quantity": "Quote",
+      "amount": "Controvalore",
+      "price": "Prezzo di una quota",
+      "fees": "Commissioni"
+    },
+    "debts": {
+      "month": "Mese",
+      "liability": "Debito",
+      "kind": "Tipo",
+      "balance": "Residuo",
+      "payment": "Rata",
+      "interest": "Interessi"
+    }
+  },
+  "choices": {
+    "income": {
+      "work": "Lavoro",
+      "pension": "Pensione",
+      "property": "Immobili",
+      "investment": "Investimenti",
+      "other": "Altro"
+    },
+    "balances": {
+      "cash": "Liquidità",
+      "investments": "Investimenti",
+      "pension": "Pensione",
+      "property": "Immobili",
+      "vehicle": "Veicoli",
+      "other": "Altro"
+    },
+    "investments": {
+      "buy": "Acquisto",
+      "sell": "Vendita",
+      "dividend": "Dividendo",
+      "fee": "Commissione"
+    },
+    "debts": {
+      "mortgage": "Mutuo",
+      "loan": "Prestito",
+      "credit": "Carta di credito",
+      "other": "Altro"
+    }
+  }
+}
