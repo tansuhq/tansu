@@ -56,7 +56,7 @@ The core and the shell have no finance in them: each feature exists so that the 
 
 ## Try it
 
-There is no published image yet, so build it from this repository (Docker with Compose):
+The image is published with version 1.0.0. Until then, build it from this repository (Docker with Compose):
 
 ```sh
 git clone https://github.com/tansuhq/tansu.git
@@ -64,7 +64,7 @@ cd tansu
 docker compose up --build
 ```
 
-Open http://localhost:7070. On first boot Tansu asks for the administrator's username and password, the base currency, the language, the number format and the time zone. Anyone who can reach the port before that form is sent can become the administrator, so finish setup before exposing the instance.
+Open http://localhost:7070 and finish the setup before anyone else can reach the port: whoever sends that form first becomes the administrator. The [quick start](docs/quick-start.md) goes on from there: the first expense, `https` with a proxy, upgrades, restoring a backup and moving to another machine.
 
 Everything Tansu writes lives in the `tansu-data` volume: the database, its backups and the installed plugins. Configuration is a handful of `TANSU_*` environment variables, listed in [operations](docs/operations.md). Passkeys need `TANSU_PUBLIC_URL` with `https` (or `http://localhost`).
 
@@ -72,6 +72,7 @@ To write a plugin, read the [plugin guide](docs/plugin-guide.md). Its template, 
 
 ## Documentation
 
+- [Quick start](docs/quick-start.md): install, first steps, upgrade, restore, move
 - [Architecture overview](docs/architecture/overview.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Writing a plugin](docs/plugin-guide.md), the [plugin API](docs/plugin-api.md) and [contracts](docs/contracts/v1.md)
