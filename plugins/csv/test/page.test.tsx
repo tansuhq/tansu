@@ -69,7 +69,7 @@ describe("a file", () => {
     expect(readsAnew({ ...next, mapping: { ...next.mapping, flip: false } })).toBe(true);
     expect(readsAnew(later)).toBe(false);
     const other = withSource({ ...later, table: [["A"], ["1"]] }, source, SETUP);
-    expect(other.mapping.headerRow).toBe(2);
+    expect(other.mapping).toMatchObject({ headerRow: 2 });
     expect(withSource(next, null, SETUP)).toMatchObject({ source: null, mapping: { headerRow: 3 } });
   });
 });
@@ -81,12 +81,18 @@ it("warns about a wide file only when a name changes: a row is its month and its
   const source = { id: 1, name: "W", mapping, fileName: "", importedAt: "2030-01-01T00:00:00.000Z", rowCount: 1 };
   const later = openFile("later.csv", bytes("Month;Food;Rent;Fun\n2030-01;1;2;3"), SETUP) as Draft;
   const next = withSource(later, source, SETUP);
-  expect(next.mapping.headerRow).toBe(1);
+  expect(next.mapping).toMatchObject({ headerRow: 1 });
   expect(readsAnew(next)).toBe(false);
   const columns = { ...mapping.columns, Fun: { name: "Fun" } };
   expect(readsAnew({ ...next, mapping: { ...mapping, columns } })).toBe(false);
   expect(readsAnew({ ...next, mapping: { ...mapping, columns: { ...columns, Food: { name: "Meals" } } } })).toBe(true);
   expect(readsAnew({ ...next, mapping: bank().mapping })).toBe(true);
+
+  const { month, notation, columns: labels } = mapping;
+  const block = { shape: "block", dataset: "expenses", month, notation, columns: labels } as const;
+  const again = withSource(later, { ...source, mapping: block }, SETUP);
+  expect(again.mapping).toEqual(block);
+  expect(readsAnew(again)).toBe(false);
 });
 
 describe("the importer", () => {

@@ -1,4 +1,4 @@
-import type { Cell } from "@tansuhq/sdk/tabular";
+import type { Cell, Mapping } from "@tansuhq/sdk/tabular";
 import { createHarness } from "@tansuhq/sdk/testing";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
@@ -33,6 +33,7 @@ describe("connecting a tab", () => {
       ],
     });
     expect((await send("/table", "POST", { spreadsheetId: ID, tab: "Spese" })).body).toEqual({
+      tab: "Spese",
       rows: SPENDING,
       total: 4,
     });
@@ -187,6 +188,66 @@ describe("a sync", () => {
     expect(await report()).toMatchObject({ at: "2030-01-15T09:30:00.000Z" });
     harness.close();
     expect(state.asked).toHaveLength(2);
+  });
+});
+
+describe("every tab named as a month", () => {
+  const monthly: Mapping = {
+    ...mapping,
+    fields: { date: { tab: "month" }, amount: { column: "Importo" }, category: { column: "Categoria" } },
+  } as Mapping;
+  const month = (...rows: Cell[][]): Cell[][] => [["Importo", "Categoria"], ...rows];
+
+  it("is read with one mapping, and new ones join by themselves", async () => {
+    const { state, connect } = sheet({
+      "2030-02": month([2, "Food"]),
+      Notes: [["x"]],
+      "2030-13": month([9, "Food"]),
+      "2030-01": month([1, "Food"], [1, "Food"]),
+      "2030-03": [],
+    });
+    const { rows, provider, batches } = keeper();
+    const { send, harness } = await start(connect, { [EXPENSES]: provider });
+    const report = async () => ((await (await harness.request("/links")).json()) as { rows: Link[] }).rows[0] as Link;
+    expect((await send("/table", "POST", { spreadsheetId: ID, tab: null })).body).toEqual({
+      tab: "2030-02",
+      rows: month([2, "Food"]),
+      total: 2,
+    });
+    const add = { name: "Home", spreadsheetId: ID, tabId: null, mapping: monthly };
+    expect((await send("/links", "POST", add)).body).toEqual({ id: 1 });
+    expect(rows()).toEqual(["2030-01 Food 100", "2030-01 Food 100", "2030-02 Food 200"]);
+    expect(await report()).toMatchObject({ tabId: null, tabTitle: "", report: { counts: { inserted: 3 } } });
+    expect((await harness.request("/source?name=home")).headers.get("location")).toBe(URL_OF.split("#")[0]);
+
+    const add3 = state.tabs[4] as (typeof state.tabs)[0];
+    add3.cells = month([3, "Fun"], ["3,O", "Food"], [1, "Refused"]);
+    await send("/links/sync", "POST", { id: 1 });
+    expect(rows()).toContain("2030-03 Fun 300");
+    expect((await report()).report).toMatchObject({
+      left: { count: 1, first: [{ tab: "2030-03", line: 3, text: "3,O" }] },
+      rejected: { count: 1, first: [{ tab: "2030-03", line: 4 }] },
+    });
+
+    // A tab without its column: nothing changes, and the report says which.
+    const written = batches.length;
+    add3.cells = [
+      ["Euro", "Categoria"],
+      [3, "Fun"],
+    ];
+    await send("/links/sync", "POST", { id: 1 });
+    expect((await report()).report).toMatchObject({ problem: "no_column", columns: ["2030-03: Importo"] });
+    state.tabs = state.tabs.filter(({ title }) => title === "Notes");
+    await send("/links/sync", "POST", { id: 1 });
+    expect((await report()).report).toMatchObject({ problem: "no_month_tabs" });
+    expect(batches).toHaveLength(written);
+    for (const [path, body] of [
+      ["/table", { spreadsheetId: ID, tab: null }],
+      ["/links", { ...add, name: "Two" }],
+    ] as const)
+      expect((await send(path, "POST", body)).body).toMatchObject({
+        error: { fields: { sheet: "google-sheets:problems.no_month_tabs" } },
+      });
   });
 });
 

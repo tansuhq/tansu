@@ -16,6 +16,12 @@
       "income": "One row per month, a column per source",
       "balances": "One row per month, a column per account",
       "debts": "One row per month, a column per debt"
+    },
+    "block": {
+      "expenses": "A block: each category with its amount beside it",
+      "income": "A block: each source with its amount beside it",
+      "balances": "A block: each account with its balance beside it",
+      "debts": "A block: each debt with its balance beside it"
     }
   },
   "headerRows": "Rows of column names",
@@ -23,6 +29,11 @@
   "twoRows": "Two: the upper one groups the columns",
   "month": "Column with the month",
   "columns": "What each other column holds",
+  "block": {
+    "month": "Label with the month",
+    "columns": "What each label holds"
+  },
+  "tabMonth": "The month the tab is named after",
   "leaveOut": "Leave it out",
   "decimal": "How it writes numbers",
   "dates": "How it writes days",

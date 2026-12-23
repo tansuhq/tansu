@@ -27,13 +27,22 @@ const HEADER_ROWS = 30;
 // What a field's select holds besides columns. No header can be equal to it: they are trimmed.
 const NOTHING = "";
 const SAME = " same";
+const TAB = " tab";
 
-type FieldProps = { name: string; field: Field; table: Table; mapping: LongMapping; t: Translate; onChange: Change };
+type FieldProps = {
+  name: string;
+  field: Field;
+  table: Table;
+  mapping: LongMapping;
+  monthTab: boolean;
+  t: Translate;
+  onChange: Change;
+};
 type Change = (mapping: Mapping) => void;
 
 const choiceLabel = (t: Translate, dataset: DatasetId, code: string) => t(`mapping:choices.${dataset}.${code}`);
 
-function FieldEditor({ name, field, table, mapping, t, onChange }: FieldProps) {
+function FieldEditor({ name, field, table, mapping, monthTab, t, onChange }: FieldProps) {
   const { dataset, headerRow, fields } = mapping;
   const source: FieldSource | undefined = fields[name];
   const label = t(`mapping:fields.${dataset}.${name}`);
@@ -42,12 +51,13 @@ function FieldEditor({ name, field, table, mapping, t, onChange }: FieldProps) {
   const change = (value: string) => {
     if (value === NOTHING) onChange(withField(mapping, name, null));
     else if (value === SAME) onChange(withField(mapping, name, { value: field.choices?.[0] ?? label }));
+    else if (value === TAB) onChange(withField(mapping, name, { tab: "month" }));
     else onChange(withField(mapping, name, { column: value }));
   };
   const columns = columnsOf(table[headerRow - 1] ?? []).map((column) => ({ value: column.name, label: column.name }));
-  const value = !source ? NOTHING : "column" in source ? source.column : SAME;
+  const value = !source ? NOTHING : "column" in source ? source.column : "tab" in source ? TAB : SAME;
   // A stored mapping may name a column this table no longer has.
-  const gone = value !== NOTHING && value !== SAME && !columns.some((column) => column.value === value);
+  const gone = source && "column" in source && !columns.some((column) => column.value === value);
   const words = field.kind === "choice" && source && "column" in source ? wordsIn(table, headerRow, source.column) : [];
   return (
     <div className="flex flex-col gap-2">
@@ -58,6 +68,9 @@ function FieldEditor({ name, field, table, mapping, t, onChange }: FieldProps) {
         options={[
           { value: NOTHING, label: t("mapping:nothing") },
           ...(fixable ? [{ value: SAME, label: t("mapping:same") }] : []),
+          ...(value === TAB || (monthTab && (field.kind === "date" || field.kind === "month"))
+            ? [{ value: TAB, label: t("mapping:tabMonth") }]
+            : []),
           ...(gone ? [{ value, label: t("mapping:gone", { column: value }) }] : []),
           ...columns,
         ]}
@@ -110,6 +123,7 @@ export function MappingEditor({
   mapping,
   datasets,
   usual,
+  monthTab = false,
   t,
   onChange,
 }: {
@@ -118,10 +132,12 @@ export function MappingEditor({
   /** The datasets on offer; one alone is not a question. */
   datasets: readonly DatasetId[];
   usual: Notation;
+  /** The table's tab is named as a month, which a row may take. */
+  monthTab?: boolean;
   t: Translate;
   onChange: Change;
 }) {
-  const { dataset, headerRow, notation } = mapping;
+  const { dataset, notation } = mapping;
   const missing = unmapped(mapping);
   const heads = table.slice(0, HEADER_ROWS).map((row, index) => ({
     value: String(index + 1),
@@ -131,12 +147,12 @@ export function MappingEditor({
       .join(" · ")
       .slice(0, 80)}`,
   }));
-  const again = (part: Partial<Frame>) => onChange(remap(table, { ...mapping, ...part }, usual));
+  const again = (part: Partial<Frame>) => onChange(remap(table, { ...mapping, ...part }, usual, monthTab));
   const nameOf = (name: string) =>
     mapping.shape === "long"
       ? t(`mapping:fields.${dataset}.${name}`)
       : name === "columns" || name === "month"
-        ? t(`mapping:${name}`)
+        ? t(`mapping:${mapping.shape === "block" ? "block." : ""}${name}`)
         : name;
   const write = (part: Partial<Notation>) => onChange({ ...mapping, notation: { ...notation, ...part } });
   return (
@@ -157,16 +173,19 @@ export function MappingEditor({
             options={[
               { value: "long", label: t("mapping:shapes.long") },
               { value: "wide", label: t(`mapping:shapes.wide.${dataset}`) },
+              { value: "block", label: t(`mapping:shapes.block.${dataset}`) },
             ]}
             onChange={(shape) => again({ shape: shape as Mapping["shape"] })}
           />
         ) : null}
-        <Choice
-          label={t("mapping:headerRow")}
-          value={String(headerRow)}
-          options={heads}
-          onChange={(row) => again({ headerRow: Number(row) })}
-        />
+        {mapping.shape === "block" ? null : (
+          <Choice
+            label={t("mapping:headerRow")}
+            value={String(mapping.headerRow)}
+            options={heads}
+            onChange={(row) => again({ headerRow: Number(row) })}
+          />
+        )}
         <Choice
           label={t("mapping:decimal")}
           value={notation.decimal}
@@ -186,13 +205,16 @@ export function MappingEditor({
           onChange={(dates) => write({ dates: dates as Notation["dates"] })}
         />
       </div>
-      {mapping.shape === "wide" ? (
-        <WideColumns {...{ table, mapping, t, onChange }} onHeaderRows={(headerRows) => again({ headerRows })} />
+      {mapping.shape !== "long" ? (
+        <WideColumns
+          {...{ table, mapping, monthTab, t, onChange }}
+          onHeaderRows={(headerRows) => again({ headerRows })}
+        />
       ) : (
         <fieldset className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3">
           <legend className="pb-2 text-sm text-text-muted">{t("mapping:fillers")}</legend>
           {Object.entries(datasetOf(dataset).fields).map(([name, field]) => (
-            <FieldEditor key={`${dataset} ${name}`} {...{ name, field, table, mapping, t, onChange }} />
+            <FieldEditor key={`${dataset} ${name}`} {...{ name, field, table, mapping, monthTab, t, onChange }} />
           ))}
         </fieldset>
       )}

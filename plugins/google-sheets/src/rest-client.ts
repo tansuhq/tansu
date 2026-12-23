@@ -8,6 +8,8 @@ import { type SheetClient, SheetError, type SheetProblem } from "./client.ts";
 const API = "https://sheets.googleapis.com/v4/spreadsheets";
 const MAX_BYTES = 20 * 1024 * 1024;
 const TIMEOUT_MS = 60_000;
+/** Tabs in one request: their names are in its address, which cannot be endless. */
+const MAX_RANGES = 100;
 /** Google's quotas are per minute, and it asks for waits that double. */
 const WAITS_MS = [1_000, 2_000, 4_000, 8_000, 16_000];
 
@@ -82,6 +84,24 @@ export function restClient({ id, fetch, token, signal, wait = sleep, random = Ma
     }
   }
 
+  async function batch(titles: readonly string[]): Promise<Cell[][][]> {
+    const answer = (await get(
+      "/values:batchGet",
+      [
+        ...titles.map((title): [string, string] => ["ranges", quoted(title)]),
+        ["majorDimension", "ROWS"],
+        ["valueRenderOption", "UNFORMATTED_VALUE"],
+        ["dateTimeRenderOption", "SERIAL_NUMBER"],
+        ["fields", "valueRanges.values"],
+      ],
+      true,
+    )) as { valueRanges?: { values?: Cell[][] }[] } | null;
+    const ranges = answer?.valueRanges;
+    if (!Array.isArray(ranges) || ranges.length !== titles.length) throw new SheetError("bad_answer");
+    // An empty tab has no `values` at all.
+    return ranges.map(({ values }) => values ?? []);
+  }
+
   return {
     async open() {
       const fields = "properties.title,sheets.properties(sheetId,title,sheetType)";
@@ -100,22 +120,10 @@ export function restClient({ id, fetch, token, signal, wait = sleep, random = Ma
     },
 
     async read(titles) {
-      if (titles.length === 0) return [];
-      const answer = (await get(
-        "/values:batchGet",
-        [
-          ...titles.map((title): [string, string] => ["ranges", quoted(title)]),
-          ["majorDimension", "ROWS"],
-          ["valueRenderOption", "UNFORMATTED_VALUE"],
-          ["dateTimeRenderOption", "SERIAL_NUMBER"],
-          ["fields", "valueRanges.values"],
-        ],
-        true,
-      )) as { valueRanges?: { values?: Cell[][] }[] } | null;
-      const ranges = answer?.valueRanges;
-      if (!Array.isArray(ranges) || ranges.length !== titles.length) throw new SheetError("bad_answer");
-      // An empty tab has no `values` at all.
-      return ranges.map(({ values }) => values ?? []);
+      const cells: Cell[][][] = [];
+      for (let at = 0; at < titles.length; at += MAX_RANGES)
+        cells.push(...(await batch(titles.slice(at, at + MAX_RANGES))));
+      return cells;
     },
   };
 }

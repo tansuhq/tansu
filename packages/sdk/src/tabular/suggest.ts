@@ -1,6 +1,14 @@
 import { nameKey } from "../rows.ts";
+import { labelsWithValues } from "./block.ts";
 import { type DatasetId, datasetOf, WIDE_DATASETS, type WideDatasetId } from "./datasets.ts";
-import { columnsOf, type FieldSource, headerOf, type WideColumn, type WideMapping } from "./mapping.ts";
+import {
+  type BlockMapping,
+  columnsOf,
+  type FieldSource,
+  headerOf,
+  type WideColumn,
+  type WideMapping,
+} from "./mapping.ts";
 import { type Cell, isBlank, type Notation, readDate, readMoney, readMonth } from "./values.ts";
 
 // First guesses for the mapping wizard, from the table itself. The user sees
@@ -170,4 +178,31 @@ export function guessWide(
     return { name: text !== "" && alone ? text : name };
   };
   return { month: month.name, notation, columns: Object.fromEntries(others.map((c) => [c.name, about(c)])) };
+}
+
+/** A block's labels, each about what it says; `month` is "" when no label has one beside it. */
+export function guessBlock(
+  table: Table,
+  usual: Notation,
+): Pick<BlockMapping, "columns" | "notation"> & { month: string } {
+  const labels = labelsWithValues(table);
+  const month = labels.find(
+    ({ name, value }) =>
+      readMonth(value, usual) &&
+      // A figure alone reads as a date too: the label has to say it is one.
+      (WORDS.month?.includes(nameKey(name)) || (typeof value === "string" && readMoney(value, usual, 2) === undefined)),
+  );
+  const others = labels.filter((label) => label !== month);
+  const notation = notationThatReads(
+    others.map(({ value }) => value),
+    month ? [month.value] : [],
+    usual,
+  );
+  const about = ({ name, value }: (typeof labels)[number]) =>
+    TOTALS.test(name) || readMoney(value, notation, 2) === undefined ? null : { name };
+  return {
+    month: month?.name ?? "",
+    notation,
+    columns: Object.fromEntries(others.map((label) => [label.name, about(label)])),
+  };
 }
