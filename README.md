@@ -8,7 +8,7 @@
 
 Tansu (箪笥) is the Japanese chest of drawers, and *tansu yokin* is money kept at home rather than in a bank. Tansu is a self-hosted, plugin-based personal finance dashboard: a small core hosts plugins, the way Homebridge hosts accessory plugins.
 
-> **Status: pre-alpha.** The platform, the finance plugins, the connectors to files and spreadsheets and read-only access for AI assistants are done; preparing the first release comes next. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. Five finance plugins keep expenses, income, investments, what the household owns and what it owes; one can fetch market prices, one knows the Italian tax and pension rules, and one simulates financial independence from what the others know. Two connectors bring rows in from CSV files and Google Sheets. The screenshots are on synthetic data. The [roadmap](docs/roadmap.md) says what comes next. The architecture, the decisions and the plan are in [`docs/`](docs/).
+> **Status: pre-alpha.** The platform, the finance plugins, the connectors to files and spreadsheets, read-only access for AI assistants and the preparation of the first release are done; nothing is published yet. Tansu boots in Docker, signs people in, installs plugins from npm, schedules jobs and backups, and draws whatever pages, widgets and settings its plugins declare. Five finance plugins keep expenses, income, investments, what the household owns and what it owes; one can fetch market prices, one knows the Italian tax and pension rules, and one simulates financial independence from what the others know. Two connectors bring rows in from CSV files and Google Sheets. The screenshots are on synthetic data. The [roadmap](docs/roadmap.md) says what comes next. The architecture, the decisions and the plan are in [`docs/`](docs/).
 
 <p align="center">
   <img src="docs/assets/screenshots/home.png" width="860" alt="Home, with widgets from several plugins: net worth, spending this month, progress to independence, net worth by month, spending by category, income and spending by month">
@@ -36,7 +36,7 @@ The core and the shell have no finance in them: each feature exists so that the 
 - **What plugins can draw.** KPI cards, cartesian charts (bars, lines, trend lines), pie, treemap and Sankey charts, tables with paging and row editing, and forms, all declared as data and drawn by the shell; a plugin that needs more ships a custom page with its own stylesheet. Each user arranges their own Home grid and sidebar.
 - **What plugins can use.** Contracts between plugins, scheduled jobs in the instance's time zone, an HTTP client with timeouts and size limits, settings forms generated from a JSON schema, write-only secrets that never come back from the API or reach the logs, and export and import hooks.
 - **People.** An administrator, editors and viewers, by invite link. Passwords hashed with argon2id, passkeys, TOTP with recovery codes, or a trusted header from an authenticating proxy such as Authelia.
-- **Your data.** Daily backups with retention, a copy before every plugin change, a download of the whole database, a restore from it, and a zip export of each plugin's data as CSV and JSON.
+- **Your data.** Daily backups with retention, copied to a second folder if you name one, a copy before every plugin change, a download of the whole database, a restore from it, and a zip export of each plugin's data as CSV and JSON.
 - **The shell.** English and Italian, light and dark, per-user theme plugins, and installable as a PWA. The server runs under Node's permission model, writing only to its data folder.
 
 | | |
@@ -66,7 +66,7 @@ cd tansu
 docker compose up --build
 ```
 
-Open http://localhost:7070 and finish the setup before anyone else can reach the port: whoever sends that form first becomes the administrator. The [quick start](docs/quick-start.md) goes on from there: the first expense, `https` with a proxy, upgrades, restoring a backup and moving to another machine.
+Open http://localhost:7070 and finish the setup before anyone else can reach the port: whoever sends that form first becomes the administrator, unless `TANSU_SETUP_CODE` asks for a code. The [quick start](docs/quick-start.md) goes on from there: the first expense, `https` with a proxy, upgrades, restoring a backup and moving to another machine.
 
 Everything Tansu writes lives in the `tansu-data` volume: the database, its backups and the installed plugins. Configuration is a handful of `TANSU_*` environment variables, listed in [operations](docs/operations.md). Passkeys need `TANSU_PUBLIC_URL` with `https` (or `http://localhost`).
 
