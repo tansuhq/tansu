@@ -141,7 +141,7 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 
 `edit` opens a form in a dialog, prefilled with the row; `form` is a form file in the package or an inline `form` block, and the server reads a file in at boot like a page's blocks. The form is sent with the row's `id` and `version`; a `2xx` closes the dialog and refreshes the page, and the reload after a `409` closes it too, so the user reopens the fresh row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action, opened in a new tab, for an `http` or `https` URL without credentials, or for a contract's `source` such as `google-sheets:household`, which becomes that connector's [`/source` route](../plugin-api.md#routes); any other `sourceUrl` shows no action.
 
-`remove` opens a form the same way to delete the row, below the row's cells and a warning that nothing brings it back; its `submit.method` is `DELETE`, it may have no `fields`, and submitting it asks nothing more. A read-only row has neither action.
+`remove` opens a form the same way to delete the row, below the row's cells and a warning that nothing brings it back; its `submit.method` is `DELETE`, its `fields` may be `[]`, and submitting it asks nothing more. A read-only row has neither action.
 
 ### `form`
 
