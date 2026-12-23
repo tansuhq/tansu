@@ -61,6 +61,7 @@ export function portableEntries(root) {
   const entries = [
     "packages/core/src/index.ts",
     "packages/sdk/src/index.ts", // not ./testing, which is Node only
+    "packages/sdk/src/tabular/index.ts",
     "packages/contracts/src/index.ts",
     "packages/contracts/src/conformance/index.ts",
   ].map((path) => join(root, path));

@@ -9,6 +9,11 @@
       "types": "./dist/src/index.d.ts",
       "default": "./dist/src/index.js"
     },
+    "./tabular": {
+      "@tansuhq/source": "./src/tabular/index.ts",
+      "types": "./dist/src/tabular/index.d.ts",
+      "default": "./dist/src/tabular/index.js"
+    },
     "./testing": {
       "@tansuhq/source": "./src/testing/index.ts",
       "types": "./dist/src/testing/index.d.ts",

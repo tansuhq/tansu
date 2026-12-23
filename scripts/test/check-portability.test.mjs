@@ -49,6 +49,7 @@ test("the portable entries are core, sdk without testing, contracts and every st
     [
       "packages/core/src/index.ts",
       "packages/sdk/src/index.ts",
+      "packages/sdk/src/tabular/index.ts",
       "packages/contracts/src/index.ts",
       "packages/contracts/src/conformance/index.ts",
       "plugins/alpha/src/index.ts",
