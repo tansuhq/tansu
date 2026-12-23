@@ -5,6 +5,7 @@ import { exportExpenses, importExpenses } from "./data-export.ts";
 import { ingestExpenses, releaseExpenses } from "./ingest.ts";
 import { recurringStore } from "./recurring.ts";
 import { analysisRoutes, categoryRoutes, recurringRoutes, transactionRoutes } from "./routes.ts";
+import { expenseTools } from "./tools.ts";
 import { transactionStore } from "./transactions.ts";
 
 // The expenses plugin (ADR 0013): the household's spending, by transaction
@@ -25,6 +26,7 @@ export default definePlugin({
     api.schedule("recurring", { every: "month", day: 1, at: "00:05" }, () => recurring.fillAll());
     api.exportData(() => exportExpenses(api, categories));
     api.importData(importExpenses(api, categories, recurring, () => changed()));
+    expenseTools(api, categories);
     api.routes((app) => {
       categoryRoutes(categories)(app);
       transactionRoutes(transactions)(app);
