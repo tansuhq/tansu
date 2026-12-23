@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
+import { variableStates } from "@tansuhq/core";
 import { boot } from "./boot.ts";
 import { loadConfigOrExit } from "./config.ts";
 import { npmRunner } from "./plugin-tree.ts";
@@ -30,6 +31,7 @@ boot({
   verified: readVerified(verifiedFile, (line) => console.error(line)),
   // The 202 is on its way; the supervisor starts the server again at once.
   safeMode: config.safeMode,
+  variables: variableStates(process.env),
   // Under the supervisor, npm runs there: this process may not start one.
   npm: process.send ? brokeredNpm() : npmRunner(),
   restart: () => setTimeout(() => process.exit(RESTART_EXIT_CODE), 250),

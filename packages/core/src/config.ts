@@ -123,6 +123,16 @@ type Name = keyof typeof VARIABLES;
 const NAMES = Object.keys(VARIABLES) as Name[];
 const isKnown = (name: string): name is Name => name in VARIABLES;
 
+export type VariableState = "unset" | "set" | "file";
+
+/** How each known variable was given, never its value: for the diagnostics bundle. */
+export function variableStates(env: Environment): Record<string, VariableState> {
+  const given = (name: string) => env[name] !== undefined && env[name] !== "";
+  return Object.fromEntries(
+    NAMES.map((name) => [name, given(name) ? "set" : given(`${name}_FILE`) ? "file" : "unset"]),
+  );
+}
+
 /**
  * Replaces each `TANSU_X_FILE` of a known variable with `TANSU_X`, read
  * through `readFile` with one trailing newline trimmed. Setting both forms

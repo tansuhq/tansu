@@ -55,6 +55,8 @@ A new instance shows its setup page to whoever opens it, and that person becomes
 
 An owner who forgets the password needs one command inside the container, [`reset-password`](operations.md#a-lost-password), so a host must offer a shell or run it for them.
 
+When something breaks, the [diagnostics command](operations.md#diagnostics) prints a file without personal data that the owner can send to the host or to Tansu.
+
 ## Upgrades
 
 - Replace the image and start the container on the same `/data`. Migrations run at boot, after a backup taken by Tansu itself.
@@ -71,7 +73,6 @@ An owner who forgets the password needs one command inside the container, [`rese
 | Anyone can block new logins behind a proxy | [#363](https://github.com/tansuhq/tansu/issues/363) |
 | An unclear error when `/data` is not writable | [#364](https://github.com/tansuhq/tansu/issues/364) |
 | Backups stay on the same volume | [#349](https://github.com/tansuhq/tansu/issues/349); a host's own backup of `/data` covers it |
-| Nothing to send to support when something breaks | [#347](https://github.com/tansuhq/tansu/issues/347) |
 
 Contacting a host is the maintainer's decision ([process](process.md#permissions)). PikaPods publishes [what it asks of an app](https://help.pikapods.com/faq/app-developers.html): an open licence that allows commercial hosting, an official image, one container and one port, a login on by default, active development and modest resources. Tansu lacks the official image. It also asks authors to wait until the app is established, and it does not go back to older versions, as Tansu does not.
 
