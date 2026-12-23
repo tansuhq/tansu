@@ -5,6 +5,7 @@ describe("@tansuhq/contracts", () => {
   it("exports the primitives' schemas and helpers", () => {
     for (const name of [
       "MoneySchema",
+      "NonNegativeMoneySchema",
       "roundMinor",
       "MonthSchema",
       "IsoDateSchema",
