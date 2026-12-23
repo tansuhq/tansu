@@ -1,4 +1,5 @@
 import { type HostApi, invalidInput, writeRoutes } from "@tansuhq/sdk";
+import { holdings } from "./holdings.ts";
 import type { InstrumentStore } from "./instruments.ts";
 import { type PriceStore, readPriceQuery } from "./prices.ts";
 import { readTransactionQuery, type TransactionStore } from "./transactions.ts";
@@ -33,4 +34,11 @@ export const investmentRoutes =
       return typeof query === "string" ? invalidInput(c, query) : c.json(await prices.list(query));
     });
     writeRoutes(app, "/prices", prices);
+  };
+
+/** What each instrument held is worth today. */
+export const holdingRoutes =
+  (api: Parameters<typeof holdings>[0]): Parameters<HostApi["routes"]>[0] =>
+  (app) => {
+    app.get("/holdings", async (c) => c.json({ rows: await holdings(api) }));
   };

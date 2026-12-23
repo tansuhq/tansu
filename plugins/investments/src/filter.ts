@@ -3,6 +3,8 @@ import { isId } from "@tansuhq/sdk";
 import { eq, gte, lte, type SQL } from "drizzle-orm";
 import type { prices, transactions } from "./schema.ts";
 
+export const monthOf = ({ date }: { date: string }): string => date.slice(0, 7);
+
 /** What a page's filters ask for: months, both included, and one instrument; null for one left open. */
 export type Filter = { from: string | null; to: string | null; instrumentId: number | null };
 

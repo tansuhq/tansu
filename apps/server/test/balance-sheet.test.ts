@@ -87,3 +87,18 @@ it("net worth is the assets alone without debts", async () => {
   await post("net-worth/balances", { month: now, balance: 150_000, accountId: 1 });
   expect(await netWorth()).toBe(150_000);
 });
+
+it("net worth counts the portfolio, at what a unit was last worth", async () => {
+  for (const names of [
+    ["investments", "net-worth"],
+    ["net-worth", "investments"],
+  ]) {
+    const { post, netWorth } = await load(...names);
+    await post("investments/instruments", { symbol: "TNSW" });
+    const buy = { instrumentId: 1, date: "2020-01-10", kind: "buy", quantity: 10, amount: 100_000 };
+    await post("investments/transactions", buy);
+    expect(await netWorth()).toBe(100_000);
+    await post("investments/prices", { instrumentId: 1, date: "2020-02-28", price: 120.5 });
+    expect(await netWorth()).toBe(120_500);
+  }
+});

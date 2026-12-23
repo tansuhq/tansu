@@ -29,7 +29,12 @@
     "manifest": 1,
     "id": "investments",
     "kind": "domain",
-    "provides": [],
+    "provides": [
+      "asset-balances@1"
+    ],
+    "optional": [
+      "price-history@1"
+    ],
     "runtimes": [
       "node",
       "workerd"

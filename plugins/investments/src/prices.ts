@@ -11,7 +11,7 @@ import {
   writeCursor,
 } from "@tansuhq/sdk";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
-import { type Filter, passes, readFilter } from "./filter.ts";
+import { type Filter, monthOf, passes, readFilter } from "./filter.ts";
 import type { InstrumentStore } from "./instruments.ts";
 import { instruments, prices } from "./schema.ts";
 
@@ -39,9 +39,11 @@ type Values = Pick<typeof prices.$inferSelect, "instrumentId" | "date" | "price"
 
 export type PriceStore = ReturnType<typeof priceStore>;
 
+/** `changed` hears the months each write touched. */
 export function priceStore(
   { db, clock }: Pick<HostApi, "db" | "clock">,
   { find: findInstrument }: Pick<InstrumentStore, "find">,
+  changed: (months: string[]) => void,
 ) {
   const find = async (id: number) => (await db.select().from(prices).where(eq(prices.id, id)).limit(1))[0];
 
@@ -101,6 +103,7 @@ export function priceStore(
       const values = await readValues(body);
       if ("refused" in values) return values;
       const [row] = await db.insert(prices).values(values).returning({ id: prices.id });
+      changed([monthOf(values)]);
       return row as { id: number };
     },
 
@@ -114,13 +117,18 @@ export function priceStore(
         .set({ ...values, version: target.version + 1 })
         .where(at(target))
         .returning({ id: prices.id, version: prices.version });
-      return written ?? { refused: "stale" };
+      if (!written) return { refused: "stale" };
+      changed([...new Set([monthOf(current), monthOf(values)])].sort());
+      return written;
     },
 
     async remove(target: Versioned): Promise<{ id: number } | Refusal> {
-      if (!(await find(target.id))) return { refused: "missing" };
+      const current = await find(target.id);
+      if (!current) return { refused: "missing" };
       const [removed] = await db.delete(prices).where(at(target)).returning({ id: prices.id });
-      return removed ?? { refused: "stale" };
+      if (!removed) return { refused: "stale" };
+      changed([monthOf(current)]);
+      return removed;
     },
   };
 }

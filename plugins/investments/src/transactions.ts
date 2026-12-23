@@ -11,7 +11,7 @@ import {
   writeCursor,
 } from "@tansuhq/sdk";
 import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
-import { type Filter, passes, readFilter } from "./filter.ts";
+import { type Filter, monthOf, passes, readFilter } from "./filter.ts";
 import type { InstrumentStore } from "./instruments.ts";
 import { shortfall } from "./position.ts";
 import { instruments, transactions } from "./schema.ts";
@@ -41,9 +41,11 @@ type Values = Pick<typeof transactions.$inferSelect, "instrumentId" | "date" | "
 
 export type TransactionStore = ReturnType<typeof transactionStore>;
 
+/** `changed` hears the months each write touched. */
 export function transactionStore(
   { db, clock, transaction }: Pick<HostApi, "db" | "clock" | "transaction">,
   { find: findInstrument }: InstrumentStore,
+  changed: (months: string[]) => void,
 ) {
   /** The body of a write as a row's values, or every field that is wrong with it. */
   const readValues = async (body: FormBody): Promise<Values | Refusal> => {
@@ -136,11 +138,13 @@ export function transactionStore(
     async add(body: FormBody): Promise<{ id: number } | Refusal> {
       const values = await readValues(body);
       if ("refused" in values) return values;
-      return transaction(async (tx) => {
+      const added = await transaction(async (tx) => {
         if (await oversells(tx, values)) return oversold();
         const [row] = await tx.insert(transactions).values(values).returning({ id: transactions.id });
         return row as { id: number };
       });
+      if (!("refused" in added)) changed([monthOf(values)]);
+      return added;
     },
 
     async change(target: Versioned, body: FormBody): Promise<Versioned | Refusal> {
@@ -148,7 +152,7 @@ export function transactionStore(
       if ("refused" in current) return current;
       const values = await readValues(body);
       if ("refused" in values) return values;
-      return transaction(async (tx) => {
+      const result = await transaction(async (tx): Promise<Versioned | Refusal> => {
         if (await oversells(tx, values, target.id)) return oversold();
         const [written] = await tx
           .update(transactions)
@@ -157,13 +161,17 @@ export function transactionStore(
           .returning({ id: transactions.id, version: transactions.version });
         return written ?? { refused: "stale" };
       });
+      if (!("refused" in result)) changed([...new Set([monthOf(current), monthOf(values)])].sort());
+      return result;
     },
 
     async remove(target: Versioned): Promise<{ id: number } | Refusal> {
       const current = await editable(target);
       if ("refused" in current) return current;
       const [removed] = await db.delete(transactions).where(at(target)).returning({ id: transactions.id });
-      return removed ?? { refused: "stale" };
+      if (!removed) return { refused: "stale" };
+      changed([monthOf(current)]);
+      return removed;
     },
   };
 }

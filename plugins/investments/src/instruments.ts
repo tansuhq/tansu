@@ -18,7 +18,8 @@ export const sameInstrument = ({ symbol, exchange }: { symbol: string; exchange?
     exchange == null ? isNull(instruments.exchange) : eq(instruments.exchange, exchange),
   );
 
-export function instrumentStore(api: Pick<HostApi, "db" | "transaction">) {
+/** `changed` hears of each write: an instrument touches every month it has. */
+export function instrumentStore(api: Pick<HostApi, "db" | "transaction">, changed: () => void) {
   const { db } = api;
   const find = async (id: number) => (await db.select().from(instruments).where(eq(instruments.id, id)).limit(1))[0];
 
@@ -56,6 +57,7 @@ export function instrumentStore(api: Pick<HostApi, "db" | "transaction">) {
       const values = await readValues(body);
       if ("refused" in values) return values;
       const [row] = await db.insert(instruments).values(values).returning({ id: instruments.id });
+      changed();
       return row as { id: number };
     },
 
@@ -68,7 +70,9 @@ export function instrumentStore(api: Pick<HostApi, "db" | "transaction">) {
         .set({ ...values, version: version + 1 })
         .where(and(eq(instruments.id, id), eq(instruments.version, version)))
         .returning({ id: instruments.id, version: instruments.version });
-      return written ?? { refused: "stale" };
+      if (!written) return { refused: "stale" };
+      changed();
+      return written;
     },
 
     /** Deletes an instrument; one with transactions or prices only when `withRecords` says they go too. */
@@ -89,6 +93,7 @@ export function instrumentStore(api: Pick<HostApi, "db" | "transaction">) {
         await tx.delete(transactions).where(eq(transactions.instrumentId, id));
         await tx.delete(instruments).where(eq(instruments.id, id));
       });
+      changed();
       return { id };
     },
   };
