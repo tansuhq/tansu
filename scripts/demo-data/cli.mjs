@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes the synthetic household as JSON:
 //   node scripts/demo-data/cli.mjs [--today YYYY-MM-DD] [--months 36] [--seed tansu] [--out file.json]
-// With --plugin expenses, income, debts or net-worth it writes the file that plugin's import takes:
+// With --plugin expenses, income, debts, investments or net-worth it writes the file that plugin's import takes:
 // upload it in Settings → Backups to fill a scratch instance.
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -26,7 +26,7 @@ try {
   if (out) {
     writeFileSync(out, json);
     console.log(
-      `${out}: ${data.expenses.length} expenses, ${data.income.length} income entries, ${data.balances.length} balances, ${data.loans.length} loans`,
+      `${out}: ${data.expenses.length} expenses, ${data.income.length} income entries, ${data.balances.length} balances, ${data.loans.length} loans, ${data.trades.length} trades`,
     );
   } else process.stdout.write(json);
 } catch (error) {

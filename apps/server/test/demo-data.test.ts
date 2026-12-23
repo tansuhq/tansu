@@ -60,6 +60,22 @@ describe("the demo household", () => {
     harness.close();
   });
 
+  it("imports into the investments plugin, and every purchase is covered by a price", async () => {
+    const file = JSON.parse(cli("--plugin", "investments").stdout);
+    const dir = join(root, "plugins/investments");
+    const harness = await createHarness({ dir, plugin: await pluginAt(dir), now: "2030-07-15T12:00:00Z" });
+    const [instruments, trades, prices] = file.tables.map(({ rows }: { rows: unknown[] }) => rows.length);
+    expect(instruments).toBe(2);
+    expect(await harness.runImport(file)).toEqual({ inserted: 2 + trades + prices, updated: 0, skipped: 0 });
+    expect(await harness.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: trades + prices });
+    const { rows } = (await (await harness.request("/holdings")).json()) as { rows: { note: string | null }[] };
+    expect(rows).toMatchObject([
+      { note: null, priceDate: "2030-07-10" },
+      { note: null, priceDate: "2030-07-10" },
+    ]);
+    harness.close();
+  });
+
   it("refuses a plugin it has no file for", () => {
     const { status, stderr } = cli("--plugin", "weather");
     expect(status).toBe(1);
