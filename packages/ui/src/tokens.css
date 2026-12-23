@@ -76,6 +76,12 @@
 @utility gap-grid {
   gap: var(--space-gap);
 }
+@utility gap-x-grid {
+  column-gap: var(--space-gap);
+}
+@utility mb-grid {
+  margin-bottom: var(--space-gap);
+}
 @utility h-control {
   min-height: var(--control-height);
 }

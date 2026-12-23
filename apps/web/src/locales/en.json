@@ -337,6 +337,14 @@
         "pending": "Not checked yet."
       }
     },
+    "diagnostics": {
+      "title": "Diagnostics",
+      "intro": "A file for whoever helps you with a problem: versions, plugins, database upgrades and the last lines of the log. No amount, description, merchant, account, user or secret is in it. Read it here before you share it.",
+      "show": "Show the file",
+      "content": "Diagnostics file",
+      "download": "Download the file",
+      "failed": "The file could not be made. The command in the operations guide works without the server."
+    },
     "appearance": {
       "theme": "Theme",
       "default": "Tansu (built in)",

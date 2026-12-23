@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { ADMIN, enter, importHousehold } from "./instance.ts";
@@ -98,4 +99,21 @@ test("no page is wider than a small phone, or than a screen at 400%", async ({ c
     }),
   );
   expect(wide).toEqual([]);
+});
+
+test("the diagnostics file is read on the page, then saved as it was read", async ({ page }) => {
+  await page.goto("/settings/instance");
+  await page.getByRole("button", { name: "Show the file" }).press("Enter");
+  const shown = page.getByRole("region", { name: "Diagnostics file" }).locator("pre");
+  await expect(shown).toContainText('"bundle": 1');
+  // The box scrolls with the keyboard, so it takes the focus.
+  await page.keyboard.press("Tab");
+  await expect(shown).toBeFocused();
+  const saved = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download the file" }).press("Enter");
+  const download = await saved;
+  expect(download.suggestedFilename()).toMatch(/^tansu-diagnostics-\d{4}-\d{2}-\d{2}\.json$/);
+  const text = readFileSync(await download.path(), "utf8");
+  expect(text).toBe(await shown.textContent());
+  expect(text).not.toContain(ADMIN.username);
 });

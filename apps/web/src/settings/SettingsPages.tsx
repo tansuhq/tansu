@@ -19,6 +19,7 @@ import {
   startSettings,
   submitSettings,
 } from "./client.ts";
+import { DiagnosticsPanel } from "./DiagnosticsPanel.tsx";
 import { fieldsOf } from "./form.ts";
 import { type AuthStatusState, startAuthStatus } from "./instance-auth.ts";
 import { JobsPanel } from "./JobsPanel.tsx";
@@ -110,6 +111,7 @@ function InstanceSection({ instance }: { instance: CatalogInstance }) {
       <h3 className="text-base">{t("settings.instance.signIn")}</h3>
       <AuthStatusSection />
       <UpdatesPanel instance={instance} />
+      <DiagnosticsPanel />
     </>
   );
 }
