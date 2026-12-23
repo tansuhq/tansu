@@ -36,6 +36,11 @@ describe("the setup", () => {
   });
 });
 
+it("sends a row's link to the page with its import", async () => {
+  const response = await (await app()).harness.request("/source?name=Bank");
+  expect([response.status, response.headers.get("location")]).toEqual([302, "/p/csv/import"]);
+});
+
 describe("an import", () => {
   it("writes under its own name, counts its rows, and is continued by the next file", async () => {
     const { kept, send, get, add } = await app();

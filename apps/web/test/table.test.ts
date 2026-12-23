@@ -228,8 +228,18 @@ describe("rowAction", () => {
       kind: "source",
       href: "http://bank.example/",
     });
-    for (const sourceUrl of ["javascript:alert(1)", "data:text/html,x", "https://u:p@bank.example", "not a url", 5])
+    for (const sourceUrl of ["https://u:p@bank.example", "https://", "not a url", "Bank:x", "csv:", 5])
       expect(rowAction({ id: 1, sourceUrl }, true)).toBeNull();
+  });
+
+  it("asks the connector where its source is, always on this server", () => {
+    const href = (sourceUrl: string) => (rowAction({ id: 1, sourceUrl }, true) as { href: string }).href;
+    expect(href("google-sheets:Household & co")).toBe("/api/p/google-sheets/source?name=Household+%26+co");
+    // What would be a script or a page of its own as an address is only an unknown connector's name.
+    for (const odd of ["javascript:alert(1)", "data:text/html,x", "x://evil.example/../../.."])
+      expect(new URL(href(odd), "https://tansu.example").href).toMatch(
+        /^https:\/\/tansu\.example\/api\/p\/[a-z]+\/source\?name=/,
+      );
   });
 });
 

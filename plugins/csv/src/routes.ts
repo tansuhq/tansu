@@ -35,6 +35,8 @@ export const csvRoutes =
       const { numberLocale, baseCurrency: currency, currencyExponent } = api.instance;
       return c.json({ datasets: available(api), numberLocale, currency, currencyExponent } satisfies Setup);
     });
+    // Where a row in another plugin's table says it comes from: the file is gone, its import is here.
+    app.get("/source", (c) => c.redirect("/p/csv/import"));
     app.get("/sources", async (c) => c.json({ rows: await store.list() }));
     app.post("/sources", answer(store.save));
     app.delete("/sources", answer(store.undo));

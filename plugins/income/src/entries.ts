@@ -103,8 +103,8 @@ export function entryStore(
       const page = found.slice(0, limit);
       const last = found.length > limit ? page.at(-1) : undefined;
       return {
-        // A `sourceUrl` makes the table's row read-only; one that is not a
-        // web address shows no link (docs/ui/declarative-spec.md, table).
+        // A `sourceUrl` makes the table's row read-only, with a link to its
+        // connector (docs/ui/declarative-spec.md, table).
         rows: page.map(({ sortValue, connector, ...row }) =>
           connector === null ? row : { ...row, sourceUrl: connector },
         ),

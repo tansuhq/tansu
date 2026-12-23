@@ -97,8 +97,8 @@ export function balanceStore(
         )
         .orderBy(desc(balances.month), asc(balances.id))
         .limit(MAX_ROWS);
-      // A `sourceUrl` makes the table's row read-only; one that is not a web
-      // address shows no link (docs/ui/declarative-spec.md, table).
+      // A `sourceUrl` makes the table's row read-only, with a link to its
+      // connector (docs/ui/declarative-spec.md, table).
       return rows.map(({ connector, ...row }) => (connector === null ? row : { ...row, sourceUrl: connector }));
     },
 
