@@ -102,6 +102,7 @@ export async function boot({
   publicUrl,
   trustedHeader,
   trustedProxies,
+  setupCode,
   listen = () => {},
   hasher = argon2idHasher(),
   standardPluginsDir,
@@ -129,6 +130,8 @@ export async function boot({
   trustedHeader?: { header: string; proxies: readonly string[] } | null | undefined;
   /** TANSU_TRUSTED_PROXIES, believed about a visitor's address with or without the header. */
   trustedProxies?: readonly string[] | undefined;
+  /** TANSU_SETUP_CODE, asked of who creates the administrator. */
+  setupCode?: string | null | undefined;
   listen?: (app: Hono) => void;
   hasher?: PasswordHasher;
   /** The plugins bundled with this build; a failure in one fails the boot. */
@@ -242,6 +245,7 @@ export async function boot({
       publicUrl,
       trustedHeader,
       trustedProxies,
+      setupCode,
       // Requests built in tests have no socket behind them.
       clientAddress: (c) => {
         try {

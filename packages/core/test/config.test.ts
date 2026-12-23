@@ -23,6 +23,7 @@ describe("parseConfig", () => {
         npmRegistry: "https://registry.npmjs.org/",
         trustedHeader: null,
         trustedProxies: [],
+        setupCode: null,
         safeMode: false,
         updateCheck: true,
       },
@@ -57,6 +58,7 @@ describe("parseConfig", () => {
         npmRegistry: "http://verdaccio:4873/npm/",
         trustedHeader: null,
         trustedProxies: [],
+        setupCode: null,
         safeMode: false,
         updateCheck: true,
       },
@@ -231,6 +233,19 @@ describe("safe mode", () => {
       ok: false,
       errors: ["TANSU_SAFE_MODE: must be 0 or 1"],
       warnings: [],
+    });
+  });
+});
+
+describe("the setup code", () => {
+  it("is off by default, and long enough to be worth asking for", () => {
+    expect(parseConfig({ TANSU_SETUP_CODE: "a long code" })).toMatchObject({
+      ok: true,
+      config: { setupCode: "a long code" },
+    });
+    expect(parseConfig({ TANSU_SETUP_CODE: "short" })).toMatchObject({
+      ok: false,
+      errors: ["TANSU_SETUP_CODE: must have 8 to 256 characters"],
     });
   });
 });

@@ -41,7 +41,7 @@ export function AppView({
         </p>
       );
     case "setup":
-      return <SetupPage signedIn={signedIn} {...(fetch ? { fetch } : {})} />;
+      return <SetupPage signedIn={signedIn} askCode={session.code === true} {...(fetch ? { fetch } : {})} />;
     case "login": {
       const token = inviteToken(pathname);
       return token ? (

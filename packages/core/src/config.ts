@@ -24,6 +24,8 @@ export type Config = {
   trustedHeader: { header: string; proxies: string[] } | null;
   /** The proxies whose X-Forwarded-For names the visitor, for the limit on failed logins; empty when none is listed. */
   trustedProxies: string[];
+  /** What the first visitor must type to become the administrator; null asks for nothing. */
+  setupCode: string | null;
   /** Safe mode (docs/plugin-api.md): the core and the standard plugins only. */
   safeMode: boolean;
   /** The daily update check (ADR 0015); off with TANSU_UPDATE_CHECK=false. */
@@ -107,6 +109,11 @@ const VARIABLES = {
   TANSU_TRUSTED_PROXIES: {
     schema: cidrList,
     message: "must be a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges",
+    fallback: null,
+  },
+  TANSU_SETUP_CODE: {
+    schema: z.string().min(8).max(256),
+    message: "must have 8 to 256 characters",
     fallback: null,
   },
   TANSU_SAFE_MODE: {
@@ -198,6 +205,7 @@ export function parseConfig(env: Environment): ConfigResult {
       npmRegistry: values.TANSU_NPM_REGISTRY as string,
       trustedHeader: header !== null && proxies !== null ? { header, proxies } : null,
       trustedProxies: proxies ?? [],
+      setupCode: values.TANSU_SETUP_CODE as string | null,
       safeMode: values.TANSU_SAFE_MODE as boolean,
       updateCheck: values.TANSU_UPDATE_CHECK as boolean,
     },

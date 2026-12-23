@@ -3,6 +3,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { Database } from "../database.ts";
 import { apiErrors, errorBody, type Upload } from "../http-errors.ts";
+import { sha256Hex } from "../migrations.ts";
 import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
 import { acceptInvite, inviteRole } from "./admin.ts";
 import { userAdminRoutes, userError } from "./admin-http.ts";
@@ -68,6 +69,11 @@ const AcceptSchema = z.object({
   password: z.string().max(4096),
 });
 
+/** Whether `given` is `expected`, compared by hash so the time taken says nothing about how much of it matched. */
+async function sameText(given: unknown, expected: string): Promise<boolean> {
+  return typeof given === "string" && (await sha256Hex(given)) === (await sha256Hex(expected));
+}
+
 export type AuthOptions = {
   db: Database;
   hasher: PasswordHasher;
@@ -81,6 +87,8 @@ export type AuthOptions = {
   trustedProxies?: readonly string[] | undefined;
   /** The connection's own address as the platform sees it. */
   clientAddress: (c: Context) => string | undefined;
+  /** TANSU_SETUP_CODE: while it is set, setup answers only to who sends it. */
+  setupCode?: string | null | undefined;
   /** Where a handler's unexpected error is reported, as one JSON line (see `apiErrors`). */
   log?: (line: string) => void;
   /** Called once setup has stored the instance settings, so the running instance can use them. */
@@ -104,6 +112,7 @@ export function createApi({
   trustedHeader,
   trustedProxies = [],
   clientAddress,
+  setupCode,
   onSetup,
   log,
   uploads = [],
@@ -168,14 +177,32 @@ export function createApi({
   // Public: the shell asks before anyone can log in. `language` is the
   // instance's default UI language, for the login page.
   api.get("/_tansu/setup", async (c) => {
-    if (!(await adminExists(db))) return c.json({ needed: true });
+    if (!(await adminExists(db))) return c.json({ needed: true, ...(setupCode ? { code: true } : {}) });
     const instance = await readInstanceSettings(db);
     return c.json({ needed: false, ...(instance ? { language: instance.language } : {}) });
   });
 
   api.post("/_tansu/setup", async (c) => {
     if (await adminExists(db)) return fail(c, 409, "setup_done", "this instance is already set up");
-    const checked = checkSetup(await c.req.json().catch(() => null));
+    const body: unknown = await c.req.json().catch(() => null);
+    if (setupCode) {
+      // Before any other check, and with the logins' limit per address, so a
+      // stranger learns nothing and cannot try codes for long.
+      const address = visitor(c) ?? "unknown";
+      const wait = byAddress.retryAfter(address);
+      if (wait > 0) {
+        c.header("Retry-After", String(Math.ceil(wait / 1000)));
+        return fail(c, 429, "too_many_attempts", "too many wrong codes; try again later");
+      }
+      if (!(await sameText((body as { code?: unknown } | null)?.code, setupCode))) {
+        byAddress.fail(address);
+        return c.json(
+          { error: { code: "validation", message: "the setup code is not right", fields: { code: "code" } } },
+          422,
+        );
+      }
+    }
+    const checked = checkSetup(body);
     if (!checked.ok)
       return c.json(
         { error: { code: "validation", message: "some fields are not valid", fields: checked.fields } },

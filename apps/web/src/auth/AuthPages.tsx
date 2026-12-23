@@ -1,6 +1,6 @@
-import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useReducer, useState } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePageTitle } from "../a11y.tsx";
+import { useInvalidFocus, usePageTitle } from "../a11y.tsx";
 import {
   amountSample,
   currencyOptions,
@@ -90,9 +90,11 @@ const changeOf =
     onChange(name, event.target.value);
 
 /** Setup, as data in and events out. */
-export function SetupView({ state, onChange, onSubmit }: View<SetupForm>) {
+export function SetupView({ state, onChange, onSubmit, askCode = false }: View<SetupForm> & { askCode?: boolean }) {
   const { t, i18n } = useTranslation();
   const { values, fields, busy, code } = state;
+  const form = useRef<HTMLFormElement>(null);
+  const sent = useInvalidFocus(form, fields as Record<string, string>);
   const error = (name: keyof SetupForm) => (fields[name] ? t(`setup.errors.${fields[name]}`) : undefined);
   const input = (name: keyof SetupForm, type = "text", autoComplete?: string) => (
     <input
@@ -111,7 +113,20 @@ export function SetupView({ state, onChange, onSubmit }: View<SetupForm>) {
   const sample = amountSample(values.numberLocale, values.baseCurrency || "EUR");
   return (
     <Card title={t("setup.title")} intro={t("setup.intro")}>
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-grid">
+      <form
+        ref={form}
+        noValidate
+        onSubmit={(event) => {
+          sent();
+          onSubmit(event);
+        }}
+        className="flex flex-col gap-grid"
+      >
+        {askCode ? (
+          <Field name="code" label={t("setup.code")} help={t("setup.codeHelp")} error={error("code")}>
+            {input("code", "text", "off")}
+          </Field>
+        ) : null}
         <Field name="username" label={t("setup.username")} error={error("username")}>
           {input("username", "text", "username")}
         </Field>
@@ -336,16 +351,18 @@ function useForm<T>(
 
 export function SetupPage({
   signedIn,
+  askCode = false,
   fetch = browserFetch,
 }: {
   signedIn: (user: SessionUser) => void;
+  askCode?: boolean;
   fetch?: Fetch;
 }) {
   const initial = setupDefaults({
     languages: globalThis.navigator?.languages ?? [],
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
-  return <SetupView {...useForm(initial, (values) => submitSetup(fetch, values), signedIn)} />;
+  return <SetupView askCode={askCode} {...useForm(initial, (values) => submitSetup(fetch, values), signedIn)} />;
 }
 
 export function LoginPage({

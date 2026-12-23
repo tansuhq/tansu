@@ -25,6 +25,7 @@ boot({
   publicUrl: config.publicUrl,
   trustedHeader: config.trustedHeader,
   trustedProxies: config.trustedProxies,
+  setupCode: config.setupCode,
   logLevel: config.logLevel,
   standardPluginsDir,
   npmRegistry: config.npmRegistry,
