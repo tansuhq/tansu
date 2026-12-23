@@ -45,6 +45,8 @@ export class ContractBroker {
       throw new Error(`${plugin.id}: ${contractId} is not in the manifest's provides`);
     const contract = this.#contracts.get(contractId);
     if (!contract) throw new Error(`${plugin.id}: ${contractId} is not a contract this core knows`);
+    if (contract.cardinality === "single" && plugin.manifest.optional?.includes(contractId))
+      throw new Error(`${plugin.id}: ${contractId} has a single provider: it cannot be in both provides and optional`);
     if ((contract.kind === "ingestion") !== (via === "ingest"))
       throw new Error(
         `${plugin.id}: ${contractId} is ${contract.kind === "ingestion" ? "an ingestion contract: use api.ingest" : `a ${contract.kind} contract: use api.provide`}`,

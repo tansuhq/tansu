@@ -8,8 +8,12 @@ export const source = {
   },
 };
 
+/** Its share of a contract the parity plugin provides too. */
+export const parts = { parts: ({ of }: { of: string }) => [`source ${of}`] };
+
 export default definePlugin({
   setup(api) {
     api.provide("parity-source@1", source);
+    api.provide("parity-parts@1", parts);
   },
 });

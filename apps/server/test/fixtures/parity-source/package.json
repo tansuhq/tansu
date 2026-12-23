@@ -12,7 +12,8 @@
     "id": "parity-source",
     "kind": "domain",
     "provides": [
-      "parity-source@1"
+      "parity-source@1",
+      "parity-parts@1"
     ],
     "runtimes": [
       "node"
