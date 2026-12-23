@@ -1,0 +1,20 @@
+{
+  "name": "Investments",
+  "errors": {
+    "symbol": "Enter a symbol of at most 32 characters.",
+    "exchange": "Enter the exchange's 4-character code, such as XETR, or leave it empty.",
+    "isin": "Enter a 12-character ISIN, or leave it empty.",
+    "name": "Enter a name of at most 100 characters.",
+    "taken": "Another instrument has this symbol and exchange.",
+    "inUse": "This instrument has transactions. Tick the box to delete them with it.",
+    "instrument": "Choose an instrument.",
+    "date": "Enter a date.",
+    "dateAhead": "This day has not come yet.",
+    "kind": "Choose a kind.",
+    "quantity": "Enter how many units were bought or sold.",
+    "noUnits": "A dividend and a fee have no units: leave this empty.",
+    "oversold": "More units are sold than were held on that day.",
+    "amount": "Enter an amount of zero or more.",
+    "fees": "Enter an amount of zero or more, or leave it empty."
+  }
+}
