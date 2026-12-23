@@ -1,10 +1,11 @@
 import { definePlugin, type HostApi } from "@tansuhq/sdk";
-import { type SheetClient, SheetError, type SheetWriter } from "./client.ts";
+import type { SheetClient, SheetWriter } from "./client.ts";
 import { exportLinks, importLinks } from "./data-export.ts";
 import { linkStore } from "./links.ts";
 import { mirrorStore } from "./mirrors.ts";
 import { restClient } from "./rest-client.ts";
 import { sheetRoutes } from "./routes.ts";
+import { type Access, readAccount, tokenSource } from "./service-account.ts";
 import { turns } from "./turns.ts";
 
 /** How the plugin gets into a spreadsheet. */
@@ -16,11 +17,18 @@ export type SignIn = {
   account(): string | null;
 };
 
-// Signing in with a service account comes with M7-13: until then every sheet is out of reach.
-const nobody = ({ http, signal }: HostApi): SignIn => {
-  const connect = (id: string) =>
-    restClient({ id, fetch: http.fetch, signal, token: () => Promise.reject(new SheetError("credentials")) });
-  return { connect, connectWriter: connect, account: () => null };
+/** With the key an admin pasted in the settings, read again at each request because it may change. */
+const serviceAccount = (api: HostApi): SignIn => {
+  const { http, clock, signal } = api;
+  const key = () => readAccount(api.config.serviceAccountKey);
+  const tokenFor = tokenSource({ fetch: http.fetch, clock, account: key });
+  const client = (id: string, access: Access) =>
+    restClient({ id, fetch: http.fetch, signal, account: key()?.email, token: () => tokenFor(access) });
+  return {
+    connect: (id) => client(id, "read"),
+    connectWriter: (id) => client(id, "write"),
+    account: () => key()?.email ?? null,
+  };
 };
 
 /** The plugin, over any way in: a test brings a sheet of its own. */
@@ -44,4 +52,4 @@ export const googleSheets = (signIn: (api: HostApi) => SignIn) =>
 
 // The google-sheets connector (ADR 0008): tabs of the user's own
 // spreadsheets, mapped to what other plugins keep and read again every hour.
-export default googleSheets(nobody);
+export default googleSheets(serviceAccount);

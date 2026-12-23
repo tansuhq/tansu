@@ -106,5 +106,11 @@
     "expenses": "expenses",
     "income": "income",
     "netWorth": "net worth"
+  },
+  "config": {
+    "serviceAccountKey": {
+      "label": "Service account key",
+      "help": "The whole content of the JSON file Google Cloud gives when you create a key for a service account. It is stored on this instance, never shown again, and used to reach the sheets you share with the account’s address."
+    }
   }
 }

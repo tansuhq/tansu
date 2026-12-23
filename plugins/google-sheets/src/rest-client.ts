@@ -21,7 +21,7 @@ export type RestOptions = {
   /** An access token that is valid now. */
   token(): Promise<string>;
   /** The account the token is for: the one that may still edit a tab once it is protected. */
-  account?: string;
+  account?: string | undefined;
   /** Stops a wait when the plugin stops. */
   signal: AbortSignal;
   wait?: (ms: number, signal: AbortSignal) => Promise<void>;
