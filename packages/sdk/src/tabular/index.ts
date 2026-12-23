@@ -10,10 +10,23 @@ export {
   datasetOf,
   type Field,
   type FieldKind,
+  isWide,
+  WIDE_DATASETS,
+  type WideDatasetId,
 } from "./datasets.ts";
 export { type MappedRow, type MappedTable, mapTable, type Problem } from "./map.ts";
-export { columnsOf, type FieldSource, type Mapping, MappingSchema } from "./mapping.ts";
-export { guessFields, guessHeaderRow, guessNotation, wordsIn } from "./suggest.ts";
+export {
+  columnsOf,
+  type FieldSource,
+  type HeaderColumn,
+  headerOf,
+  type LongMapping,
+  type Mapping,
+  MappingSchema,
+  type WideColumn,
+  type WideMapping,
+} from "./mapping.ts";
+export { guessFields, guessHeaderRow, guessNotation, guessWide, wordsIn } from "./suggest.ts";
 export {
   type Cell,
   isBlank,

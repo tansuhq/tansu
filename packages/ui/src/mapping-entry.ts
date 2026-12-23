@@ -6,8 +6,9 @@ import type { Strings } from "./page-strings.ts";
 // (ADR 0008). Each page bundles its own copy, and names this package's
 // `src/mapping` among its stylesheet's sources.
 
+export { Check, Choice, CONTROL, Labelled, type Option } from "./mapping/controls.tsx";
 export { startDraft, type Table, unmapped } from "./mapping/draft.ts";
-export { Check, Choice, CONTROL, Labelled, MappingEditor, type Option } from "./mapping/MappingEditor.tsx";
+export { MappingEditor } from "./mapping/MappingEditor.tsx";
 export { MappingPreview } from "./mapping/MappingPreview.tsx";
 
 /** The wizard's own words, for `translator` under the name `mapping`; the language asked for, then English. */

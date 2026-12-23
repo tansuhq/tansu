@@ -114,3 +114,17 @@ export const DATASETS = {
 export type DatasetId = keyof typeof DATASETS;
 export const DATASET_IDS = Object.keys(DATASETS) as DatasetId[];
 export const datasetOf = (id: DatasetId): Dataset => DATASETS[id];
+
+/**
+ * The datasets a wide table can hold, one row per month: the field its
+ * columns name, the one that says their kind, and the amounts a column may
+ * hold. A trade has too many fields for one cell.
+ */
+export const WIDE_DATASETS = {
+  expenses: { name: "category", choice: null, amounts: ["amount"] },
+  income: { name: "source", choice: "kind", amounts: ["amount"] },
+  balances: { name: "account", choice: "class", amounts: ["balance", "costBasis"] },
+  debts: { name: "liability", choice: "kind", amounts: ["balance", "payment", "interest"] },
+} as const satisfies Partial<Record<DatasetId, { name: string; choice: string | null; amounts: readonly string[] }>>;
+export type WideDatasetId = keyof typeof WIDE_DATASETS;
+export const isWide = (id: DatasetId): id is WideDatasetId => Object.hasOwn(WIDE_DATASETS, id);

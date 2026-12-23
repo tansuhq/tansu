@@ -1,7 +1,7 @@
 import { roundMinor } from "@tansuhq/contracts";
 import { nameKey } from "../rows.ts";
-import { type Dataset, datasetOf, type Field } from "./datasets.ts";
-import { columnsOf, type FieldSource, type Mapping } from "./mapping.ts";
+import { type Dataset, datasetOf, type Field, WIDE_DATASETS } from "./datasets.ts";
+import { byName, type FieldSource, headerOf, type LongMapping, type Mapping, type WideMapping } from "./mapping.ts";
 import { type Cell, isBlank, type Notation, readDate, readMoney, readMonth, readNumber } from "./values.ts";
 
 /** A row of an ingestion contract, with the row of the table it came from, counted from 1. */
@@ -17,6 +17,8 @@ export type Problem = {
   problem: "missing" | "unreadable" | "unknown_word" | "refused";
   /** What the cell says, cut short. */
   text: string;
+  /** In a wide table, the column it is in. */
+  column?: string;
 };
 export type MappedTable = {
   rows: MappedRow[];
@@ -25,6 +27,8 @@ export type MappedTable = {
   skipped: number;
   /** Columns the mapping names and the table does not have. Nothing is read then. */
   noColumn: string[];
+  /** In a wide table, columns the mapping says nothing about: new ones, as a rule. They are not read. */
+  newColumns: string[];
 };
 
 type Values = Record<string, unknown>;
@@ -61,7 +65,7 @@ function readField(
 }
 
 /** What the source leaves to be worked out: a trade's kind and value, a date's precision. */
-function settle(read: Values, { dataset, flip }: Mapping, field: Dataset, exponent: number): Values {
+function settle(read: Values, { dataset, flip }: LongMapping, field: Dataset, exponent: number): Values {
   const values = { ...read };
   if (typeof values.date === "object") Object.assign(values, values.date);
   const amount = values[field.value];
@@ -118,17 +122,25 @@ export function namer({ identity }: Pick<Dataset, "identity">): (values: Values)
   };
 }
 
+type Table = readonly (readonly Cell[])[];
+const nothing = (): MappedTable => ({ rows: [], problems: [], skipped: 0, noColumn: [], newColumns: [] });
+
+/** Where each column is, by its header's folded text. */
+const placesIn = (table: Table, mapping: Mapping) =>
+  new Map(headerOf(table, mapping).map(({ name, index }) => [nameKey(name), index]));
+
 /**
  * Applies a mapping to a table. The preview and the import are both this
  * call. A row with a problem is reported and left out; the others go on.
  * `exponent` is the base currency's number of decimals.
  */
-export function mapTable(table: readonly (readonly Cell[])[], mapping: Mapping, exponent: number): MappedTable {
+export const mapTable = (table: Table, mapping: Mapping, exponent: number): MappedTable =>
+  mapping.shape === "long" ? mapLong(table, mapping, exponent) : mapWide(table, mapping, exponent);
+
+function mapLong(table: Table, mapping: LongMapping, exponent: number): MappedTable {
   const dataset = datasetOf(mapping.dataset);
-  const result: MappedTable = { rows: [], problems: [], skipped: 0, noColumn: [] };
-  const places = new Map(
-    columnsOf(table[mapping.headerRow - 1] ?? []).map(({ name, index }) => [nameKey(name), index]),
-  );
+  const result = nothing();
+  const places = placesIn(table, mapping);
   const sources = Object.entries(mapping.fields);
   for (const [, source] of sources)
     if ("column" in source && !places.has(nameKey(source.column))) result.noColumn.push(source.column);
@@ -175,6 +187,80 @@ export function mapTable(table: readonly (readonly Cell[])[], mapping: Mapping, 
       problems.push({ line, field, problem: "refused", text: source ? show(cellOf(source)) : "" });
     }
     result.problems.push(...problems);
+  }
+  return result;
+}
+
+/** One row of the contract per month and name; the columns about one name are read together. */
+function mapWide(table: Table, mapping: WideMapping, exponent: number): MappedTable {
+  const { dataset: id, notation, flip, onlyPositive } = mapping;
+  const { name: nameField, choice: choiceField } = WIDE_DATASETS[id];
+  const { value: valueField, schema, identity } = datasetOf(id);
+  const result = nothing();
+  const places = placesIn(table, mapping);
+  const names = byName(mapping);
+  const wanted = [mapping.month, ...names.flatMap(({ parts }) => parts.map(({ column }) => column))];
+  result.noColumn = wanted.filter((column) => !places.has(nameKey(column)));
+  const known = new Set([mapping.month, ...Object.keys(mapping.columns)].map(nameKey));
+  result.newColumns = headerOf(table, mapping)
+    .map(({ name }) => name)
+    .filter((name) => !known.has(nameKey(name)));
+  if (result.noColumn.length > 0) return result;
+
+  // A cell is its month's: when its amount changes, it is the same row.
+  const nameOf = namer({ identity: identity ?? ["date", nameField] });
+  for (const [index, cells] of table.entries()) {
+    const line = index + 1;
+    const cellIn = (column: string) => cells[places.get(nameKey(column)) as number];
+    if (line <= mapping.headerRow || cells.every(isBlank)) continue;
+    const written = names.filter(({ parts }) => parts.some(({ column }) => !isBlank(cellIn(column))));
+    if (written.length === 0) {
+      result.skipped++;
+      continue;
+    }
+    const monthCell = cellIn(mapping.month);
+    const month = readMonth(monthCell, notation);
+    if (!month) {
+      const problem = month === null ? "missing" : "unreadable";
+      const field = id === "expenses" ? "date" : "month";
+      result.problems.push({ line, field, problem, text: show(monthCell), column: mapping.month });
+      continue;
+    }
+    for (const { name, choice, parts } of written) {
+      const values: Values = {
+        ...(id === "expenses" ? { date: `${month}-01`, precision: "month" } : { month }),
+        [nameField]: name,
+        ...(choiceField && choice !== undefined && { [choiceField]: choice }),
+      };
+      const problems: Problem[] = [];
+      for (const { column, field } of parts) {
+        const cell = cellIn(column);
+        const read = readMoney(cell, notation, exponent);
+        if (read === undefined) problems.push({ line, field, problem: "unreadable", text: show(cell), column });
+        else if (read !== null) {
+          const signed = flip && field === valueField ? -read || 0 : read;
+          values[field] = ((values[field] as number | undefined) ?? 0) + signed;
+        }
+      }
+      const main = parts.find(({ field }) => field === valueField) as (typeof parts)[number];
+      if (problems.length === 0 && values[valueField] === undefined)
+        problems.push({ line, field: valueField, problem: "missing", text: "", column: main.column });
+      if (problems.length === 0) {
+        if (onlyPositive && (values[valueField] as number) <= 0) {
+          result.skipped++;
+          continue;
+        }
+        const checked = schema.safeParse(values);
+        if (checked.success) {
+          result.rows.push({ externalId: nameOf(values), line, values });
+          continue;
+        }
+        const path = String(checked.error.issues[0]?.path.at(-1) ?? valueField);
+        const part = parts.find(({ field }) => field === path) ?? main;
+        problems.push({ line, field: path, problem: "refused", text: show(cellIn(part.column)), column: part.column });
+      }
+      result.problems.push(...problems);
+    }
   }
   return result;
 }

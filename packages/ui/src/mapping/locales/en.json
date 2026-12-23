@@ -8,11 +8,27 @@
     "debts": "Debts and their schedules"
   },
   "headerRow": "Row with the column names",
+  "shape": "How it is laid out",
+  "shapes": {
+    "long": "One row per entry",
+    "wide": {
+      "expenses": "One row per month, a column per category",
+      "income": "One row per month, a column per source",
+      "balances": "One row per month, a column per account",
+      "debts": "One row per month, a column per debt"
+    }
+  },
+  "headerRows": "Rows of column names",
+  "oneRow": "One",
+  "twoRows": "Two: the upper one groups the columns",
+  "month": "Column with the month",
+  "columns": "What each other column holds",
+  "leaveOut": "Leave it out",
   "decimal": "How it writes numbers",
   "dates": "How it writes days",
   "dmy": "Day, month, year",
   "mdy": "Month, day, year",
-  "columns": "Which column fills each field. * is required.",
+  "fillers": "Which column fills each field. * is required.",
   "nothing": "None",
   "same": "The same for every row",
   "sameValue": "{{field}}, for every row",
@@ -28,6 +44,7 @@
   "problems": "Rows that cannot be read, and will not be written: {{count}}.",
   "more": "And {{count}} more.",
   "noColumn": "The table has no column named {{columns}}.",
+  "newColumns": "Columns not read, because nothing is said about them: {{columns}}.",
   "problem": {
     "missing": "Row {{line}}: {{field}} is empty.",
     "unreadable": "Row {{line}}: “{{text}}” cannot be read as {{field}}.",

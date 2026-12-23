@@ -1,7 +1,8 @@
 import { nameKey } from "@tansuhq/sdk";
 import {
-  columnsOf,
   decodeText,
+  headerOf,
+  type LongMapping,
   type MappedTable,
   type Mapping,
   mapTable,
@@ -41,14 +42,17 @@ export function openFile(fileName: string, bytes: Uint8Array, setup: Setup): Dra
 }
 
 /** Banks put a varying number of lines above the header: finds the one with the columns wanted. */
-function headerRowFor(table: Table, { fields, headerRow }: Mapping): number {
-  const wanted = Object.values(fields).flatMap((source) => ("column" in source ? [nameKey(source.column)] : []));
-  const fits = (row: Table[number]) => {
-    const here = new Set(columnsOf(row).map(({ name }) => nameKey(name)));
-    return wanted.every((name) => here.has(name));
+function headerRowFor(table: Table, mapping: Mapping): number {
+  const wanted =
+    mapping.shape === "wide"
+      ? [mapping.month]
+      : Object.values(mapping.fields).flatMap((source) => ("column" in source ? [source.column] : []));
+  const fits = (_row: Table[number], index: number) => {
+    const here = new Set(headerOf(table, { ...mapping, headerRow: index + 1 }).map(({ name }) => nameKey(name)));
+    return wanted.every((name) => here.has(nameKey(name)));
   };
   const found = table.slice(0, 100).findIndex(fits);
-  return found < 0 ? headerRow : found + 1;
+  return found < 0 ? mapping.headerRow : found + 1;
 }
 
 /** Continues an import with this file, read as the ones before it; or starts a new one. */
@@ -61,12 +65,21 @@ export function withSource(draft: Draft, source: Source | null, setup: Setup): D
 /** True when a continued import now reads its files another way, so rows it wrote before would come in twice. */
 export function readsAnew({ source, mapping }: Draft): boolean {
   if (!source) return false;
-  const reading = ({ headerRow: _row, fields, flip = false, onlyPositive: _only, ...rest }: Mapping) =>
-    JSON.stringify([rest.notation, flip, Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1))]);
-  return reading(source.mapping) !== reading(mapping);
+  const { mapping: before } = source;
+  if (before.shape === "wide")
+    // A row is its month and its name, so a new column, or a corrected amount, repeats nothing.
+    return (
+      mapping.shape !== "wide" ||
+      before.notation.dates !== mapping.notation.dates ||
+      Object.entries(before.columns).some(([column, about]) => about && about.name !== mapping.columns[column]?.name)
+    );
+  return mapping.shape !== "long" || reading(before) !== reading(mapping);
 }
 
-const NOTHING: MappedTable = { rows: [], problems: [], skipped: 0, noColumn: [] };
+const reading = ({ notation, flip = false, fields }: LongMapping) =>
+  JSON.stringify([notation, flip, Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1))]);
+
+const NOTHING: MappedTable = { rows: [], problems: [], skipped: 0, noColumn: [], newColumns: [] };
 let last: { table: Table; mapping: Mapping; mapped: MappedTable } | null = null;
 
 /**
