@@ -22,11 +22,11 @@ const VALID = {
   timeZone: "Asia/Tokyo",
 };
 
-async function start(dataDir = join(mkdtempSync(join(tmpdir(), "tansu-setup-")), "data")) {
+async function start(dataDir = join(mkdtempSync(join(tmpdir(), "tansu-setup-")), "data"), setupCode?: string) {
   const webRoot = join(dataDir, "..", "web");
   mkdirSync(webRoot, { recursive: true });
   writeFileSync(join(webRoot, "index.html"), "<!doctype html><title>t</title>");
-  const server = await boot({ dataDir, webRoot });
+  const server = await boot({ dataDir, webRoot, setupCode });
   booted.push(server);
   return { server, dataDir };
 }
@@ -127,5 +127,33 @@ describe("first-boot setup", () => {
     const login = await post(again, "/api/_tansu/login", { username: "admin", password: "fifteen characters" });
     const next = await again.app.request("/api/_tansu/ui", { headers: cookieOf(login) });
     expect(((await next.json()) as { instance: { baseCurrency: string } }).instance.baseCurrency).toBe("JPY");
+  });
+});
+
+describe("a setup code", () => {
+  const CODE = "seven green boats";
+  const setup = (server: Booted, body: unknown) => post(server, "/api/_tansu/setup", body);
+
+  it("is asked for, and only who sends it becomes the administrator", async () => {
+    const { server } = await start(undefined, CODE);
+    expect(await (await server.app.request("/api/_tansu/setup")).json()).toEqual({ needed: true, code: true });
+    // The code comes first: a stranger does not learn which other fields are wrong.
+    for (const body of [VALID, { ...VALID, code: "seven green boat" }, { code: 7 }, null]) {
+      const refused = await setup(server, body);
+      expect(refused.status).toBe(422);
+      expect(((await refused.json()) as { error: { fields: unknown } }).error.fields).toEqual({ code: "code" });
+    }
+    expect(await countUsers(server.database.db)).toBe(0);
+    expect((await setup(server, { ...VALID, code: CODE })).status).toBe(200);
+    expect(await (await server.app.request("/api/_tansu/setup")).json()).toEqual({ needed: false, language: "it" });
+  });
+
+  it("cannot be guessed for long, right or wrong", async () => {
+    const { server } = await start(undefined, CODE);
+    for (let i = 0; i < 20; i++) await setup(server, { ...VALID, code: `guess number ${i}` });
+    const locked = await setup(server, { ...VALID, code: CODE });
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(await countUsers(server.database.db)).toBe(0);
   });
 });

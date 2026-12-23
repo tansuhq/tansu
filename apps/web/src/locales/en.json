@@ -495,6 +495,8 @@
   "setup": {
     "title": "Set up Tansu",
     "intro": "Create the administrator account and choose how this instance shows money and time. You can change the instance settings later.",
+    "code": "Setup code",
+    "codeHelp": "Whoever runs this server set it. Without it nobody can create the administrator.",
     "username": "Administrator username",
     "password": "Password",
     "passwordHelp": "At least 15 characters. A few unrelated words make a good one.",
@@ -508,6 +510,8 @@
     "create": "Create the administrator",
     "creating": "Creating…",
     "errors": {
+      "code": "This is not the setup code.",
+      "too_many_attempts": "Too many wrong codes. Wait a few minutes, then try again.",
       "required": "Fill this in.",
       "username": "A username has 1 to 64 characters.",
       "password": "A password has 15 to 1,024 characters.",

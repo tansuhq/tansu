@@ -107,6 +107,7 @@ describe("sessionPath", () => {
 describe("the setup form's helpers", () => {
   it("take the browser's language, locale and time zone as defaults, and leave the currency to the admin", () => {
     expect(setupDefaults({ languages: ["it-IT", "en"], timeZone: "Europe/Rome" })).toEqual({
+      code: "",
       username: "",
       password: "",
       baseCurrency: "",
@@ -138,6 +139,7 @@ describe("the setup form's helpers", () => {
 
 describe("submitting", () => {
   const form: SetupForm = {
+    code: "",
     username: "admin",
     password: "fifteen characters",
     baseCurrency: "EUR",
@@ -257,6 +259,16 @@ describe("the pages", () => {
     expect(html).toContain("Choose a currency from the list.");
     expect(html).toContain('aria-describedby="password-error"');
     expect(html).toContain("Create the administrator");
+  });
+
+  it("render the setup code only where the operator asks for it", async () => {
+    expect(await render(<SetupView state={setupState} {...events} />)).not.toContain('id="code"');
+    const asked = { ...setupState, fields: { code: "code" } };
+    const html = await render(<SetupView state={asked} askCode {...events} />);
+    expect(html.indexOf('id="code"')).toBeLessThan(html.indexOf('id="username"'));
+    expect(html).toContain("This is not the setup code.");
+    const { fetch } = server({ "/api/_tansu/setup": () => Response.json({ needed: true, code: true }) });
+    expect(await loadSession(fetch)).toEqual({ phase: "setup", code: true });
   });
 
   it("render setup busy, with a request-level error", async () => {

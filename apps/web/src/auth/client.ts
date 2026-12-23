@@ -12,7 +12,8 @@ export type SessionUser = { id: number; username: string; role: "admin" | "edito
 export type Session =
   | { phase: "checking" }
   | { phase: "offline" }
-  | { phase: "setup" }
+  /** `code`: the operator asks for TANSU_SETUP_CODE. */
+  | { phase: "setup"; code?: true }
   | { phase: "login"; language?: Language }
   | { phase: "signed-in"; user: SessionUser; language?: Language };
 
@@ -25,8 +26,8 @@ const languageOf = (value: unknown): Language | undefined =>
 export async function loadSession(fetch: Fetch): Promise<Session> {
   const status = await fetch("/api/_tansu/setup", read);
   if (!status.ok) return { phase: "offline" };
-  const setup = (await status.json()) as { needed?: boolean; language?: unknown };
-  if (setup.needed) return { phase: "setup" };
+  const setup = (await status.json()) as { needed?: boolean; code?: unknown; language?: unknown };
+  if (setup.needed) return { phase: "setup", ...(setup.code === true ? { code: true } : {}) };
   const language = languageOf(setup.language);
   const me = await fetch("/api/_tansu/me", read);
   if (me.status === 401) return { phase: "login", ...(language ? { language } : {}) };
@@ -57,6 +58,7 @@ export function sessionPath(session: Session, pathname: string): string | null {
 }
 
 export type SetupForm = {
+  code: string;
   username: string;
   password: string;
   baseCurrency: string;
@@ -68,6 +70,7 @@ export type SetupForm = {
 /** The browser's language, number locale and time zone as the defaults; the currency is the admin's choice. */
 export function setupDefaults(browser: { languages: readonly string[]; timeZone: string | undefined }): SetupForm {
   return {
+    code: "",
     username: "",
     password: "",
     baseCurrency: "",

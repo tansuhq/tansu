@@ -499,6 +499,8 @@
   "setup": {
     "title": "Configura Tansu",
     "intro": "Crea l'account amministratore e scegli come questa istanza mostra importi e date. Le impostazioni dell'istanza si possono cambiare in seguito.",
+    "code": "Codice di configurazione",
+    "codeHelp": "Lo ha impostato chi gestisce questo server. Senza, nessuno può creare l'amministratore.",
     "username": "Nome utente dell'amministratore",
     "password": "Password",
     "passwordHelp": "Almeno 15 caratteri. Qualche parola scollegata fra loro funziona bene.",
@@ -512,6 +514,8 @@
     "create": "Crea l'amministratore",
     "creating": "Creazione…",
     "errors": {
+      "code": "Non è il codice di configurazione.",
+      "too_many_attempts": "Troppi codici sbagliati. Aspetta qualche minuto, poi riprova.",
       "required": "Compila questo campo.",
       "username": "Un nome utente ha da 1 a 64 caratteri.",
       "password": "Una password ha da 15 a 1.024 caratteri.",

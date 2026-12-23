@@ -28,6 +28,7 @@ Measured on 2026-12-23, on the amd64 image of `main` at `bb9d191`, with Docker o
 | Variable | Value | Why |
 |---|---|---|
 | `TANSU_PUBLIC_URL` | the instance's `https://` address | Without it session cookies are not `Secure` and passkeys are off. It has to follow a change of domain; passkeys registered on the old host stop working, passwords don't. |
+| `TANSU_SETUP_CODE` | a random code per instance, shown to its owner | Only the owner can create the administrator. |
 | `TANSU_TRUSTED_PROXIES` | the addresses the host's proxy connects from | Failed logins are then counted by visitor, not all together. |
 | `TANSU_UPDATE_CHECK` | `false`, if the host updates the image | The notice would ask the owner for something only the host can do. |
 
@@ -52,7 +53,7 @@ Do not set `TANSU_TRUSTED_HEADER` unless the host's proxy signs users in itself 
 
 ## The first visit
 
-A new instance shows its setup page to whoever opens it, and that person becomes the administrator. The page closes for good once somebody has used it. Between the start of the container and that moment, a stranger who finds the address can take the instance; the owner then gets a login page and knows. There is no way yet to give the owner a code in advance ([#362](https://github.com/tansuhq/tansu/issues/362)).
+A new instance shows its setup page to whoever opens it, and that person becomes the administrator. The page closes for good once somebody has used it. Between the start of the container and that moment, a stranger who finds the address can take the instance; the owner then gets a login page and knows. To rule that out, start each instance with a random `TANSU_SETUP_CODE` and show it to the owner: setup then asks for it.
 
 An owner who forgets the password needs one command inside the container, [`reset-password`](operations.md#a-lost-password), so a host must offer a shell or run it for them.
 
@@ -70,7 +71,6 @@ When something breaks, the [diagnostics command](operations.md#diagnostics) prin
 | Gap | Where |
 |---|---|
 | No published image | [#353](https://github.com/tansuhq/tansu/issues/353) |
-| The first visitor becomes the administrator | [#362](https://github.com/tansuhq/tansu/issues/362) |
 | An unclear error when `/data` is not writable | [#364](https://github.com/tansuhq/tansu/issues/364) |
 | Backups stay on the same volume | [#349](https://github.com/tansuhq/tansu/issues/349); a host's own backup of `/data` covers it |
 
