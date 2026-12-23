@@ -65,7 +65,7 @@ When something does not work, the diagnostics bundle holds what whoever helps yo
 docker compose exec -T tansu node apps/server/dist/src/admin-main.js diagnostics > diagnostics.json
 ```
 
-If the container itself stops, because the configuration is refused, use `docker compose run --rm -T` in place of `docker compose exec -T`. An administrator gets the same bundle from the running server with `GET /api/_tansu/diagnostics`, which adds the last 200 lines of the log.
+If the container itself stops, because the configuration is refused, use `docker compose run --rm -T` in place of `docker compose exec -T`. An administrator reads and downloads the same bundle in Settings → Instance → Diagnostics (`GET /api/_tansu/diagnostics`), with the last 200 lines of the log.
 
 It holds the versions of Tansu, Node and SQLite; which `TANSU_*` variables are set, without their values, and what is wrong with them; whether the database opens, and its size; how many backups there are; the plugins, why one is off, and which of their settings have a value, without the value; and the migrations applied, missing or changed. Of a log line it keeps the time, the level, the message and a few fields that name a part of Tansu. The words of an error, everything a plugin wrote about its data, and the messages of plugins that did not come with Tansu are replaced with `[left out]`.
 

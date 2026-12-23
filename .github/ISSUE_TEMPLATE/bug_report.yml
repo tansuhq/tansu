@@ -27,7 +27,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics bundle
-      description: Run `docker compose exec -T tansu node apps/server/dist/src/admin-main.js diagnostics`. It lists versions, plugins, migration state and recent logs, without amounts, descriptions, merchants, account names or secrets. Read it before you paste it.
+      description: Settings → Instance → Diagnostics or, when the server does not start, `docker compose exec -T tansu node apps/server/dist/src/admin-main.js diagnostics`. It lists versions, plugins, migration state and recent logs, without amounts, descriptions, merchants, account names or secrets. Read it before you paste it.
       render: json
   - type: input
     id: version

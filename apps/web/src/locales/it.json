@@ -340,6 +340,14 @@
         "pending": "Non ancora controllato."
       }
     },
+    "diagnostics": {
+      "title": "Diagnostica",
+      "intro": "Un file per chi ti aiuta con un problema: versioni, plugin, aggiornamenti del database e le ultime righe del log. Non contiene importi, descrizioni, esercenti, conti, utenti o segreti. Leggilo qui prima di condividerlo.",
+      "show": "Mostra il file",
+      "content": "File di diagnostica",
+      "download": "Scarica il file",
+      "failed": "Non è stato possibile creare il file. Il comando nella guida alle operazioni funziona anche senza il server."
+    },
     "appearance": {
       "theme": "Theme",
       "default": "Tansu (integrata)",
