@@ -98,6 +98,26 @@ describe("the page", () => {
     expect(steps.mock.calls.length).toBe(heard);
   });
 
+  it("connects every tab named as a month", async () => {
+    const { panel, html, rows, google } = await page();
+    const cells = [
+      ["Importo", "Categoria"],
+      [4, "Food"],
+    ];
+    google.tabs.push({ id: 7, title: "2030-01", cells }, { id: 8, title: "2030-02", cells });
+    await panel.open(URL_OF);
+    expect(html()).toContain("Every tab named as a month, such as 2030-01: 2");
+    await panel.choose(null);
+    expect(draftOf(panel)).toMatchObject({ tabId: null, tab: "2030-02", name: "Household" });
+    expect(html()).toContain("How to read 2030-02");
+    expect(html()).toContain("The month the tab is named after");
+    await press(panel, "Connect and sync");
+    expect(rows()).toEqual(["2030-01 Food 400", "2030-02 Food 400"]);
+    expect(html()).toContain("Expenses, from the tabs of Household named as a month.");
+    await press(panel, "Change the mapping");
+    expect(draftOf(panel)).toMatchObject({ tabId: null, tab: "2030-02" });
+  });
+
   it("changes, pauses, syncs and disconnects a tab", async () => {
     const { panel, html, rows, google } = await page();
     await panel.open(URL_OF);
@@ -163,6 +183,8 @@ describe("the page", () => {
     const tabs = tree.find(({ props }) => props.label === "Tab of T")?.props as { onChange(id: string): void };
     tabs.onChange("4");
     expect(onChoose).toHaveBeenCalledWith(4);
+    tabs.onChange("months");
+    expect(onChoose).toHaveBeenLastCalledWith(null);
   });
 });
 
@@ -181,7 +203,7 @@ describe("the last sync", () => {
     const html = say({
       counts,
       left: { count: 12, first: [problem] },
-      rejected: { count: 3, first: [{ line: 9, reason: "expenses:no" }] },
+      rejected: { count: 3, first: [{ line: 9, tab: "2030-02", reason: "expenses:no" }] },
       newColumns: ["Fun"],
     });
     expect(html).toContain("Synced on 15/01/2030");
@@ -189,7 +211,7 @@ describe("the last sync", () => {
     expect(html).toContain("Row 7: “12,5O” cannot be read as Amount.");
     expect(html).toContain("And 2 more.");
     expect(html).toContain("nothing was deleted");
-    expect(html).toContain("Row 9 was refused: not this one");
+    expect(html).toContain("2030-02 · Row 9 was refused: not this one");
     expect(html).toContain("the mapping says nothing about them: Fun.");
   });
 });

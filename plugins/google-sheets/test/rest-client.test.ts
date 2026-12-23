@@ -91,6 +91,15 @@ describe("the sheet client", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("reads more tabs than one address can name in several requests, in order", async () => {
+    const answer = (from: number, count: number) =>
+      Response.json({ valueRanges: Array.from({ length: count }, (_, i) => ({ values: [[from + i]] })) });
+    const { client, asked } = await google([answer(0, 100), answer(100, 20)]);
+    const read = await client.read(Array.from({ length: 120 }, (_, i) => `Tab ${i}`));
+    expect(read.map(([row]) => row?.[0])).toEqual(Array.from({ length: 120 }, (_, i) => i));
+    expect(new URL(asked[1]?.url ?? "").searchParams.getAll("ranges")[0]).toBe("'Tab 100'");
+  });
+
   it("waits longer each time the quota is spent or Google is down, then goes on", async () => {
     const { client, waited } = await google([
       failure(429),

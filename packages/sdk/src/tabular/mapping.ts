@@ -25,6 +25,8 @@ const FieldSourceSchema = z.union([
   }),
   /** The same for every row: the account a bank's file is about. */
   z.strictObject({ value: z.string().trim().min(1).max(200) }),
+  /** The month the tab is named after, for a day or a month the table does not write. */
+  z.strictObject({ tab: z.literal("month") }),
 ]);
 export type FieldSource = z.infer<typeof FieldSourceSchema>;
 
@@ -65,6 +67,19 @@ const WideMappingSchema = z.strictObject({
 });
 export type WideMapping = z.infer<typeof WideMappingSchema>;
 
+/** Labels with their value beside them, one for each category, source, account or debt, all of one month. */
+const BlockMappingSchema = z.strictObject({
+  shape: z.literal("block"),
+  dataset: WideMappingSchema.shape.dataset,
+  notation: NotationSchema,
+  /** The label the month is beside; null for the month the tab is named after. */
+  month: HeaderSchema.nullable(),
+  /** The labels, as a wide table's columns. The others in the tab are ignored. */
+  columns: WideMappingSchema.shape.columns,
+  ...signs,
+});
+export type BlockMapping = z.infer<typeof BlockMappingSchema>;
+
 type Wrong = (path: (string | number)[], message: string) => void;
 
 function checkLong({ dataset, fields }: LongMapping, wrong: Wrong) {
@@ -72,6 +87,8 @@ function checkLong({ dataset, fields }: LongMapping, wrong: Wrong) {
   for (const [name, source] of Object.entries(fields)) {
     const field = Object.hasOwn(known, name) ? known[name] : undefined;
     if (!field) wrong(["fields", name], "not a field of this dataset");
+    else if ("tab" in source && field.kind !== "date" && field.kind !== "month")
+      wrong(["fields", name], "not a day or a month");
     else if ("value" in source && field.kind === "choice" && !field.choices?.includes(source.value))
       wrong(["fields", name], "not one of the choices");
     else if ("value" in source && field.kind !== "choice" && field.kind !== "text")
@@ -118,7 +135,7 @@ function checkWide({ dataset, columns }: Pick<WideMapping, "dataset" | "columns"
 }
 
 export const MappingSchema = z
-  .discriminatedUnion("shape", [LongMappingSchema, WideMappingSchema])
+  .discriminatedUnion("shape", [LongMappingSchema, WideMappingSchema, BlockMappingSchema])
   .superRefine((mapping, ctx) => {
     const wrong: Wrong = (path, message) => ctx.addIssue({ code: "custom", message, path });
     if (mapping.shape === "long") checkLong(mapping, wrong);

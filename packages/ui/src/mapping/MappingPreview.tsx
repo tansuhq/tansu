@@ -49,8 +49,9 @@ export function ProblemList({
     <div className="flex flex-col gap-1 text-sm">
       <p className="text-bad">{t("mapping:problems", { count: String(count) })}</p>
       <ul className="list-disc ps-5">
-        {problems.slice(0, SHOWN).map(({ line, field, problem, text, column = "" }) => (
-          <li key={`${line} ${field} ${column}`}>
+        {problems.slice(0, SHOWN).map(({ line, tab = "", field, problem, text, column = "" }) => (
+          <li key={`${tab} ${line} ${field} ${column}`}>
+            {tab ? `${tab} · ` : ""}
             {t(`mapping:problem.${problem}`, {
               line: String(line),
               field: column || t(`mapping:fields.${dataset}.${field}`),

@@ -16,6 +16,12 @@
       "income": "Una riga per mese, una colonna per fonte",
       "balances": "Una riga per mese, una colonna per conto",
       "debts": "Una riga per mese, una colonna per debito"
+    },
+    "block": {
+      "expenses": "Un blocco: ogni categoria con l’importo accanto",
+      "income": "Un blocco: ogni fonte con l’importo accanto",
+      "balances": "Un blocco: ogni conto con il saldo accanto",
+      "debts": "Un blocco: ogni debito con il saldo accanto"
     }
   },
   "headerRows": "Righe con i nomi delle colonne",
@@ -23,6 +29,11 @@
   "twoRows": "Due: quella sopra raggruppa le colonne",
   "month": "Colonna con il mese",
   "columns": "Che cosa contiene ogni altra colonna",
+  "block": {
+    "month": "Etichetta con il mese",
+    "columns": "Che cosa contiene ogni etichetta"
+  },
+  "tabMonth": "Il mese che dà il nome alla scheda",
   "leaveOut": "Lasciala fuori",
   "decimal": "Come scrive i numeri",
   "dates": "Come scrive i giorni",

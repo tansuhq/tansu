@@ -1,9 +1,9 @@
 import { type FormBody, type HostApi, invalid, isId, nameKey, type Refusal } from "@tansuhq/sdk";
-import { MappingSchema } from "@tansuhq/sdk/tabular";
+import { isBlank, MappingSchema } from "@tansuhq/sdk/tabular";
 import { asc, eq } from "drizzle-orm";
 import { SheetError, sheetUrl, spreadsheetId } from "./client.ts";
 import { type Link, links } from "./schema.ts";
-import { type Connect, keeperOf, sourceOf, syncLinks } from "./sync.ts";
+import { type Connect, keeperOf, monthTabs, sourceOf, syncLinks } from "./sync.ts";
 
 // The tabs the user connected. A link's name and its kind of data never
 // change, because the rows already written are known by them.
@@ -11,6 +11,8 @@ import { type Connect, keeperOf, sourceOf, syncLinks } from "./sync.ts";
 export const MAX_NAME = 100;
 /** Rows the page gets to map: enough to see what is in them. */
 const SAMPLE_ROWS = 1000;
+/** Month tabs looked at for one to map: the next months may be there already, still empty. */
+const SAMPLE_TABS = 12;
 
 type Api = Pick<HostApi, "db" | "contracts" | "clock" | "instance" | "logger" | "signal">;
 const MISSING: Refusal = { refused: "missing" };
@@ -63,16 +65,29 @@ export function linkStore(api: Api, connect: Connect) {
         return { spreadsheetId: id, ...(await connect(id).open()) };
       }),
 
-    /** The first rows of a tab, for the wizard. */
+    /** The first rows of a tab, for the wizard; without a tab, of the last month's that is not empty. */
     table: ({ spreadsheetId: given, tab }: FormBody) =>
       onSheet(async () => {
         const id = typeof given === "string" ? spreadsheetId(given) : null;
-        if (!id || typeof tab !== "string") return invalid("url", "google-sheets:errors.url");
-        const [rows = []] = await connect(id).read([tab]);
-        return { rows: rows.slice(0, SAMPLE_ROWS), total: rows.length };
+        if (!id || (tab !== null && typeof tab !== "string")) return invalid("url", "google-sheets:errors.url");
+        const client = connect(id);
+        const titles =
+          tab === null
+            ? monthTabs((await client.open()).tabs)
+                .map(({ title }) => title)
+                .slice(-SAMPLE_TABS)
+            : [tab];
+        if (titles.length === 0) return problem("no_month_tabs");
+        const tables = await client.read(titles);
+        const last = Math.max(
+          0,
+          tables.findLastIndex((rows) => !rows.every((row) => row.every(isBlank))),
+        );
+        const rows = tables[last] ?? [];
+        return { tab: titles[last], rows: rows.slice(0, SAMPLE_ROWS), total: rows.length };
       }),
 
-    /** Connects a tab, and reads it for the first time. */
+    /** Connects a tab, or with `tabId` null every one named as a month, and reads it for the first time. */
     add: (body: FormBody) =>
       onSheet(async () => {
         const read = readMapping(body);
@@ -82,8 +97,10 @@ export function linkStore(api: Api, connect: Connect) {
         const id = typeof body.spreadsheetId === "string" ? spreadsheetId(body.spreadsheetId) : null;
         if (!id) return invalid("url", "google-sheets:errors.url");
         const { title, tabs } = await connect(id).open();
-        const tab = tabs.find((each) => each.id === body.tabId);
+        const months = body.tabId === null;
+        const tab = months ? { id: null, title: "" } : tabs.find((each) => each.id === body.tabId);
         if (!tab) return problem("no_tab");
+        if (months && monthTabs(tabs).length === 0) return problem("no_month_tabs");
         const [added] = await db
           .insert(links)
           .values({

@@ -1,5 +1,5 @@
 import type { Cell, Mapping } from "@tansuhq/sdk/tabular";
-import { notationOf } from "@tansuhq/sdk/tabular";
+import { notationOf, tabMonth } from "@tansuhq/sdk/tabular";
 import { startDraft } from "@tansuhq/ui/mapping";
 import { askPlugin, type Fetch, Refused } from "@tansuhq/ui/page";
 import type { Tab } from "../client.ts";
@@ -13,8 +13,10 @@ export type Opened = { spreadsheetId: string; title: string; tabs: Tab[] };
 /** A tab on its way in, or a connected one whose mapping is changing. */
 export type Draft = {
   link: Link | null;
-  tab: Tab;
-  /** The tab's first rows, and how many it has. */
+  /** The tab's number; null for every tab named as a month. */
+  tabId: number | null;
+  /** The tab shown: with many, the last month's. Its first rows, and how many it has. */
+  tab: string;
   table: Cell[][];
   total: number;
   name: string;
@@ -67,13 +69,13 @@ export function createPanel(fetch: Fetch) {
     set({ asked: null, busy: false, ...list, ...result });
   };
 
-  const readTab = async (spreadsheetId: string, tab: Tab) => {
-    const { rows, total } = await ask<{ rows: Cell[][]; total: number }>("/table", "POST", {
+  const readTab = async (spreadsheetId: string, one: Tab | null) => {
+    const { tab, rows, total } = await ask<{ tab: string; rows: Cell[][]; total: number }>("/table", "POST", {
       spreadsheetId,
-      tab: tab.title,
+      tab: one?.title ?? null,
     });
     if (rows.length < 2) throw new Refused("google-sheets:errors.emptyTab");
-    return { tab, table: rows, total };
+    return { tabId: one?.id ?? null, tab, table: rows, total };
   };
 
   return {
@@ -87,15 +89,20 @@ export function createPanel(fetch: Fetch) {
 
     open: (url: string) => run(async () => ({ draft: null, opened: await ask<Opened>("/open", "POST", { url }) })),
 
-    /** Reads a tab of the spreadsheet on offer, and guesses how. */
-    choose: (tabId: number) =>
+    /** Reads a tab of the spreadsheet on offer, or the ones named as a month, and guesses how. */
+    choose: (tabId: number | null) =>
       run(async () => {
         const { opened, setup } = state;
         const tab = opened?.tabs.find(({ id }) => id === tabId);
-        if (!opened || !tab || !setup) return {};
-        const read = await readTab(opened.spreadsheetId, tab);
-        const mapping = startDraft(read.table, setup.datasets[0] ?? "expenses", notationOf(setup.numberLocale));
-        return { draft: { ...read, link: null, name: tab.title, mapping } };
+        if (!opened || !setup || (tabId !== null && !tab)) return {};
+        const read = await readTab(opened.spreadsheetId, tab ?? null);
+        const mapping = startDraft(
+          read.table,
+          setup.datasets[0] ?? "expenses",
+          notationOf(setup.numberLocale),
+          tabMonth(read.tab) !== null,
+        );
+        return { draft: { ...read, link: null, name: (tab ?? opened).title, mapping } };
       }),
 
     /** Shows a connected tab as it is now, with its mapping. */
@@ -103,8 +110,8 @@ export function createPanel(fetch: Fetch) {
       run(async () => {
         const { tabs } = await ask<Opened>("/open", "POST", { url: link.spreadsheetId });
         const tab = tabs.find(({ id }) => id === link.tabId);
-        if (!tab) throw new Refused("google-sheets:problems.no_tab");
-        const read = await readTab(link.spreadsheetId, tab);
+        if (!tab && link.tabId !== null) throw new Refused("google-sheets:problems.no_tab");
+        const read = await readTab(link.spreadsheetId, tab ?? null);
         return { opened: null, draft: { ...read, link, name: link.name, mapping: link.mapping } };
       }),
 
@@ -115,9 +122,9 @@ export function createPanel(fetch: Fetch) {
       run(async () => {
         const { draft, opened } = state;
         if (!draft) return {};
-        const { link, name, mapping, tab } = draft;
+        const { link, name, mapping, tabId } = draft;
         if (link) await ask("/links", "PATCH", { id: link.id, mapping });
-        else await ask("/links", "POST", { name, mapping, spreadsheetId: opened?.spreadsheetId, tabId: tab.id });
+        else await ask("/links", "POST", { name, mapping, spreadsheetId: opened?.spreadsheetId, tabId });
         return { draft: null, outcome: { kind: "saved" } };
       }),
 

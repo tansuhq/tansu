@@ -1,34 +1,51 @@
-import { datasetOf, headerOf, WIDE_DATASETS, type WideColumn, type WideMapping } from "@tansuhq/sdk/tabular";
+import {
+  type BlockMapping,
+  datasetOf,
+  headerOf,
+  labelsWithValues,
+  WIDE_DATASETS,
+  type WideColumn,
+  type WideMapping,
+} from "@tansuhq/sdk/tabular";
 import type { Translate } from "../page-strings.ts";
 import { Choice, CONTROL, Labelled } from "./controls.tsx";
 import { type Table, withColumn } from "./draft.ts";
 
-// The questions about a table with one row per month: which column is the
-// month, and what each of the others is about.
+// The questions about a table with one row per month, or a block of labels:
+// which column or label is the month, and what each of the others is about.
 
 const LEFT_OUT = "";
+// No header can be equal to it: they are trimmed.
+const TAB = " tab";
 
 export function WideColumns({
   table,
   mapping,
+  monthTab,
   t,
   onChange,
   onHeaderRows,
 }: {
   table: Table;
-  mapping: WideMapping;
+  mapping: WideMapping | BlockMapping;
+  monthTab: boolean;
   t: Translate;
-  onChange(mapping: WideMapping): void;
+  onChange(mapping: WideMapping | BlockMapping): void;
   /** Two header rows name the columns anew, so the rest is guessed again. */
   onHeaderRows(headerRows: 1 | 2): void;
 }) {
-  const { dataset, month, columns } = mapping;
+  const { dataset, columns } = mapping;
+  const block = mapping.shape === "block";
+  const month = mapping.month ?? TAB;
   const { name: nameField, choice, amounts } = WIDE_DATASETS[dataset];
   const { fields, value } = datasetOf(dataset);
   const label = (field: string) => t(`mapping:fields.${dataset}.${field}`);
-  const header = headerOf(table, mapping).map(({ name }) => name);
+  const header = (block ? labelsWithValues(table) : headerOf(table, mapping)).map(({ name }) => name);
   // A stored mapping may name columns this table no longer has.
-  const all = [...header, ...[month, ...Object.keys(columns)].filter((name) => name !== "" && !header.includes(name))];
+  const all = [
+    ...header,
+    ...[month, ...Object.keys(columns)].filter((name) => name !== "" && name !== TAB && !header.includes(name)),
+  ];
   const option = (name: string) => ({
     value: name,
     label: header.includes(name) ? name : t("mapping:gone", { column: name }),
@@ -44,26 +61,38 @@ export function WideColumns({
     <>
       <div className="grid gap-grid sm:grid-cols-2">
         <Choice
-          label={t("mapping:month")}
+          label={t(block ? "mapping:block.month" : "mapping:month")}
           value={month}
-          options={[...(month === "" ? [{ value: "", label: t("mapping:nothing") }] : []), ...all.map(option)]}
+          options={[
+            ...(month === "" ? [{ value: "", label: t("mapping:nothing") }] : []),
+            ...(block && (monthTab || month === TAB) ? [{ value: TAB, label: t("mapping:tabMonth") }] : []),
+            ...all.map(option),
+          ]}
           onChange={(name) => {
             const { [name]: _month, ...rest } = columns;
-            onChange({ ...mapping, month: name, columns: rest });
+            onChange(
+              block
+                ? { ...mapping, month: name === TAB ? null : name, columns: rest }
+                : { ...mapping, month: name, columns: rest },
+            );
           }}
         />
-        <Choice
-          label={t("mapping:headerRows")}
-          value={String(mapping.headerRows)}
-          options={[
-            { value: "1", label: t("mapping:oneRow") },
-            { value: "2", label: t("mapping:twoRows") },
-          ]}
-          onChange={(rows) => onHeaderRows(rows === "2" ? 2 : 1)}
-        />
+        {block ? null : (
+          <Choice
+            label={t("mapping:headerRows")}
+            value={String(mapping.headerRows)}
+            options={[
+              { value: "1", label: t("mapping:oneRow") },
+              { value: "2", label: t("mapping:twoRows") },
+            ]}
+            onChange={(rows) => onHeaderRows(rows === "2" ? 2 : 1)}
+          />
+        )}
       </div>
       <fieldset className="flex flex-col gap-grid">
-        <legend className="pb-2 text-sm text-text-muted">{t("mapping:columns")}</legend>
+        <legend className="pb-2 text-sm text-text-muted">
+          {t(block ? "mapping:block.columns" : "mapping:columns")}
+        </legend>
         {all
           .filter((column) => column !== month)
           .map((column) => {

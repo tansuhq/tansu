@@ -11,6 +11,7 @@
     "url": "Link to the sheet",
     "tab": "Tab of {{title}}",
     "chooseTab": "Choose a tab",
+    "months": "Every tab named as a month, such as 2030-01: {{count}}",
     "reading": "How to read {{tab}}",
     "sample": "The preview shows the first {{rows}} of {{total}} rows. A sync reads them all.",
     "name": "Name",
@@ -19,6 +20,7 @@
     "links": "Connected sheets",
     "none": "No sheet connected yet.",
     "about": "{{dataset}}, from the tab {{tab}} of {{title}}.",
+    "aboutMonths": "{{dataset}}, from the tabs of {{title}} named as a month.",
     "paused": "Paused: the hourly sync leaves it out.",
     "noPlugins": "No plugin of this instance keeps data a sheet could fill. Turn on Expenses, Income, Net worth, Investments or Debts first."
   },
@@ -57,6 +59,7 @@
     "not_found": "There is no sheet at this address, or it was deleted.",
     "not_a_sheet": "This is an Excel file kept in Google Drive. In Google Sheets choose File, Save as Google Sheets, and connect the copy.",
     "no_tab": "The tab is no longer in the sheet.",
+    "no_month_tabs": "No tab is named as a month, such as 2030-01.",
     "quota": "Google is asking for fewer requests. The next sync tries again.",
     "unavailable": "Google did not answer. The next sync tries again.",
     "too_large": "The sheet is too large to read at once. Move the older rows to another sheet.",

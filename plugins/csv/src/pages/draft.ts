@@ -8,6 +8,7 @@ import {
   mapTable,
   notationOf,
   parseCsv,
+  type WideMapping,
 } from "@tansuhq/sdk/tabular";
 import { startDraft, type Table, unmapped } from "@tansuhq/ui/mapping";
 import type { Setup } from "../routes.ts";
@@ -42,7 +43,7 @@ export function openFile(fileName: string, bytes: Uint8Array, setup: Setup): Dra
 }
 
 /** Banks put a varying number of lines above the header: finds the one with the columns wanted. */
-function headerRowFor(table: Table, mapping: Mapping): number {
+function headerRowFor(table: Table, mapping: LongMapping | WideMapping): number {
   const wanted =
     mapping.shape === "wide"
       ? [mapping.month]
@@ -58,18 +59,20 @@ function headerRowFor(table: Table, mapping: Mapping): number {
 /** Continues an import with this file, read as the ones before it; or starts a new one. */
 export function withSource(draft: Draft, source: Source | null, setup: Setup): Draft {
   if (!source) return { ...draft, source, mapping: guess(draft.table, setup) };
-  const headerRow = headerRowFor(draft.table, source.mapping);
-  return { ...draft, source, mapping: { ...source.mapping, headerRow } };
+  const { mapping } = source;
+  // A block goes by its labels, wherever they are.
+  if (mapping.shape === "block") return { ...draft, source, mapping };
+  return { ...draft, source, mapping: { ...mapping, headerRow: headerRowFor(draft.table, mapping) } };
 }
 
 /** True when a continued import now reads its files another way, so rows it wrote before would come in twice. */
 export function readsAnew({ source, mapping }: Draft): boolean {
   if (!source) return false;
   const { mapping: before } = source;
-  if (before.shape === "wide")
+  if (before.shape !== "long")
     // A row is its month and its name, so a new column, or a corrected amount, repeats nothing.
     return (
-      mapping.shape !== "wide" ||
+      mapping.shape === "long" ||
       before.notation.dates !== mapping.notation.dates ||
       Object.entries(before.columns).some(([column, about]) => about && about.name !== mapping.columns[column]?.name)
     );

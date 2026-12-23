@@ -1,4 +1,5 @@
 import {
+  type BlockMapping,
   DATASET_IDS,
   DATASETS,
   type Dataset,
@@ -239,6 +240,54 @@ describe("a table with one row per month", () => {
     );
     expect(html).toContain("nothing is said about them: Total.");
     expect(html).toContain("Row 5: “abc” cannot be read as Everyday: Balance.");
+  });
+});
+
+describe("a block of labels", () => {
+  const BLOCK = table("Household;\nMonth;Jan 2030\nEveryday;100,50\nBroker;1.000,00\nTotal;1.100,50");
+  const draft = startDraft(BLOCK, "balances", usual) as BlockMapping;
+
+  it("is recognised by its month, its own or its tab's", () => {
+    const columns = { Everyday: { name: "Everyday" }, Broker: { name: "Broker" }, Total: null };
+    expect(draft).toEqual({ shape: "block", dataset: "balances", notation: usual, month: "Month", columns });
+    expect(unmapped(draft)).toEqual(["Everyday", "Broker"]);
+    const bare = BLOCK.slice(2);
+    expect(startDraft(bare, "balances", usual).shape).toBe("long");
+    expect(startDraft(bare, "balances", usual, true)).toMatchObject({ shape: "block", month: null });
+  });
+
+  it("asks what each label holds, and which month it is", () => {
+    const onChange = vi.fn();
+    const last = () => onChange.mock.lastCall?.[0] as BlockMapping;
+    const { html, change } = editor(BLOCK, { ...draft, month: null }, onChange);
+    expect(html).toContain("What each label holds");
+    expect(html).toContain("The month the tab is named after");
+    expect(html).not.toContain("Row with the column names");
+    expect(html).not.toContain("Rows of column names");
+    change("Class *", "cash");
+    expect(last().columns.Month).toBeUndefined();
+    change("Label with the month", "Month");
+    expect(last().month).toBe("Month");
+    change("Label with the month", " tab");
+    expect(last().month).toBeNull();
+    change("How it is laid out", "wide");
+    expect(last()).toMatchObject({ shape: "wide", headerRow: 2 });
+    expect(editor(BLOCK, { ...draft, month: "" }).html).toContain("Still to choose: Label with the month");
+  });
+});
+
+describe("a tab named as a month", () => {
+  it("offers its month where a day or a month is asked for", () => {
+    const rows = table("Amount;Category\n1;Food");
+    const mapping = startDraft(rows, "expenses", usual, true) as LongMapping;
+    expect(mapping.fields.date).toEqual({ tab: "month" });
+    expect(unmapped(mapping)).toEqual([]);
+    const onChange = vi.fn();
+    const { html, change } = editor(rows, mapping, onChange);
+    expect(html).toContain('<option value=" tab" selected="">The month the tab is named after');
+    change("Date *", " tab");
+    expect(onChange.mock.lastCall?.[0].fields.date).toEqual({ tab: "month" });
+    expect(editor(rows, withField(mapping, "date", null)).html).not.toContain("named after");
   });
 });
 

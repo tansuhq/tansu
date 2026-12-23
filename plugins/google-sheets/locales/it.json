@@ -11,6 +11,7 @@
     "url": "Link del foglio",
     "tab": "Scheda di {{title}}",
     "chooseTab": "Scegli una scheda",
+    "months": "Tutte le schede con il nome di un mese, come 2030-01: {{count}}",
     "reading": "Come leggere {{tab}}",
     "sample": "L’anteprima mostra le prime {{rows}} righe di {{total}}. La sincronizzazione le legge tutte.",
     "name": "Nome",
@@ -19,6 +20,7 @@
     "links": "Fogli collegati",
     "none": "Ancora nessun foglio collegato.",
     "about": "{{dataset}}, dalla scheda {{tab}} di {{title}}.",
+    "aboutMonths": "{{dataset}}, dalle schede di {{title}} con il nome di un mese.",
     "paused": "In pausa: la sincronizzazione oraria la salta.",
     "noPlugins": "Nessun plugin di questa istanza tiene dati che un foglio possa riempire. Attiva prima Spese, Entrate, Patrimonio, Investimenti o Debiti."
   },
@@ -57,6 +59,7 @@
     "not_found": "A questo indirizzo non c’è nessun foglio, o è stato eliminato.",
     "not_a_sheet": "Questo è un file di Excel salvato su Google Drive. In Google Sheets scegli File, Salva come Fogli Google, e collega la copia.",
     "no_tab": "La scheda non è più nel foglio.",
+    "no_month_tabs": "Nessuna scheda ha il nome di un mese, come 2030-01.",
     "quota": "Google chiede di fare meno richieste. La prossima sincronizzazione ci riprova.",
     "unavailable": "Google non ha risposto. La prossima sincronizzazione ci riprova.",
     "too_large": "Il foglio è troppo grande per leggerlo in una volta. Sposta le righe più vecchie in un altro foglio.",

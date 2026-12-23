@@ -1,9 +1,17 @@
 import type { IngestResult, ReleaseResult } from "@tansuhq/contracts";
 import type { HostApi } from "@tansuhq/sdk";
-import { type Cell, DATASET_IDS, type DatasetId, datasetOf, type MappedTable, mapTable } from "@tansuhq/sdk/tabular";
+import {
+  DATASET_IDS,
+  type DatasetId,
+  datasetOf,
+  type MappedTable,
+  mapTabs,
+  type TabTable,
+  tabMonth,
+} from "@tansuhq/sdk/tabular";
 import { eq } from "drizzle-orm";
 import { batchesOf, monthOf, spanOf } from "./batches.ts";
-import { type SheetClient, SheetError, type SheetProblem, type Spreadsheet } from "./client.ts";
+import { type SheetClient, SheetError, type SheetProblem, type Spreadsheet, type Tab } from "./client.ts";
 import { type Link, links } from "./schema.ts";
 
 // A sync makes each plugin hold what the sheet says (ADR 0008, read with
@@ -15,6 +23,8 @@ export type SyncProblem =
   | SheetProblem
   /** The plugin that keeps this data is switched off. */
   | "no_plugin"
+  /** The link reads every tab named as a month, and there is none. */
+  | "no_month_tabs"
   /** Columns the mapping reads are not in the tab. */
   | "no_column"
   /** Not one row could be read: more likely a sheet being rearranged than one emptied. */
@@ -34,7 +44,7 @@ export type Report = {
   /** Rows left out, the first of them in full. */
   left?: { count: number; first: MappedTable["problems"] };
   /** Rows the plugin that keeps them refused. */
-  rejected?: { count: number; first: { line: number; reason: string }[] };
+  rejected?: { count: number; first: { line: number; tab?: string; reason: string }[] };
   /** Columns a wide mapping does not mention. */
   newColumns?: string[];
 };
@@ -62,10 +72,10 @@ const SHOWN = 10;
 const first = <T>(all: readonly T[]) => ({ count: all.length, first: all.slice(0, SHOWN) });
 
 /** Writes one link's tab, and says how it went. */
-async function write(api: Api, link: Link, table: Cell[][]): Promise<Omit<Report, "at">> {
+async function write(api: Api, link: Link, tabs: readonly TabTable[]): Promise<Omit<Report, "at">> {
   const keeper = keeperOf(api, link.mapping.dataset);
   if (!keeper) return { problem: "no_plugin" };
-  const mapped = mapTable(table, link.mapping, api.instance.currencyExponent);
+  const mapped = mapTabs(tabs, link.mapping, api.instance.currencyExponent);
   const { rows, problems, noColumn, newColumns } = mapped;
   if (noColumn.length > 0) return { problem: "no_column", columns: noColumn };
   const left = problems.length > 0 ? { left: first(problems) } : {};
@@ -83,13 +93,13 @@ async function write(api: Api, link: Link, table: Cell[][]): Promise<Omit<Report
     .where(eq(links.id, link.id));
 
   const counts: Counts = { inserted: 0, updated: 0, unchanged: 0, deleted: 0 };
-  const lines = new Map(rows.map(({ externalId, line }) => [externalId, line]));
-  const rejected: { line: number; reason: string }[] = [];
+  const lines = new Map(rows.map(({ externalId, line, tab }) => [externalId, { line, ...(tab && { tab }) }]));
+  const rejected: { line: number; tab?: string; reason: string }[] = [];
   for (const batch of batches) {
     const result = await keeper.ingest({ source: sourceOf(link), ...batch });
     for (const count of Object.keys(counts) as (keyof Counts)[]) counts[count] += result[count];
     for (const { externalId, reason } of result.rejected)
-      rejected.push({ line: lines.get(externalId) as number, reason });
+      rejected.push({ ...(lines.get(externalId) as { line: number }), reason });
   }
   return {
     counts,
@@ -99,13 +109,20 @@ async function write(api: Api, link: Link, table: Cell[][]): Promise<Omit<Report
   };
 }
 
+/** The tabs named as a month, oldest first. */
+export const monthTabs = (tabs: readonly Tab[]): Tab[] =>
+  tabs.filter(({ title }) => tabMonth(title)).sort((a, b) => (a.title.trim() < b.title.trim() ? -1 : 1));
+
+/** The tabs a link reads, as they are named now: its own, or every one named as a month. */
+const tabsOf = ({ tabId }: Link, { tabs }: Spreadsheet) =>
+  tabId === null ? monthTabs(tabs) : tabs.filter(({ id }) => id === tabId);
+
 /** The spreadsheet's names now, and the cells of the tabs the links read. */
 async function read(client: SheetClient, all: readonly Link[]) {
   const spreadsheet = await client.open();
-  const titles = new Map(spreadsheet.tabs.map(({ id, title }) => [id, title]));
-  const wanted = [...new Set(all.flatMap(({ tabId }) => titles.get(tabId as number) ?? []))];
+  const wanted = [...new Set(all.flatMap((link) => tabsOf(link, spreadsheet).map(({ title }) => title)))];
   const tables = await client.read(wanted);
-  return { spreadsheet, tables: new Map(wanted.map((title, i) => [title, tables[i] as Cell[][]])) };
+  return { spreadsheet, tables: new Map(wanted.map((title, i) => [title, tables[i] ?? []])) };
 }
 
 export type Connect = (spreadsheetId: string) => SheetClient;
@@ -144,17 +161,22 @@ export async function syncLinks(api: Api, connect: Connect, all: readonly Link[]
       continue;
     }
     for (const link of mine) {
-      const tab = sheet.spreadsheet.tabs.find((each) => each.id === link.tabId)?.title;
-      const table = tab === undefined ? undefined : sheet.tables.get(tab);
-      if (tab === undefined || !table) {
-        await report(link, { problem: "no_tab" }, null);
+      const tabs = tabsOf(link, sheet.spreadsheet).map(({ title }) => ({
+        title,
+        table: sheet.tables.get(title) ?? [],
+      }));
+      if (tabs.length === 0) {
+        await report(link, { problem: link.tabId === null ? "no_month_tabs" : "no_tab" }, null);
         continue;
       }
-      const result = await write(api, link, table).catch((error: Error) => {
+      const result = await write(api, link, tabs).catch((error: Error) => {
         api.logger.error("sheet sync failed", { link: link.id, error });
         return { problem: "failed" as const };
       });
-      await report(link, result, { spreadsheet: sheet.spreadsheet, tab });
+      await report(link, result, {
+        spreadsheet: sheet.spreadsheet,
+        tab: link.tabId === null ? "" : (tabs[0]?.title ?? ""),
+      });
     }
   }
 }

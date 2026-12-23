@@ -1,4 +1,4 @@
-import { mapTable, notationOf } from "@tansuhq/sdk/tabular";
+import { mapTabs, notationOf, tabMonth } from "@tansuhq/sdk/tabular";
 import { formatValue } from "@tansuhq/ui";
 import {
   BUTTON,
@@ -20,6 +20,8 @@ import type { Draft, Opened, Outcome, Panel, State } from "./panel.ts";
 // What the page shows, from what it is given: the state is panel.ts's.
 
 const key = (name: string) => `google-sheets:${name}`;
+/** The choice of every tab named as a month, among the tabs' numbers. */
+const MONTHS = "months";
 type Look = { setup: Setup; language: string; t: Translate };
 
 /** What to do before any sheet can be read. */
@@ -43,10 +45,11 @@ export function Connect(props: {
   busy: boolean;
   t: Translate;
   onOpen(url: string): void;
-  onChoose(tab: number): void;
+  onChoose(tab: number | null): void;
 }) {
   const { account, opened, draft, busy, t, onOpen, onChoose } = props;
-  const chosen = draft && !draft.link ? String(draft.tab.id) : "";
+  const chosen = draft && !draft.link ? String(draft.tabId ?? MONTHS) : "";
+  const months = opened?.tabs.filter(({ title }) => tabMonth(title)).length ?? 0;
   return (
     <Card title={t(key("page.connect"))}>
       <p className="text-sm wrap-anywhere">{t(key("page.share"), { account })}</p>
@@ -72,9 +75,10 @@ export function Connect(props: {
           value={chosen}
           options={[
             ...(chosen === "" ? [{ value: "", label: t(key("page.chooseTab")) }] : []),
+            ...(months > 0 ? [{ value: MONTHS, label: t(key("page.months"), { count: String(months) }) }] : []),
             ...opened.tabs.map(({ id, title }) => ({ value: String(id), label: title })),
           ]}
-          onChange={(id) => onChoose(Number(id))}
+          onChange={(id) => onChoose(id === MONTHS ? null : Number(id))}
         />
       ) : null}
     </Card>
@@ -86,9 +90,10 @@ export function DraftEditor(
 ) {
   const { draft, setup, language, busy, t, onChange, onSave, onCancel } = props;
   const { link, tab, table, total, name, mapping } = draft;
-  const mapped = unmapped(mapping).length === 0 ? mapTable(table, mapping, setup.currencyExponent) : null;
+  const mapped =
+    unmapped(mapping).length === 0 ? mapTabs([{ title: tab, table }], mapping, setup.currencyExponent) : null;
   return (
-    <Card title={t(key("page.reading"), { tab: tab.title })}>
+    <Card title={t(key("page.reading"), { tab })}>
       {link ? null : (
         <Labelled label={t(key("page.name"))} help={t(key("page.nameHelp"))}>
           {(id) => (
@@ -107,6 +112,7 @@ export function DraftEditor(
         {...{ table, mapping, t }}
         datasets={link ? [mapping.dataset] : setup.datasets}
         usual={notationOf(setup.numberLocale)}
+        monthTab={tabMonth(tab) !== null}
         onChange={(next) => onChange({ ...draft, mapping: next })}
       />
       {mapped ? (
@@ -176,8 +182,11 @@ export function LastSync({ link, ...look }: Look & { link: Link }) {
       ) : null}
       {rejected ? (
         <ul className="list-disc ps-5 text-bad">
-          {rejected.first.map(({ line, reason }) => (
-            <li key={line}>{t(key("report.rejected"), { line: String(line), reason: t(reason) })}</li>
+          {rejected.first.map(({ line, tab = "", reason }) => (
+            <li key={`${tab} ${line}`}>
+              {tab ? `${tab} · ` : ""}
+              {t(key("report.rejected"), { line: String(line), reason: t(reason) })}
+            </li>
           ))}
           {rejected.count > rejected.first.length ? (
             <li>{t("mapping:more", { count: String(rejected.count - rejected.first.length) })}</li>
@@ -204,7 +213,7 @@ export function Links(props: Look & { links: readonly Link[]; asked: number | nu
         <li key={link.id} className="flex flex-col gap-2">
           <p className="font-bold">{link.name}</p>
           <p className="text-sm text-text-muted">
-            {t(key("page.about"), {
+            {t(key(link.tabId === null ? "page.aboutMonths" : "page.about"), {
               dataset: t(`mapping:datasets.${link.mapping.dataset}`),
               tab: link.tabTitle,
               title: link.spreadsheetTitle,
