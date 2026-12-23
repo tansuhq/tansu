@@ -1,0 +1,10 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "debts:kpi.paid",
+  "data": {
+    "path": "kpi/paid"
+  },
+  "format": "money",
+  "empty": "debts:empty.liabilities"
+}

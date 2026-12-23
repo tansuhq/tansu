@@ -1,0 +1,65 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "debts:tables.liabilities",
+  "data": {
+    "path": "liabilities"
+  },
+  "columns": [
+    {
+      "field": "name",
+      "label": "debts:fields.name",
+      "sortable": true
+    },
+    {
+      "field": "kind",
+      "label": "debts:fields.kind",
+      "values": [
+        {
+          "value": "mortgage",
+          "label": "debts:kinds.mortgage"
+        },
+        {
+          "value": "loan",
+          "label": "debts:kinds.loan"
+        },
+        {
+          "value": "credit",
+          "label": "debts:kinds.credit"
+        },
+        {
+          "value": "other",
+          "label": "debts:kinds.other"
+        }
+      ],
+      "sortable": true
+    },
+    {
+      "field": "balance",
+      "label": "debts:fields.owed",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "payment",
+      "label": "debts:fields.thisMonth",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "paidOff",
+      "label": "debts:fields.paidOff",
+      "format": "month",
+      "sortable": true
+    }
+  ],
+  "empty": "debts:empty.liabilities",
+  "edit": {
+    "form": "ui/edit-liability.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-liability.form.json"
+  }
+}

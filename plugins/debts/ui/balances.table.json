@@ -1,0 +1,64 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "debts:tables.balances",
+  "data": {
+    "path": "balances",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      },
+      "liabilityId": {
+        "filter": "liability.value"
+      }
+    }
+  },
+  "columns": [
+    {
+      "field": "month",
+      "label": "debts:fields.month",
+      "format": "month",
+      "sortable": true
+    },
+    {
+      "field": "liability",
+      "label": "debts:fields.liability",
+      "sortable": true
+    },
+    {
+      "field": "balance",
+      "label": "debts:fields.balance",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "payment",
+      "label": "debts:fields.payment",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "interest",
+      "label": "debts:fields.interest",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    }
+  ],
+  "sort": {
+    "field": "month",
+    "direction": "desc"
+  },
+  "empty": "debts:empty.balances",
+  "edit": {
+    "form": "ui/edit-balance.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-balance.form.json"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "debts:kpi.owed",
+  "data": {
+    "path": "kpi/owed"
+  },
+  "format": "money",
+  "good": "down",
+  "caption": "debts:kpi.vsLastYear",
+  "empty": "debts:empty.liabilities"
+}

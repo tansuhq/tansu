@@ -1,0 +1,31 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "debts:charts.owed",
+  "data": {
+    "path": "series/owed"
+  },
+  "chart": {
+    "kind": "area",
+    "x": {
+      "format": "month"
+    },
+    "y": {
+      "format": "money-compact"
+    },
+    "series": [
+      {
+        "key": "owed",
+        "label": "debts:series.owed",
+        "role": "bad"
+      },
+      {
+        "key": "planned",
+        "label": "debts:series.planned",
+        "role": "bad-soft",
+        "dashed": true
+      }
+    ]
+  },
+  "empty": "debts:empty.liabilities"
+}
