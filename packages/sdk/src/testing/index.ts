@@ -16,3 +16,4 @@ export {
   foreignTablesInSql,
   type OwnershipViolation,
 } from "./ownership.ts";
+export { checkSpecRoutes } from "./spec-routes.ts";

@@ -41,7 +41,7 @@ describe("a scaffolded plugin", () => {
       join(here, "fixtures", "scaffold.vitest.config.ts"),
     ]);
     expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
-    expect(run.stdout).toMatch(/Tests\s+8 passed/);
+    expect(run.stdout).toMatch(/Tests\s+9 passed/);
   }, 120_000);
 
   it("type-checks with its own tsconfig", () => {

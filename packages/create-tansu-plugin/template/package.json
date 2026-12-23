@@ -27,6 +27,7 @@
     "validate": "tansu plugin validate ."
   },
   "dependencies": {
+    "@tansuhq/contracts": "__TANSU_VERSION__",
     "@tansuhq/sdk": "__TANSU_VERSION__",
     "drizzle-orm": "1.0.0-rc.6"
   },

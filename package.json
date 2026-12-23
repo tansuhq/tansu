@@ -15,6 +15,8 @@
   "scripts": {
     "verify": "npm run check:docs && npm run check:workflows && npm run check:licences && npm run check:versions && npm run check:audit && npm run check:migrations && npm run check:plugins && npm run check:portability && npm run check:i18n && npm run check:tokens && npm run check:themes && npm run test:process && npm run lint && npm run typecheck && npm run test:coverage",
     "build": "npm run build --workspaces --if-present",
+    "new-plugin": "node scripts/new-plugin.mjs",
+    "try-plugin": "node scripts/try-plugin.mjs",
     "start": "npm run start --workspace server",
     "lint": "biome ci .",
     "format": "biome check --write .",

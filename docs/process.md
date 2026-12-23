@@ -113,7 +113,7 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 | `DCO` | [`pr.yml`](../.github/workflows/pr.yml) | Phase 0 |
 | `secret scan` (gitleaks, on PRs, `main` and weekly) | [`secret-scan.yml`](../.github/workflows/secret-scan.yml) | Phase 0 |
 | `actionlint` (when workflows change) | [`actionlint.yml`](../.github/workflows/actionlint.yml) | Phase 0 |
-| `build` (`npm run build` in every workspace; then the npm packages as packed, rule 35, and a new plugin that builds, validates and passes its tests against them outside the repository: [`scripts/smoke-packages.mjs`](../scripts/smoke-packages.mjs)) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
+| `build` (`npm run build` in every workspace; then the npm packages as packed, rule 35, and a new plugin that builds, validates and passes its tests against them outside the repository, then runs in this server: [`scripts/smoke-packages.mjs`](../scripts/smoke-packages.mjs)) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
 | `image` (Docker build and smoke test, multi-arch on `main`) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
 | `dependency audit` (audit-ci at moderate and above, on PRs, `main` and weekly; the allowlist in `audit-ci.json` is cross-checked with accepted-risks.md by `npm run check:audit`) | [`audit.yml`](../.github/workflows/audit.yml) | M1 |
 | `CodeQL (javascript-typescript)`, `CodeQL (actions)` (code scanning, on PRs, `main` and weekly; the ruleset requires its results, rule 31) | [`codeql.yml`](../.github/workflows/codeql.yml) | M1 |

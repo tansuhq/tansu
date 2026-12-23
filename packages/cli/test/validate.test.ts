@@ -52,6 +52,41 @@ describe("validatePlugin", () => {
     ]);
   });
 
+  it("reports a string in the manifest, a spec, a table's form or the settings that English lacks, once each", () => {
+    const { ui } = JSON.parse(readFileSync(join(fixtures, "savings-goals/package.json"), "utf8")).tansu;
+    const keyless = copy("savings-goals", (d) => {
+      writeFileSync(join(d, "locales/en.json"), JSON.stringify({ pages: { goals: "Goals" }, left_other: "left" }));
+      const title = "savings-goals:left"; // a plural: only its forms are in the file
+      const table = {
+        spec: 1,
+        type: "table",
+        title,
+        data: { path: "goals" },
+        columns: [{ field: "name", label: "savings-goals:cols.name" }],
+        remove: {
+          form: {
+            spec: 1,
+            type: "form",
+            title: "savings-goals:cols.name",
+            fields: [],
+            submit: { method: "DELETE", path: "goals", label: "savings-goals:remove" },
+          },
+        },
+      };
+      writeFileSync(join(d, ui.widgets[0].spec), JSON.stringify(table));
+    });
+    const problems = fields(keyless);
+    expect(problems).toContain("tansu.locales: locales/en.json has no pages.planner");
+    expect(problems).toContain("tansu.locales: locales/en.json has no remove");
+    expect(problems.filter((line) => line.endsWith("no cols.name"))).toHaveLength(1);
+    expect(problems.filter((line) => /no (pages\.goals|left)$/.test(line))).toEqual([]);
+    expect(
+      fields(copy("savings-goals", (d) => writeFileSync(join(d, "locales/en.json"), "{"))).filter((l) =>
+        /en\.json/.test(l),
+      ),
+    ).toEqual(["tansu.locales: locales/en.json: not valid JSON"]);
+  });
+
   it("validates page and widget specs against the declarative spec, with a page's block files", () => {
     const broken = copy("savings-goals", (d) => {
       writeFileSync(join(d, "ui/progress.widget.json"), JSON.stringify({ spec: 1, type: "kpi", title: "Progress" }));
@@ -78,7 +113,9 @@ describe("validatePlugin", () => {
 
   it("wants nav icons from @tansuhq/ui's set", () => {
     expect(fields(copy("savings-goals", (_, pkg) => (pkg.tansu.ui.nav[0].icon = "unicorn")))).toEqual([
-      "tansu.ui.nav[0].icon: unicorn: not in @tansuhq/ui's icon set",
+      expect.stringMatching(
+        /^tansu\.ui\.nav\[0\]\.icon: unicorn: not in @tansuhq\/ui's icon set \(banknote, .*wallet\)$/,
+      ),
     ]);
   });
 

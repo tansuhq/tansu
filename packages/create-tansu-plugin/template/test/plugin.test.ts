@@ -1,4 +1,4 @@
-import { createHarness } from "@tansuhq/sdk/testing";
+import { checkSpecRoutes, checkTableOwnership, createHarness } from "@tansuhq/sdk/testing";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 import plugin from "../src/index.ts";
@@ -22,6 +22,13 @@ describe("__PLUGIN_ID__", () => {
     const harness = await createHarness({ dir, plugin });
     const columns = harness.sql.all(`PRAGMA table_info(${getTableConfig(notes).name})`) as { name: string }[];
     expect(columns.map((column) => column.name)).toEqual(getTableConfig(notes).columns.map((column) => column.name));
+    harness.close();
+  });
+
+  it("answers every route its pages and widgets name, and names no table but its own", async () => {
+    const harness = await createHarness({ dir, plugin });
+    expect(await checkSpecRoutes(harness, dir)).toEqual([]);
+    expect(await checkTableOwnership(dir)).toEqual([]);
     harness.close();
   });
 
