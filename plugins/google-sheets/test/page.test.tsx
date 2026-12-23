@@ -94,7 +94,7 @@ describe("the page", () => {
     expect(html()).toContain("Added: 3. Updated: 0. Deleted: 0. Unchanged: 0.");
     stop();
     const heard = steps.mock.calls.length;
-    panel.ask(1);
+    panel.ask({ id: 1, what: "remove" });
     expect(steps.mock.calls.length).toBe(heard);
   });
 
@@ -144,12 +144,37 @@ describe("the page", () => {
     expect(html()).toContain("The sheet stays as it is.");
     await press(panel, "Cancel");
     expect(panel.state().draft).toBeNull();
-    panel.ask(1);
+    panel.ask({ id: 1, what: "remove" });
     await panel.edit(panel.state().links[0] as Link);
-    panel.ask(1);
+    panel.ask({ id: 1, what: "remove" });
     await press(panel, "Disconnect");
     expect(panel.state()).toMatchObject({ draft: null, links: [], outcome: { kind: "removed", deleted: 3 } });
     expect(html()).toContain("No sheet connected yet.");
+  });
+
+  it("leaves a sheet behind once the user has read what happens", async () => {
+    const { panel, html, google } = await page();
+    (google.tabs[0] as { cells: Cell[][] }).cells = [...SPENDING, ["boh", 1, "Food"]];
+    await panel.open(URL_OF);
+    await panel.choose(0);
+    await panel.save();
+    await press(panel, "Import and leave the sheet");
+    expect(html()).toContain("Tansu reads the sheet one last time.");
+    expect(html()).toContain("will not come: 1.");
+    google.fails = "quota";
+    await press(panel, "Import and leave the sheet");
+    expect(html()).toContain("nothing changed hands");
+    expect(html()).toContain("Google is asking for fewer requests");
+    google.fails = null;
+    await panel.sync(panel.state().links[0] as Link);
+    await press(panel, "Import and leave the sheet");
+    await press(panel, "Import and leave the sheet");
+    expect(panel.state()).toMatchObject({ links: [], outcome: { kind: "released", released: 3, dropped: 0 } });
+    expect(html()).toContain("Rows now yours: 3.");
+    const more = { ...panel.state(), outcome: { kind: "released", released: 1, dropped: 2 } } as const;
+    expect(renderToStaticMarkup(<Page {...{ panel, state: more, language: "en", t }} />)).toContain(
+      "already there: 2.",
+    );
   });
 
   it("says when a tab to change is gone, and does nothing without one chosen", async () => {

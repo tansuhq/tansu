@@ -44,14 +44,19 @@ type Row = { externalId: string; date: string; amount: number; category: string 
 
 /** A made-up plugin that keeps expenses as `expenses.ingest@1` says. */
 export function keeper() {
+  const state = { fails: null as "ingest" | "release" | null };
   let kept: (Row & { source: string })[] = [];
   const batches: Batch[] = [];
   return {
     batches,
+    state,
+    owned: () => kept.filter(({ source }) => source === "").length,
     /** What is kept, as `YYYY-MM category amount`. */
     rows: () => kept.map(({ date, category, amount }) => `${date.slice(0, 7)} ${category} ${amount}`).sort(),
     provider: {
       ingest(batch: Batch) {
+        // Half way: the first batch of a sync goes in, the second does not.
+        if (state.fails === "ingest" && batch.scope && batches.at(-1)?.scope) throw new Error("full disk");
         batches.push(batch);
         const { rows: good, rejected } = checkRows(batch, ExpenseRowSchema, ({ date }) => date.slice(0, 7));
         const rows = good.filter(({ category }) => category !== "Refused");
@@ -82,6 +87,7 @@ export function keeper() {
         };
       },
       release({ source }: { source: string }) {
+        if (state.fails === "release") throw new Error("full disk");
         const released = kept.filter((row) => row.source === source).length;
         kept = kept.map((row) => (row.source === source ? { ...row, source: "" } : row));
         return { released, dropped: 0 };

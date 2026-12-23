@@ -45,6 +45,7 @@ export const sheetRoutes =
     app.patch("/links", answer(store.change));
     app.delete("/links", answer(store.remove));
     app.post("/links/sync", answer(store.sync));
+    app.post("/links/release", answer(store.release));
     // Where a row in another plugin's table says it comes from.
     app.get("/source", async (c) =>
       c.redirect((await store.urlOf(c.req.query("name") ?? "")) ?? "/p/google-sheets/sheets"),

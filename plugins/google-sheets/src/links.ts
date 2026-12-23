@@ -1,6 +1,8 @@
+import type { ReleaseResult } from "@tansuhq/contracts";
 import { type FormBody, type HostApi, invalid, isId, nameKey, type Refusal } from "@tansuhq/sdk";
 import { isBlank, MappingSchema } from "@tansuhq/sdk/tabular";
 import { asc, eq } from "drizzle-orm";
+import { behind } from "./batches.ts";
 import { SheetError, sheetUrl, spreadsheetId } from "./client.ts";
 import { type Link, links } from "./schema.ts";
 import { type Connect, keeperOf, monthTabs, sourceOf, syncLinks } from "./sync.ts";
@@ -153,6 +155,35 @@ export function linkStore(api: Api, connect: Connect) {
         const { deleted } = await keeper.ingest({ source: sourceOf(link), mode: "snapshot", rows: [] });
         await db.delete(links).where(eq(links.id, link.id));
         return { deleted };
+      }),
+
+    /**
+     * Leaves a sheet behind: one last sync, then its rows are the user's and
+     * the link goes. `left` is how many rows the user knows will not come;
+     * with more than that, or a sync that wrote nothing, nothing is handed
+     * over and the link stays.
+     */
+    release: ({ id, left }: FormBody) =>
+      alone(async (): Promise<ReleaseResult | Refusal> => {
+        const before = await find(id);
+        if (!before) return MISSING;
+        await syncLinks(api, connect, [before], api.signal);
+        const link = await find(id);
+        const keeper = keeperOf(api, before.mapping.dataset);
+        if (!link?.report || link.report.problem || !keeper) return invalid("sheet", "google-sheets:errors.lastSync");
+        if (behind(link.report) > (typeof left === "number" ? left : 0))
+          return invalid("sheet", "google-sheets:errors.leftRows");
+        // Once released, another sync would write the rows again: were the server to stop here, the schedule must not.
+        const pause = (paused: boolean) => db.update(links).set({ paused }).where(eq(links.id, link.id));
+        await pause(true);
+        try {
+          const released = await keeper.release({ source: sourceOf(link) });
+          await db.delete(links).where(eq(links.id, link.id));
+          return released;
+        } catch (error) {
+          await pause(link.paused);
+          throw error;
+        }
       }),
 
     /** Where the rows of a source are written: its tab, in the sheet. */
