@@ -168,6 +168,9 @@ Done on 23 December 2026. `yahoo-prices` ships switched off, because Yahoo's ter
 | M6-09 | `feat(fi): add the simulator page` | custom page with live sliders through the import map | |
 | M6-10 | `docs(fi): document the model` | the predecessor's model rewritten in English, no real figures | |
 | M6-11 | `test(fi): prove parity with the predecessor` | a snapshot on a synthetic fixture matches, or each difference is explained | |
+| M6-12 | `feat(web): share the chart with custom pages` | a custom page draws with the shell's ECharts, through the import map | |
+
+M6-12 was added while M6-09 was written: a custom page had no way to draw a chart but to bring its own ECharts.
 
 ## M7: Connectors
 

@@ -8,7 +8,7 @@ import { defineConfig } from "vite";
 // imports for its import map to resolve. Bundling React here instead would
 // give the page a second copy, and its hooks would fail.
 
-const SHARED = ["react", "react/jsx-runtime", "@tansuhq/ui", "@tansuhq/ui/spec"];
+const SHARED = ["react", "react/jsx-runtime", "@tansuhq/ui", "@tansuhq/ui/spec", "@tansuhq/ui/chart"];
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

@@ -15,6 +15,7 @@ const shims: Record<string, () => Promise<Record<string, unknown>>> = {
   "react/jsx-runtime": shim("jsx-runtime"),
   "@tansuhq/ui": shim("ui"),
   "@tansuhq/ui/spec": shim("ui-spec"),
+  "@tansuhq/ui/chart": shim("ui-chart"),
 };
 
 // React is CommonJS: imported as ESM, its default export is module.exports,
@@ -54,6 +55,7 @@ describe("the import map", () => {
         "react/jsx-runtime": "/shared/jsx-runtime.js",
         "@tansuhq/ui": "/shared/ui.js",
         "@tansuhq/ui/spec": "/shared/ui-spec.js",
+        "@tansuhq/ui/chart": "/shared/ui-chart.js",
       },
     });
   });
