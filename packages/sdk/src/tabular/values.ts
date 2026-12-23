@@ -136,6 +136,11 @@ const EPOCH = Date.UTC(1899, 11, 30);
 const DAY = 24 * 60 * 60 * 1000;
 const SERIALS = { from: 10_000, to: 80_000 };
 
+/** A date and its time take less. */
+const LONGEST = 60;
+/** A time of day after the date: it says nothing a contract keeps. */
+const TIME = /(?:T|,? )\d{1,2}[:.]\d{2}(?:[:.]\d{2}(?:[.,]\d{1,9})?)? ?(?:Z|[AaPp]\.?[Mm]\.?|[+-]\d{2}:?\d{2})?$/;
+
 /**
  * A day, or a month when that is all the cell says. `notation.dates` settles
  * `01/02/2030`; a year in front, or a month by its name, needs no settling.
@@ -147,10 +152,8 @@ export function readDate(cell: Cell, { dates }: Pick<Notation, "dates">): Readin
     return { date: new Date(EPOCH + Math.floor(cell) * DAY).toISOString().slice(0, 10), precision: "day" };
   }
   if (typeof cell !== "string") return undefined;
-  // A time of day after the date says nothing a contract keeps.
-  const text = cell
-    .trim()
-    .replace(/[T\s,]+\d{1,2}[:.]\d{2}(?:[:.]\d{2}(?:[.,]\d+)?)?\s*(?:Z|[AaPp]\.?[Mm]\.?|[+-]\d{2}:?\d{2})?$/, "");
+  if (cell.length > LONGEST) return undefined;
+  const text = cell.trim().replace(/\s+/g, " ").replace(TIME, "");
   const parts = text.split(/[\s,./-]+/).filter(Boolean);
   const [a = "", b = "", c = ""] = parts;
   const numbers = parts.every((part) => /^\d+$/.test(part));
