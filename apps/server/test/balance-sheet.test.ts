@@ -60,6 +60,8 @@ async function load(...names: string[]) {
   };
   return {
     post,
+    host,
+    get: async (path: string) => (await app.request(`/p/${path}`)).json(),
     netWorth: async () => ((await (await app.request("/p/net-worth/kpi/now")).json()) as { value: number }).value,
   };
 }
@@ -101,4 +103,34 @@ it("net worth counts the portfolio, at what a unit was last worth", async () => 
     await post("investments/prices", { instrumentId: 1, date: "2020-02-28", price: 120.5 });
     expect(await netWorth()).toBe(120_500);
   }
+});
+
+it("the independence plugin simulates a life from what the finance plugins know and the Italian rules", async () => {
+  const { host, post, get } = await load("expenses", "income", "debts", "net-worth", "country-it", "fi");
+  const year = Number(now.slice(0, 4));
+  const month = `${year - 1}-06`;
+  await post("expenses/transactions", { date: `${month}-15`, amount: 150_000, categoryId: 1 });
+  await post("net-worth/accounts", { name: "Conto", class: "cash" });
+  await post("net-worth/accounts", { name: "Titoli", class: "investments", liquid: true });
+  await post("net-worth/balances", { month: now, balance: 1_000_000, accountId: 1 });
+  await post("net-worth/balances", { month: now, balance: 30_000_000, accountId: 2 });
+  await host.setConfig("country-it", {
+    birthMonth: `${year - 60}-01`,
+    contributions: 20_000_000,
+    contributionsAt: `${year - 1}-12`,
+    weeks: 1500,
+    yearlySalary: 3_000_000,
+  });
+  await host.setConfig("fi", { workEnds: `${year + 2}-12`, simulationEnds: `${year + 20}-12` });
+  const answer = (await get("fi/simulation")) as {
+    problems: unknown[];
+    missing: unknown[];
+    kpis: { investable: number };
+    simulation: { months: { month: string; sources: { pension: number; investments: number } | null }[] };
+  };
+  expect(answer).toMatchObject({ problems: [], missing: [], kpis: { investable: 31_000_000 } });
+  const paid = (at: string) => answer.simulation.months.find((row) => row.month === at)?.sources;
+  expect(paid(`${year + 4}-01`)).toMatchObject({ pension: 0 });
+  expect(paid(`${year + 4}-01`)?.investments).toBeGreaterThan(0);
+  expect(paid(`${year + 12}-01`)?.pension).toBeGreaterThan(0);
 });
