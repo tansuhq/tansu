@@ -1,6 +1,6 @@
 # 0030. An assistant signs in through Tansu's own OAuth server
 
-- Status: accepted
+- Status: superseded by [0031](0031-mcp-api-tokens-only.md)
 - Source: issue #333; the maintainer asked for claude.ai and the phone on 2026-12-23
 - Date: 2026-12-23
 
