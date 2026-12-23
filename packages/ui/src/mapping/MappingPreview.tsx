@@ -33,11 +33,21 @@ export function shown(dataset: DatasetId, name: string, values: Values, format: 
   }
 }
 
-function Problems({ dataset, problems, t }: { dataset: DatasetId; problems: readonly Problem[]; t: Translate }) {
-  const rows = new Set(problems.map(({ line }) => line)).size;
+/** The rows left out, and why; `count` when the list is only the first of them. */
+export function ProblemList({
+  dataset,
+  problems,
+  count = problems.length,
+  t,
+}: {
+  dataset: DatasetId;
+  problems: readonly Problem[];
+  count?: number;
+  t: Translate;
+}) {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p className="text-bad">{t("mapping:problems", { count: String(rows) })}</p>
+      <p className="text-bad">{t("mapping:problems", { count: String(count) })}</p>
       <ul className="list-disc ps-5">
         {problems.slice(0, SHOWN).map(({ line, field, problem, text, column = "" }) => (
           <li key={`${line} ${field} ${column}`}>
@@ -49,7 +59,7 @@ function Problems({ dataset, problems, t }: { dataset: DatasetId; problems: read
           </li>
         ))}
       </ul>
-      {problems.length > SHOWN ? <p>{t("mapping:more", { count: String(problems.length - SHOWN) })}</p> : null}
+      {count > SHOWN ? <p>{t("mapping:more", { count: String(count - SHOWN) })}</p> : null}
     </div>
   );
 }
@@ -116,7 +126,7 @@ export function MappingPreview({
       {newColumns.length > 0 ? (
         <p className="text-sm">{t("mapping:newColumns", { columns: newColumns.join(", ") })}</p>
       ) : null}
-      {problems.length > 0 ? <Problems {...{ dataset, problems, t }} /> : null}
+      {problems.length > 0 ? <ProblemList {...{ dataset, problems, t }} /> : null}
     </div>
   );
 }

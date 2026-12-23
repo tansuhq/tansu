@@ -1,0 +1,153 @@
+import { type FormBody, type HostApi, invalid, isId, nameKey, type Refusal } from "@tansuhq/sdk";
+import { MappingSchema } from "@tansuhq/sdk/tabular";
+import { asc, eq } from "drizzle-orm";
+import { SheetError, sheetUrl, spreadsheetId } from "./client.ts";
+import { type Link, links } from "./schema.ts";
+import { type Connect, keeperOf, sourceOf, syncLinks } from "./sync.ts";
+
+// The tabs the user connected. A link's name and its kind of data never
+// change, because the rows already written are known by them.
+
+export const MAX_NAME = 100;
+/** Rows the page gets to map: enough to see what is in them. */
+const SAMPLE_ROWS = 1000;
+
+type Api = Pick<HostApi, "db" | "contracts" | "clock" | "instance" | "logger" | "signal">;
+const MISSING: Refusal = { refused: "missing" };
+const problem = (code: string) => invalid("sheet", `google-sheets:problems.${code}`);
+
+export function linkStore(api: Api, connect: Connect) {
+  const { db } = api;
+  const find = async (id: unknown): Promise<Link | undefined> =>
+    isId(id) ? (await db.select().from(links).where(eq(links.id, id)).limit(1))[0] : undefined;
+
+  // One write to the plugins at a time: a sync on request must not cross the hourly one, or a removal.
+  let last: Promise<unknown> = Promise.resolve();
+  const alone = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = last.then(work);
+    last = next.catch(() => {});
+    return next;
+  };
+
+  /** Runs `ask` on the sheet, and turns what goes wrong into a refusal. */
+  const onSheet = async <T extends object>(ask: () => Promise<T | Refusal>): Promise<T | Refusal> => {
+    try {
+      return await ask();
+    } catch (error) {
+      if (error instanceof SheetError) return problem(error.problem);
+      throw error;
+    }
+  };
+
+  const readMapping = (body: FormBody) => {
+    const parsed = MappingSchema.safeParse(body.mapping);
+    if (!parsed.success) return invalid("mapping", "google-sheets:errors.mapping");
+    return keeperOf(api, parsed.data.dataset) ? { mapping: parsed.data } : problem("no_plugin");
+  };
+  const sync = (id: number) =>
+    alone(async () => {
+      const link = await find(id);
+      if (!link) return MISSING;
+      await syncLinks(api, connect, [link], api.signal);
+      return { id };
+    });
+
+  return {
+    list: (): Promise<Link[]> => db.select().from(links).orderBy(asc(links.name), asc(links.id)),
+
+    /** The spreadsheet a link from the browser is about, and its tabs. */
+    open: ({ url }: FormBody) =>
+      onSheet(async () => {
+        const id = typeof url === "string" ? spreadsheetId(url) : null;
+        if (!id) return invalid("url", "google-sheets:errors.url");
+        return { spreadsheetId: id, ...(await connect(id).open()) };
+      }),
+
+    /** The first rows of a tab, for the wizard. */
+    table: ({ spreadsheetId: given, tab }: FormBody) =>
+      onSheet(async () => {
+        const id = typeof given === "string" ? spreadsheetId(given) : null;
+        if (!id || typeof tab !== "string") return invalid("url", "google-sheets:errors.url");
+        const [rows = []] = await connect(id).read([tab]);
+        return { rows: rows.slice(0, SAMPLE_ROWS), total: rows.length };
+      }),
+
+    /** Connects a tab, and reads it for the first time. */
+    add: (body: FormBody) =>
+      onSheet(async () => {
+        const read = readMapping(body);
+        if ("refused" in read) return read;
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        if (name === "" || name.length > MAX_NAME) return invalid("name", "google-sheets:errors.name");
+        const id = typeof body.spreadsheetId === "string" ? spreadsheetId(body.spreadsheetId) : null;
+        if (!id) return invalid("url", "google-sheets:errors.url");
+        const { title, tabs } = await connect(id).open();
+        const tab = tabs.find((each) => each.id === body.tabId);
+        if (!tab) return problem("no_tab");
+        const [added] = await db
+          .insert(links)
+          .values({
+            ...read,
+            name,
+            nameKey: nameKey(name),
+            spreadsheetId: id,
+            spreadsheetTitle: title,
+            tabId: tab.id,
+            tabTitle: tab.title,
+          })
+          .onConflictDoNothing()
+          .returning({ id: links.id });
+        return added ? sync(added.id) : invalid("name", "google-sheets:errors.nameTaken");
+      }),
+
+    /** Reads a tab another way from now on: the next snapshot replaces its rows. Or pauses it, or goes on. */
+    async change(body: FormBody): Promise<{ id: number } | Refusal> {
+      const link = await find(body.id);
+      if (!link) return MISSING;
+      if (typeof body.paused === "boolean") {
+        await db.update(links).set({ paused: body.paused }).where(eq(links.id, link.id));
+        return { id: link.id };
+      }
+      const read = readMapping(body);
+      if ("refused" in read) return read;
+      if (read.mapping.dataset !== link.mapping.dataset) return invalid("mapping", "google-sheets:errors.dataset");
+      await db.update(links).set(read).where(eq(links.id, link.id));
+      return sync(link.id);
+    },
+
+    async sync({ id }: FormBody): Promise<{ id: number } | Refusal> {
+      return isId(id) ? sync(id) : MISSING;
+    },
+
+    /** Every link that is not paused, as the schedule does. */
+    syncAll: (signal: AbortSignal) =>
+      alone(async () => {
+        const due = await db.select().from(links).where(eq(links.paused, false)).orderBy(asc(links.id));
+        await syncLinks(api, connect, due, signal);
+      }),
+
+    /** Forgets a tab, and deletes the rows that came from it. The sheet stays as it is. */
+    remove: ({ id }: FormBody) =>
+      alone(async (): Promise<{ deleted: number } | Refusal> => {
+        const link = await find(id);
+        if (!link) return MISSING;
+        const keeper = keeperOf(api, link.mapping.dataset);
+        if (!keeper) return problem("no_plugin");
+        const { deleted } = await keeper.ingest({ source: sourceOf(link), mode: "snapshot", rows: [] });
+        await db.delete(links).where(eq(links.id, link.id));
+        return { deleted };
+      }),
+
+    /** Where the rows of a source are written: its tab, in the sheet. */
+    async urlOf(name: string): Promise<string | null> {
+      const [link] = await db
+        .select()
+        .from(links)
+        .where(eq(links.nameKey, nameKey(name)))
+        .limit(1);
+      return link ? sheetUrl(link.spreadsheetId, link.tabId ?? undefined) : null;
+    },
+  };
+}
+
+export type LinkStore = ReturnType<typeof linkStore>;

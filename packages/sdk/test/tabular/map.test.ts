@@ -94,9 +94,9 @@ describe("mapTable", () => {
     expect(skipped).toBe(1);
     expect(problems).toEqual([
       { line: 2, field: "date", problem: "unreadable", text: "31/02/2030" },
-      { line: 3, field: "amount", problem: "unreadable", text: "tre" },
-      { line: 3, field: "category", problem: "missing", text: "" },
-      { line: 6, field: "category", problem: "refused", text: "x".repeat(80) },
+      { line: 3, field: "amount", problem: "unreadable", text: "tre", month: "2030-02" },
+      { line: 3, field: "category", problem: "missing", text: "", month: "2030-02" },
+      { line: 6, field: "category", problem: "refused", text: "x".repeat(80), month: "2030-02" },
     ]);
   });
 
@@ -138,7 +138,9 @@ describe("mapTable", () => {
       { month: "2030-01", account: "Previdenza", class: "pension", balance: 200000 },
       { month: "2030-01", account: "Casa", class: "property", balance: 300000 },
     ]);
-    expect(before.problems).toEqual([{ line: 5, field: "class", problem: "unknown_word", text: "boh" }]);
+    expect(before.problems).toEqual([
+      { line: 5, field: "class", problem: "unknown_word", text: "boh", month: "2030-01" },
+    ]);
     expect(after.rows[0]?.externalId).toBe(before.rows[0]?.externalId);
     expect(read(table("-1"), balances).problems[0]).toMatchObject({ field: "balance", problem: "refused", text: "-1" });
   });

@@ -41,7 +41,7 @@
   "ready": "Righe pronte: {{count}}.",
   "skipped": "Lasciate fuori perché senza importo, o perché non sono spese: {{count}}.",
   "preview": "Le prime righe, come saranno salvate",
-  "problems": "Righe che non si riescono a leggere e non saranno scritte: {{count}}.",
+  "problems": "Valori che non si riescono a leggere, quindi le loro righe non vengono scritte: {{count}}.",
   "more": "E altre {{count}}.",
   "noColumn": "La tabella non ha una colonna di nome {{columns}}.",
   "newColumns": "Colonne non lette, perché non è detto che cosa contengono: {{columns}}.",

@@ -6,10 +6,10 @@ import type { Strings } from "./page-strings.ts";
 // (ADR 0008). Each page bundles its own copy, and names this package's
 // `src/mapping` among its stylesheet's sources.
 
-export { Check, Choice, CONTROL, Labelled, type Option } from "./mapping/controls.tsx";
+export { BUTTON, Card, Check, Choice, CONTROL, Labelled, type Option } from "./mapping/controls.tsx";
 export { startDraft, type Table, unmapped } from "./mapping/draft.ts";
 export { MappingEditor } from "./mapping/MappingEditor.tsx";
-export { MappingPreview } from "./mapping/MappingPreview.tsx";
+export { MappingPreview, ProblemList } from "./mapping/MappingPreview.tsx";
 
 /** The wizard's own words, for `translator` under the name `mapping`; the language asked for, then English. */
 export const mappingStrings = (language: string): readonly Strings[] => (language.startsWith("it") ? [it, en] : [en]);

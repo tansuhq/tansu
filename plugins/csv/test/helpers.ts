@@ -1,7 +1,7 @@
 import { createHarness } from "@tansuhq/sdk/testing";
 import { startDraft } from "@tansuhq/ui/mapping";
+import type { Fetch } from "@tansuhq/ui/page";
 import plugin from "../src/index.ts";
-import type { Fetch } from "../src/pages/api.ts";
 
 const dir = new URL("..", import.meta.url).pathname;
 type Row = Record<string, unknown> & { externalId: string };

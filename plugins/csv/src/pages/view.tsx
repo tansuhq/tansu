@@ -1,31 +1,14 @@
 import type { DatasetId } from "@tansuhq/sdk/tabular";
 import { notationOf } from "@tansuhq/sdk/tabular";
 import { formatValue } from "@tansuhq/ui";
-import { Choice, CONTROL, Labelled, MappingEditor, MappingPreview, unmapped } from "@tansuhq/ui/mapping";
+import { BUTTON, Card, Choice, CONTROL, Labelled, MappingEditor, MappingPreview, unmapped } from "@tansuhq/ui/mapping";
 import type { Translate } from "@tansuhq/ui/page";
-import type { ReactNode } from "react";
 import type { Setup } from "../routes.ts";
 import type { Source } from "../sources.ts";
 import { type Draft, mapDraft, readsAnew, withSource } from "./draft.ts";
 import type { Asked, Importer, Outcome, Progress, State } from "./importer.ts";
 
 // What the page shows, from what it is given: the state is importer.ts's.
-
-const CARD = "flex flex-col gap-grid border-token bg-surface p-card";
-const TITLE = "text-sm text-text-muted";
-const PRIMARY =
-  "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
-const SECONDARY =
-  "h-control border-hairline bg-surface px-4 text-text pressable hover:bg-surface-sunken active:opacity-80 disabled:opacity-50";
-
-export function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={CARD}>
-      <h2 className={TITLE}>{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 export function FilePicker({ t, busy, onFile }: { t: Translate; busy: boolean; onFile(file: File): void }) {
   return (
@@ -116,7 +99,7 @@ export function DraftEditor(props: {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className={PRIMARY}
+              className={BUTTON.primary}
               disabled={progress !== null || count === 0 || (!source && name.trim() === "")}
               onClick={onImport}
             >
@@ -207,10 +190,10 @@ export function PastImports(props: {
             <div role="alert" className="flex flex-col gap-2">
               <p className="text-sm">{t(`csv:confirm.${asked.what}`)}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={PRIMARY} disabled={busy} onClick={() => onConfirm(asked)}>
+                <button type="button" className={BUTTON.primary} disabled={busy} onClick={() => onConfirm(asked)}>
                   {t(`csv:actions.${asked.what}`)}
                 </button>
-                <button type="button" className={SECONDARY} disabled={busy} onClick={() => onAsk(null)}>
+                <button type="button" className={BUTTON.secondary} disabled={busy} onClick={() => onAsk(null)}>
                   {t("csv:actions.cancel")}
                 </button>
               </div>
@@ -221,7 +204,7 @@ export function PastImports(props: {
                 <button
                   key={what}
                   type="button"
-                  className={SECONDARY}
+                  className={BUTTON.secondary}
                   disabled={busy}
                   onClick={() => onAsk({ id, what })}
                 >

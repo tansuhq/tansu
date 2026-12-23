@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { type MappedRow, type Mapping, mapTable, type WideMapping } from "@tansuhq/sdk/tabular";
 import { mappingStrings } from "@tansuhq/ui/mapping";
-import { type Strings, translator } from "@tansuhq/ui/page";
+import { type Fetch, Refused, type Strings, translator } from "@tansuhq/ui/page";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { batches, type Fetch, importRows, load, Refused, release, undo } from "../src/pages/api.ts";
+import { batches, importRows, load, release, undo } from "../src/pages/api.ts";
 import { type Draft, MAX_BYTES, openFile, readsAnew, withSource } from "../src/pages/draft.ts";
 import ImportPage from "../src/pages/import.tsx";
 import { createImporter, type Outcome } from "../src/pages/importer.ts";

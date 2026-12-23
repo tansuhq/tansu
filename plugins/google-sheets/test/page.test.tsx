@@ -1,0 +1,195 @@
+import { readFileSync } from "node:fs";
+import type { Cell } from "@tansuhq/sdk/tabular";
+import { mappingStrings } from "@tansuhq/ui/mapping";
+import { type Strings, translator } from "@tansuhq/ui/page";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { createPanel, type Draft, type Panel } from "../src/pages/panel.ts";
+import SheetsPage from "../src/pages/sheets.tsx";
+import { Connect, LastSync, Page } from "../src/pages/view.tsx";
+import type { Link } from "../src/schema.ts";
+import type { Report } from "../src/sync.ts";
+import { keeper, mapping, SPENDING, sheet, start, URL_OF } from "./fake.ts";
+
+const en = JSON.parse(readFileSync(new URL("../locales/en.json", import.meta.url), "utf8")) as Strings;
+const t = translator("google-sheets", {
+  "google-sheets": [en],
+  mapping: mappingStrings("en"),
+  expenses: [{ no: "not this one" }],
+});
+
+const TABS: Record<string, Cell[][]> = {
+  Spese: SPENDING,
+  Vuota: [["Data"]],
+  Lunga: [SPENDING[0] as Cell[], ...Array.from({ length: 1500 }, () => SPENDING[1] as Cell[])],
+};
+async function page(account: string | null = "reader@invented.example", on = true) {
+  const { state: google, connect } = sheet(TABS);
+  const { rows, provider } = keeper();
+  const { fetch } = await start(connect, on ? { "expenses.ingest@1": provider } : {}, account);
+  const panel = createPanel(fetch);
+  await panel.start();
+  return { google, rows, panel, html: () => show(panel) };
+}
+const show = (panel: Panel) =>
+  renderToStaticMarkup(<Page {...{ panel, state: panel.state(), language: "en", t }} />).replaceAll("&#x27;", "'");
+const draftOf = (panel: Panel) => panel.state().draft as Draft;
+
+type Props = Record<string, unknown> & { children?: ReactNode };
+/** Every element of a tree of components without hooks. */
+function elements(node: ReactNode): ReactElement<Props>[] {
+  if (Array.isArray(node)) return node.flatMap(elements);
+  if (!isValidElement<Props>(node)) return [];
+  const { type, props } = node;
+  if (typeof type === "function" && /^(Page|Card|Connect|DraftEditor|Links)$/.test(type.name))
+    return elements((type as (props: unknown) => ReactNode)(props));
+  return [node, ...(typeof props.children === "function" ? [] : elements(props.children))];
+}
+const press = async (panel: Panel, text: string) => {
+  const tree = elements(<Page {...{ panel, state: panel.state(), language: "en", t }} />);
+  const found = tree.find(({ type, props }) => type === "button" && props.children === text);
+  if (!found) throw new Error(`no button ${text}`);
+  await (found.props.onClick as () => unknown)();
+};
+
+describe("the page", () => {
+  it("waits for its words, and says when nobody answers", async () => {
+    expect(renderToStaticMarkup(<SheetsPage />)).toBe('<div aria-busy="true"></div>');
+    const offline = createPanel(() => Promise.reject(new Error("offline")));
+    expect(show(offline)).toBe('<div aria-busy="true"></div>');
+    await offline.start();
+    expect(show(offline)).toContain("The server did not answer");
+  });
+
+  it("explains how to get a key before anything else, and what a sheet could fill", async () => {
+    const { html } = await page(null, false);
+    expect(html()).toContain("create a service account");
+    expect(html()).toContain("No plugin of this instance");
+    expect(html()).not.toContain("Link to the sheet");
+  });
+
+  it("goes from a link to a synced tab", async () => {
+    const { panel, html, rows } = await page();
+    const steps = vi.fn();
+    const stop = panel.subscribe(steps);
+    expect(html()).toContain("reader@invented.example");
+    await panel.open("https://example.org");
+    expect(html()).toContain("not the link of a Google Sheet");
+    await panel.open(URL_OF);
+    expect(html()).toContain("Tab of Household");
+    expect(html()).toContain("Choose a tab");
+    await panel.choose(1);
+    expect(html()).toContain("no rows below its column names");
+    await panel.choose(2);
+    expect(html()).toContain("The preview shows the first 1000 of 1501 rows.");
+    await panel.choose(0);
+    expect(draftOf(panel)).toMatchObject({ name: "Spese", mapping: { fields: { date: { column: "Data" } } } });
+    expect(html()).toContain("Rows ready: 3.");
+    panel.change({ ...draftOf(panel), name: "Home" });
+    await press(panel, "Connect and sync");
+    expect(panel.state()).toMatchObject({ draft: null, busy: false, outcome: { kind: "saved" } });
+    expect(rows()).toHaveLength(3);
+    expect(html()).toContain("Expenses, from the tab Spese of Household.");
+    expect(html()).toContain("Added: 3. Updated: 0. Deleted: 0. Unchanged: 0.");
+    stop();
+    const heard = steps.mock.calls.length;
+    panel.ask(1);
+    expect(steps.mock.calls.length).toBe(heard);
+  });
+
+  it("changes, pauses, syncs and disconnects a tab", async () => {
+    const { panel, html, rows, google } = await page();
+    await panel.open(URL_OF);
+    await panel.choose(0);
+    await panel.save();
+    await press(panel, "Change the mapping");
+    expect(html()).toContain("Save and sync");
+    expect(html()).not.toContain("It cannot change later");
+    const draft = draftOf(panel);
+    panel.change({ ...draft, mapping: { ...draft.mapping, flip: true } });
+    await press(panel, "Save and sync");
+    expect(rows()).toContain("2030-01 Food -1250");
+    await press(panel, "Pause");
+    expect(html()).toContain("Paused");
+    await press(panel, "Resume");
+    expect(html()).not.toContain("Paused");
+    google.fails = "quota";
+    await press(panel, "Sync now");
+    expect(html()).toContain("Google is asking for fewer requests");
+    expect(html()).toContain("The rows are those of");
+    google.fails = null;
+    await press(panel, "Change the mapping");
+    await press(panel, "Disconnect");
+    expect(html()).toContain("The sheet stays as it is.");
+    await press(panel, "Cancel");
+    expect(panel.state().draft).toBeNull();
+    panel.ask(1);
+    await panel.edit(panel.state().links[0] as Link);
+    panel.ask(1);
+    await press(panel, "Disconnect");
+    expect(panel.state()).toMatchObject({ draft: null, links: [], outcome: { kind: "removed", deleted: 3 } });
+    expect(html()).toContain("No sheet connected yet.");
+  });
+
+  it("says when a tab to change is gone, and does nothing without one chosen", async () => {
+    const { panel, html, google } = await page();
+    await panel.choose(0);
+    await panel.save();
+    expect(panel.state()).toMatchObject({ draft: null, outcome: null });
+    await panel.open(URL_OF);
+    await panel.choose(0);
+    await panel.save();
+    google.tabs.shift();
+    await panel.edit(panel.state().links[0] as Link);
+    expect(html()).toContain("The tab is no longer in the sheet.");
+  });
+
+  it("opens the link typed in its form", () => {
+    const onOpen = vi.fn();
+    const onChoose = vi.fn();
+    const opened = { spreadsheetId: "x", title: "T", tabs: [{ id: 4, title: "A" }] };
+    const tree = elements(<Connect {...{ account: "a", opened, draft: null, busy: false, t, onOpen, onChoose }} />);
+    const form = tree.find(({ type }) => type === "form")?.props as { onSubmit(event: object): void };
+    vi.stubGlobal(
+      "FormData",
+      class {
+        get = () => URL_OF;
+      },
+    );
+    form.onSubmit({ preventDefault: () => {}, currentTarget: null });
+    vi.unstubAllGlobals();
+    expect(onOpen).toHaveBeenCalledWith(URL_OF);
+    const tabs = tree.find(({ props }) => props.label === "Tab of T")?.props as { onChange(id: string): void };
+    tabs.onChange("4");
+    expect(onChoose).toHaveBeenCalledWith(4);
+  });
+});
+
+describe("the last sync", () => {
+  const say = (report: Omit<Report, "at"> | null) => {
+    const link = { mapping, syncedAt: null, report: report && { at: "2030-01-15T09:30:00.000Z", ...report } } as Link;
+    const setup = { account: null, datasets: [], numberLocale: "it-IT", currency: "EUR", currencyExponent: 2 };
+    return renderToStaticMarkup(<LastSync {...{ link, setup, language: "en", t }} />);
+  };
+
+  it("says what was left out, refused or never read", () => {
+    expect(say(null)).toContain("Not synced yet.");
+    expect(say({ problem: "no_column", columns: ["Importo", "Data"] })).toContain("reads: Importo, Data.");
+    const counts = { inserted: 1, updated: 2, unchanged: 3, deleted: 4 };
+    const problem = { line: 7, field: "amount", problem: "unreadable", text: "12,5O" } as const;
+    const html = say({
+      counts,
+      left: { count: 12, first: [problem] },
+      rejected: { count: 3, first: [{ line: 9, reason: "expenses:no" }] },
+      newColumns: ["Fun"],
+    });
+    expect(html).toContain("Synced on 15/01/2030");
+    expect(html).toContain("Added: 1. Updated: 2. Deleted: 4. Unchanged: 3.");
+    expect(html).toContain("Row 7: “12,5O” cannot be read as Amount.");
+    expect(html).toContain("And 2 more.");
+    expect(html).toContain("nothing was deleted");
+    expect(html).toContain("Row 9 was refused: not this one");
+    expect(html).toContain("the mapping says nothing about them: Fun.");
+  });
+});

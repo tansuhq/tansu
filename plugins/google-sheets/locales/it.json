@@ -1,1 +1,81 @@
-{ "name": "Google Sheets" }
+{
+  "name": "Google Sheets",
+  "page": {
+    "start": "Prima di iniziare",
+    "startIntro": "Tansu legge i tuoi fogli con un account di servizio Google: un indirizzo che vede solo i fogli che condividi con lui.",
+    "step1": "In Google Cloud crea un progetto e attiva la Google Sheets API.",
+    "step2": "Nello stesso progetto crea un account di servizio, poi una sua chiave di tipo JSON.",
+    "step3": "Chiedi a un amministratore di incollare tutto il file in Impostazioni, Plugin, Google Sheets.",
+    "connect": "Collega un foglio",
+    "share": "Condividi il foglio con questo indirizzo come visualizzatore, poi incolla il suo link: {{account}}",
+    "url": "Link del foglio",
+    "tab": "Scheda di {{title}}",
+    "chooseTab": "Scegli una scheda",
+    "reading": "Come leggere {{tab}}",
+    "sample": "L’anteprima mostra le prime {{rows}} righe di {{total}}. La sincronizzazione le legge tutte.",
+    "name": "Nome",
+    "nameHelp": "Come si chiama questo foglio in Tansu. Dopo non si può cambiare.",
+    "preview": "Anteprima, importi in {{currency}}",
+    "links": "Fogli collegati",
+    "none": "Ancora nessun foglio collegato.",
+    "about": "{{dataset}}, dalla scheda {{tab}} di {{title}}.",
+    "paused": "In pausa: la sincronizzazione oraria la salta.",
+    "noPlugins": "Nessun plugin di questa istanza tiene dati che un foglio possa riempire. Attiva prima Spese, Entrate, Patrimonio, Investimenti o Debiti."
+  },
+  "actions": {
+    "open": "Apri",
+    "connect": "Collega e sincronizza",
+    "save": "Salva e sincronizza",
+    "sync": "Sincronizza ora",
+    "edit": "Cambia la mappatura",
+    "pause": "Metti in pausa",
+    "resume": "Riprendi",
+    "remove": "Scollega",
+    "sheet": "Apri il foglio",
+    "cancel": "Annulla"
+  },
+  "confirm": {
+    "remove": "Cancella da Tansu le righe arrivate da questa scheda. Il foglio resta com’è."
+  },
+  "report": {
+    "done": "Sincronizzato il {{at}}. Aggiunte: {{inserted}}. Aggiornate: {{updated}}. Cancellate: {{deleted}}. Invariate: {{unchanged}}.",
+    "failed": "Tentativo del {{at}}: non è cambiato nulla.",
+    "last": "Le righe sono quelle del {{at}}.",
+    "never": "Non ancora sincronizzato.",
+    "held": "Nei mesi di queste righe non è stato cancellato nulla, nel caso sia un errore di battitura.",
+    "rejected": "Riga {{line}} rifiutata: {{reason}}",
+    "newColumns": "Colonne non lette, perché la mappatura non ne parla: {{columns}}."
+  },
+  "result": {
+    "saved": "Fatto. L’ultima sincronizzazione è qui sotto.",
+    "removed": "Foglio scollegato. Righe cancellate: {{deleted}}."
+  },
+  "problems": {
+    "credentials": "Tansu non ha una chiave valida per Google. Un amministratore può incollarla nelle impostazioni del plugin.",
+    "api_disabled": "La Google Sheets API è spenta nel progetto Google Cloud della chiave. Attivala, poi aspetta qualche minuto.",
+    "not_shared": "Il foglio non è condiviso con l’indirizzo di Tansu.",
+    "not_found": "A questo indirizzo non c’è nessun foglio, o è stato eliminato.",
+    "not_a_sheet": "Questo è un file di Excel salvato su Google Drive. In Google Sheets scegli File, Salva come Fogli Google, e collega la copia.",
+    "no_tab": "La scheda non è più nel foglio.",
+    "quota": "Google chiede di fare meno richieste. La prossima sincronizzazione ci riprova.",
+    "unavailable": "Google non ha risposto. La prossima sincronizzazione ci riprova.",
+    "too_large": "Il foglio è troppo grande per leggerlo in una volta. Sposta le righe più vecchie in un altro foglio.",
+    "bad_answer": "Google ha risposto qualcosa che Tansu non capisce.",
+    "no_plugin": "Il plugin che tiene questi dati è spento o non installato.",
+    "no_column": "Nella scheda mancano colonne lette dalla mappatura: {{columns}}. Rimettile, oppure cambia la mappatura.",
+    "no_rows": "Non si è riusciti a leggere nemmeno una riga. Se hai svuotato la scheda di proposito, scollegala.",
+    "too_long": "Un solo mese ha più di 5.000 righe.",
+    "failed": "Qualcosa è andato storto su questo server. Il log dice di più."
+  },
+  "errors": {
+    "url": "Questo non è il link di un foglio Google.",
+    "name": "Inserisci un nome da 1 a 100 caratteri.",
+    "nameTaken": "C’è già un foglio collegato con questo nome.",
+    "mapping": "Le colonne non sono state scelte tutte.",
+    "dataset": "Un foglio collegato mantiene il suo tipo di dati. Per cambiarlo, scollegalo e collegalo di nuovo.",
+    "gone": "Questo foglio non è più collegato.",
+    "offline": "Il server non ha risposto. Riprova.",
+    "failed": "Qualcosa è andato storto. Riprova.",
+    "emptyTab": "Questa scheda non ha righe sotto i nomi delle colonne."
+  }
+}

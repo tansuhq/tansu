@@ -18,20 +18,57 @@
     }
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b tsconfig.json tsconfig.pages.json && vite build"
   },
   "dependencies": {
     "@tansuhq/contracts": "0.0.0",
-    "@tansuhq/sdk": "0.0.0"
+    "@tansuhq/sdk": "0.0.0",
+    "drizzle-orm": "1.0.0-rc.6"
   },
   "tansu": {
     "manifest": 1,
     "id": "google-sheets",
     "kind": "connector",
+    "optional": [
+      "expenses.ingest@1",
+      "income.ingest@1",
+      "asset-balances.ingest@1",
+      "investments.ingest@1",
+      "debts.ingest@1"
+    ],
     "runtimes": [
       "node",
       "workerd"
     ],
-    "locales": "locales"
+    "migrations": "migrations",
+    "locales": "locales",
+    "ui": {
+      "sdk": "^0.0.0",
+      "css": "dist/pages/pages.css",
+      "pages": [
+        {
+          "id": "sheets",
+          "title": "google-sheets:name",
+          "module": "dist/pages/sheets.js",
+          "role": "editor"
+        }
+      ],
+      "nav": [
+        {
+          "page": "sheets",
+          "icon": "table",
+          "weight": 91
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tansuhq/ui": "0.0.0",
+    "@types/react": "19.3.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
   }
 }
