@@ -80,7 +80,7 @@ Everything Tansu writes lives in the `tansu-data` volume: the database, its back
 
 ## Write a plugin
 
-A plugin is an npm package: a manifest, SQL migrations, routes, and pages described as JSON or written in React. The [plugin guide](docs/plugin-guide.md) starts from a template that already works, and the [plugin API](docs/plugin-api.md) is the reference. The template, [`create-tansu-plugin`](packages/create-tansu-plugin), is not on npm yet: until the first release, run it from this repository.
+A plugin is an npm package: a manifest, SQL migrations, routes, and pages described as JSON or written in React. The [plugin guide](docs/plugin-guide.md) starts from a template that already works, and the [plugin API](docs/plugin-api.md) is the reference. The template, [`create-tansu-plugin`](packages/create-tansu-plugin), is not on npm yet: until the first release, `npm run new-plugin` makes the same plugin [from a clone](docs/plugin-guide.md#before-100-or-against-a-change-of-tansus-own). Every new plugin carries an `AGENTS.md`, and [a skill](.claude/skills/tansu-plugin/SKILL.md) guides an AI agent through the whole work.
 
 ## Documentation
 

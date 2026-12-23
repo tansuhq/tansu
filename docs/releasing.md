@@ -35,7 +35,7 @@ Tagging, approving the run and everything in "Once" are the maintainer's ([proce
 
 ## Once, with 1.0.0
 
-Remove what says that nothing is published yet: the note at the top of the [quick start](quick-start.md), the status line, "Try it" and "Write a plugin" in the README, "Supported versions" in SECURITY.md and the gap in [hosting](hosting.md#what-is-missing). Do it in the PR that sets the version.
+Remove what says that nothing is published yet: the note at the top of the [quick start](quick-start.md), the status line, "Try it" and "Write a plugin" in the README, "Supported versions" in SECURITY.md, the first words of "Before 1.0.0" in the [plugin guide](plugin-guide.md) (`npm run new-plugin` stays, for work against an unreleased Tansu) and the gap in [hosting](hosting.md#what-is-missing). Do it in the PR that sets the version.
 
 ## Each time
 
