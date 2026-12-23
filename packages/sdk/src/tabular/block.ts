@@ -26,12 +26,14 @@ function valueBeside(row: readonly Cell[], at: number): Cell {
   return next === at + 1 || isFigure(cell) || typo ? cell : null;
 }
 
+const withoutColon = (text: string) => (text.endsWith(":") ? text.slice(0, -1).trimEnd() : text);
+
 /** Every text that could be a label, with what is on its right. */
 export function labelsIn(table: readonly (readonly Cell[])[]): Label[] {
   const found = table.flatMap((row, index) =>
     row.flatMap((cell, at) =>
       typeof cell === "string" && !isBlank(cell) && !isFigure(cell)
-        ? [{ label: cell.trim().replace(/\s*:$/, ""), value: valueBeside(row, at), line: index + 1 }]
+        ? [{ label: withoutColon(cell.trim()), value: valueBeside(row, at), line: index + 1 }]
         : [],
     ),
   );
