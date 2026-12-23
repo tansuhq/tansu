@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { createServer, inlineScriptHashes } from "../src/http.ts";
 
@@ -143,6 +144,50 @@ describe("the shell", () => {
     const response = await app.request("/settings", { method: "POST" });
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: { code: "not_found", message: "no such file or endpoint" } });
+  });
+});
+
+describe("static files over the wire", () => {
+  const long = `${"console.log('a drawer');\n".repeat(200)}`;
+  const withLong = () => {
+    const root = webRoot(INDEX.replace("<body>", `<body><!--${"x".repeat(2000)}-->`));
+    writeFileSync(join(root, "assets", "long-abc123.js"), long);
+    writeFileSync(join(root, "icon.png"), Buffer.alloc(3000));
+    return createServer({ webRoot: root }).app;
+  };
+  const gunzip = async (response: Response) => gunzipSync(Buffer.from(await response.arrayBuffer())).toString();
+
+  it("gzips scripts and the shell for a browser that takes it, and nobody else", async () => {
+    const app = withLong();
+    for (const path of ["/assets/long-abc123.js", "/settings"]) {
+      const plain = await app.request(path);
+      expect(plain.headers.get("content-encoding"), path).toBeNull();
+      expect(plain.headers.get("vary"), path).toBe("Accept-Encoding");
+      const gzipped = await app.request(path, { headers: { "Accept-Encoding": "gzip, br" } });
+      expect(gzipped.headers.get("content-encoding"), path).toBe("gzip");
+      expect(await gunzip(gzipped), path).toBe(await plain.text());
+    }
+  });
+
+  it("leaves small files and images as they are, and never compresses an API answer", async () => {
+    const app = withLong();
+    for (const path of ["/favicon.svg", "/icon.png", "/health", "/api/nothing"]) {
+      const response = await app.request(path, { headers: { "Accept-Encoding": "gzip" } });
+      expect(response.headers.get("content-encoding"), path).toBeNull();
+    }
+  });
+
+  it("answers 304 with no body when the browser's copy is still good", async () => {
+    const app = withLong();
+    for (const path of ["/favicon.svg", "/settings"]) {
+      const etag = (await app.request(path)).headers.get("etag") ?? "";
+      expect(etag, path).toMatch(/^W\/"[\w-]{27}"$/);
+      const again = await app.request(path, { headers: { "If-None-Match": etag } });
+      expect(again.status, path).toBe(304);
+      expect(await again.text(), path).toBe("");
+      expect(again.headers.get("content-security-policy"), path).toContain("default-src 'self'");
+      expect((await app.request(path, { headers: { "If-None-Match": '"other"' } })).status, path).toBe(200);
+    }
   });
 });
 
