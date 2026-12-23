@@ -1,0 +1,17 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "investments:kpi.value",
+  "data": {
+    "path": "kpi/value",
+    "params": {
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "format": "money",
+  "good": "up",
+  "caption": "investments:kpi.vsLastMonth",
+  "empty": "investments:empty.holdings"
+}

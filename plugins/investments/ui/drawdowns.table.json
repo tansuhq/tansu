@@ -1,0 +1,46 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "investments:tables.drawdowns",
+  "data": {
+    "path": "drawdowns",
+    "params": {
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "columns": [
+    {
+      "field": "id",
+      "label": "investments:fields.drawdown",
+      "values": [
+        {
+          "value": "now",
+          "label": "investments:drawdowns.now"
+        },
+        {
+          "value": "worst",
+          "label": "investments:drawdowns.worst"
+        },
+        {
+          "value": "typical",
+          "label": "investments:drawdowns.typical"
+        }
+      ]
+    },
+    {
+      "field": "depth",
+      "label": "investments:fields.depth",
+      "format": "percent",
+      "align": "end"
+    },
+    {
+      "field": "days",
+      "label": "investments:fields.days",
+      "format": "number",
+      "align": "end"
+    }
+  ],
+  "empty": "investments:empty.holdings"
+}

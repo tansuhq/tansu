@@ -1,0 +1,30 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "investments:charts.drawdown",
+  "data": {
+    "path": "series/drawdown",
+    "params": {
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "chart": {
+    "kind": "area",
+    "x": {
+      "format": "month"
+    },
+    "y": {
+      "format": "percent"
+    },
+    "series": [
+      {
+        "key": "drawdown",
+        "label": "investments:series.drawdown",
+        "role": "bad"
+      }
+    ]
+  },
+  "empty": "investments:empty.holdings"
+}

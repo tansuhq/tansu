@@ -1,0 +1,21 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "investments:pages.instruments",
+  "blocks": [
+    {
+      "block": "ui/add-instrument.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/instruments.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

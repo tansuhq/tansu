@@ -1,0 +1,85 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "investments:tables.transactions",
+  "data": {
+    "path": "transactions",
+    "params": {
+      "from": {
+        "filter": "period.from"
+      },
+      "to": {
+        "filter": "period.to"
+      },
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "columns": [
+    {
+      "field": "date",
+      "label": "investments:fields.date",
+      "format": "date",
+      "sortable": true
+    },
+    {
+      "field": "instrument",
+      "label": "investments:fields.instrument",
+      "sortable": true
+    },
+    {
+      "field": "kind",
+      "label": "investments:fields.kind",
+      "values": [
+        {
+          "value": "buy",
+          "label": "investments:kinds.buy"
+        },
+        {
+          "value": "sell",
+          "label": "investments:kinds.sell"
+        },
+        {
+          "value": "dividend",
+          "label": "investments:kinds.dividend"
+        },
+        {
+          "value": "fee",
+          "label": "investments:kinds.fee"
+        }
+      ]
+    },
+    {
+      "field": "quantity",
+      "label": "investments:fields.quantity",
+      "format": "number",
+      "align": "end"
+    },
+    {
+      "field": "amount",
+      "label": "investments:fields.amount",
+      "format": "money",
+      "align": "end",
+      "sortable": true
+    },
+    {
+      "field": "fees",
+      "label": "investments:fields.fees",
+      "format": "money",
+      "align": "end"
+    }
+  ],
+  "sort": {
+    "field": "date",
+    "direction": "desc"
+  },
+  "paging": "cursor",
+  "empty": "investments:empty.transactions",
+  "edit": {
+    "form": "ui/edit-transaction.form.json"
+  },
+  "remove": {
+    "form": "ui/remove-transaction.form.json"
+  }
+}
