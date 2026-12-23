@@ -29,12 +29,14 @@ import {
   readUpdateCheck,
   runMigrations,
   updateRoutes,
+  type VariableState,
   writeUpdateCheck,
 } from "@tansuhq/core";
 import type { Instance, PluginManifest } from "@tansuhq/sdk";
 import type { Hono } from "hono";
 import { BACKUP_JOB, backupRoutes, createBackupService } from "./backups.ts";
 import { dataExportRoutes, IMPORT_UPLOAD } from "./data-export.ts";
+import { buildDiagnostics, createRecentLog, diagnosticsRoutes, type LineSource } from "./diagnostics.ts";
 import { createServer } from "./http.ts";
 import { createInstaller, installRoutes } from "./install.ts";
 import { localeRoutes, readLocales } from "./locales.ts";
@@ -116,6 +118,7 @@ export async function boot({
   npm = npmRunner(),
   restart = () => {},
   safeMode = false,
+  variables = {},
 }: {
   dataDir: string;
   webRoot: string;
@@ -150,13 +153,27 @@ export async function boot({
   npm?: Npm;
   /** TANSU_SAFE_MODE: the core and the standard plugins only; third-party plugins are listed, never run. */
   safeMode?: boolean;
+  /** How each TANSU_* variable was given, for the diagnostics bundle. */
+  variables?: Record<string, VariableState>;
   /** Ends the process so the supervisor starts it again, after a plugin change. */
   restart?: () => void;
 }): Promise<Booted> {
   const { app, markReady, mountApi, mountMcp, mountPluginAssets } = createServer({ webRoot });
   // Every line passes the redactor, so no plugin secret reaches the log (M2-14).
   const redactor = createRedactor();
-  const sink = logSink({ level: logLevel, write: (line) => log(redactor.redact(line)) });
+  // What the diagnostics bundle shows of it depends on who wrote the line.
+  const recent = createRecentLog();
+  const sinkFor = (source: LineSource) =>
+    logSink({
+      level: logLevel,
+      write: (raw) => {
+        const line = redactor.redact(raw);
+        recent.add(line, source);
+        log(line);
+      },
+    });
+  const sink = sinkFor("core");
+  const pluginSinks = { standard: sinkFor("standard plugin"), installed: sinkFor("installed plugin") };
   listen(app);
   mkdirSync(dataDir, { recursive: true });
   clearStaging(dataDir);
@@ -198,6 +215,7 @@ export async function boot({
       instance: current,
       backupDir,
       log: sink,
+      pluginLog: (line, source) => pluginSinks[source](line),
       configs,
       choices: { order: await readProviderOrder(database.db) },
       disabled,
@@ -390,6 +408,18 @@ export async function boot({
         ...(registryFetch ? { fetch: registryFetch } : {}),
       }),
       readyVersions,
+    );
+    diagnosticsRoutes(api, () =>
+      buildDiagnostics({
+        from: "server",
+        dataDir,
+        coreVersion: version,
+        coreMigrations: coreMigrationsDir(),
+        standardPluginsDir,
+        configuration: { variables, problems: [] },
+        db: database.db,
+        log: recent.entries,
+      }),
     );
   } catch (error) {
     host?.stop();

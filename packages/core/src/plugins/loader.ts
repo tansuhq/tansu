@@ -73,6 +73,8 @@ export type LoadOptions = {
   /** The transport behind each plugin's `api.http.fetch`; the platform's fetch when absent. */
   fetch?: typeof fetch;
   log?: (line: string) => void;
+  /** Where `api.logger` of a plugin from `source` writes; `log` when absent. */
+  pluginLog?: (line: string, source: DiscoveredPlugin["source"]) => void;
   setupTimeoutMs?: number;
   /** The contracts this core knows; defaults to @tansuhq/contracts' registry. */
   contracts?: ReadonlyMap<string, ContractDefinition>;
@@ -235,7 +237,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
       config: options.configs?.get(manifest.id) ?? {},
       instance: options.instance,
       now,
-      log,
+      log: options.pluginLog ? (line) => options.pluginLog?.(line, candidate.source) : log,
       signal: controller.signal,
       ...(options.fetch ? { fetch: options.fetch } : {}),
     });

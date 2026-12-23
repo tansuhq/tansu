@@ -57,6 +57,7 @@ const ROUTES: Record<string, Role | "public"> = {
   "POST /api/_tansu/logout": "public",
   "GET /api/_tansu/me": "viewer",
   "GET /api/_tansu/instance/auth": "admin",
+  "GET /api/_tansu/diagnostics": "admin",
   "GET /api/_tansu/invites/:token": "public",
   "POST /api/_tansu/invites/accept": "public",
   "GET /api/_tansu/users": "admin",

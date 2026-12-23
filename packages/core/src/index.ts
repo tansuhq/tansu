@@ -124,6 +124,8 @@ export {
   type LogLevel,
   parseConfig,
   resolveFileVariables,
+  type VariableState,
+  variableStates,
 } from "./config.ts";
 export type { Database, DatabaseAdapter } from "./database.ts";
 export { API_BODY_LIMIT, apiErrors, errorBody, scopeOf, type Upload } from "./http-errors.ts";

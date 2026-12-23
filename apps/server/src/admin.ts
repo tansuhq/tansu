@@ -1,15 +1,47 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argon2idHasher, openDatabase } from "@tansuhq/adapter-node";
-import { type PasswordHasher, resetPassword, UserError } from "@tansuhq/core";
+import {
+  configFromEnvironment,
+  type Environment,
+  type PasswordHasher,
+  resetPassword,
+  UserError,
+  variableStates,
+} from "@tansuhq/core";
+import { coreMigrationsDir, coreVersion } from "./boot.ts";
+import { buildDiagnostics } from "./diagnostics.ts";
 
 // Commands an operator runs inside the container, where holding the host is
 // the proof of authority (docs/security-model.md, docs/operations.md):
 //   node apps/server/dist/src/admin-main.js reset-password <username>
+//   node apps/server/dist/src/admin-main.js diagnostics
 
-export const ADMIN_USAGE = "usage: node apps/server/dist/src/admin-main.js reset-password <username>";
+export const ADMIN_USAGE = "usage: node apps/server/dist/src/admin-main.js reset-password <username> | diagnostics";
 
 type Io = { out: (line: string) => void; err: (line: string) => void };
+
+/**
+ * Prints the diagnostics bundle. It is for the server that does not start, so
+ * a configuration the server refuses is reported instead of stopping here:
+ * the problems name variables, never values.
+ */
+export async function runDiagnostics(
+  env: Environment,
+  { io, standardPluginsDir }: { io: Io; standardPluginsDir: string },
+): Promise<number> {
+  const config = configFromEnvironment(env, (path) => readFileSync(path, "utf8"));
+  const bundle = await buildDiagnostics({
+    from: "command",
+    dataDir: config.ok ? config.config.dataDir : env.TANSU_DATA_DIR || "/data",
+    coreVersion: coreVersion(),
+    coreMigrations: coreMigrationsDir(),
+    standardPluginsDir,
+    configuration: { variables: variableStates(env), problems: config.ok ? [] : config.errors },
+  });
+  io.out(JSON.stringify(bundle, null, 2));
+  return 0;
+}
 
 /** Runs one admin command against the instance in `dataDir`; returns the exit code. */
 export async function runAdmin(

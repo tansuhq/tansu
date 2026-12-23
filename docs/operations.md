@@ -57,6 +57,20 @@ docker compose exec tansu node apps/server/dist/src/admin-main.js reset-password
 
 It prints a new random password once, signs that user out everywhere, revokes their API tokens and turns their second factor (TOTP) off, so the new password alone signs in. Possession of the host is the recovery factor ([security model](security-model.md)). The user should change the password and turn TOTP on again after logging in.
 
+## Diagnostics
+
+When something does not work, the diagnostics bundle holds what whoever helps you needs to know, in one JSON file. From a shell on the host, also when the server does not start:
+
+```bash
+docker compose exec -T tansu node apps/server/dist/src/admin-main.js diagnostics > diagnostics.json
+```
+
+If the container itself stops, because the configuration is refused, use `docker compose run --rm -T` in place of `docker compose exec -T`. An administrator gets the same bundle from the running server with `GET /api/_tansu/diagnostics`, which adds the last 200 lines of the log.
+
+It holds the versions of Tansu, Node and SQLite; which `TANSU_*` variables are set, without their values, and what is wrong with them; whether the database opens, and its size; how many backups there are; the plugins, why one is off, and which of their settings have a value, without the value; and the migrations applied, missing or changed. Of a log line it keeps the time, the level, the message and a few fields that name a part of Tansu. The words of an error, everything a plugin wrote about its data, and the messages of plugins that did not come with Tansu are replaced with `[left out]`.
+
+No amount, description, merchant, account, user, address, path or secret is in it. It does name the plugins you installed. Read it before you share it: it is short.
+
 ## Update check
 
 With `TANSU_UPDATE_CHECK` on (the default), the server runs a daily job at 04:00 in the instance's time zone, and once at the first boot, that fetches `https://tansuhq.github.io/tansu/versions.json` (provisional, [ADR 0015](adr/0015-privacy.md)):

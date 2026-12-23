@@ -13,7 +13,7 @@ The first principle is that financial data stays with the user and the project n
 - **No telemetry**, no analytics, no crash reports to the project. A user who wants error reporting configures their own sink.
 - **Outbound traffic** comes only from the plugins the user installs (price feeds, Google Sheets) and from the optional update check.
 - **The update check** fetches a static version manifest, sends nothing (no query string, no instance id, no version in the User-Agent; the comparison happens locally), and can be turned off with `TANSU_UPDATE_CHECK=false`. Provisionally the manifest is a JSON file published by the release workflow to the organisation's GitHub Pages; the host still sees the instance's IP address, and the docs say so.
-- **Support works from a diagnostics bundle** (`tansu diagnostics`, and a button in the admin UI): versions, the plugin list, migration state and recent logs, with amounts, descriptions, merchant names and account names redacted. The issue template asks for it and forbids real data.
+- **Support works from a diagnostics bundle** ([a command and an admin route](../operations.md#diagnostics), and a button in the admin UI): versions, the plugin list, migration state and recent logs, with amounts, descriptions, merchant names and account names redacted. The issue template asks for it and forbids real data.
 - **Logs** are structured JSON and never contain amounts or descriptions.
 
 ## Alternatives rejected
