@@ -349,6 +349,7 @@ describe("GET /api/_tansu/jobs", () => {
       { plugin: "expenses", name: "recurring", cadence: { every: "month", day: 1, at: "00:05" } },
       { plugin: "greeting-consumer", name: "tally", cadence: { every: "hour", minute: 0 } },
       { plugin: "tansu", name: "backup", cadence: { every: "day", at: "03:00" } },
+      { plugin: "yahoo-prices", name: "refresh", cadence: { every: "day", at: "23:30" } },
     ]);
   });
 });

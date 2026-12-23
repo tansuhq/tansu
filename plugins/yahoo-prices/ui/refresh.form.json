@@ -1,0 +1,30 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "yahoo-prices:forms.refresh",
+  "fields": [
+    {
+      "name": "which",
+      "label": "yahoo-prices:fields.which",
+      "input": "select",
+      "required": true,
+      "default": "all",
+      "help": "yahoo-prices:help.which",
+      "options": [
+        {
+          "value": "all",
+          "label": "yahoo-prices:which.all"
+        },
+        {
+          "value": "problems",
+          "label": "yahoo-prices:which.problems"
+        }
+      ]
+    }
+  ],
+  "submit": {
+    "method": "POST",
+    "path": "refresh",
+    "label": "yahoo-prices:actions.refresh"
+  }
+}

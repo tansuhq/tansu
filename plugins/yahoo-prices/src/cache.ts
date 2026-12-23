@@ -1,6 +1,6 @@
 import type { InstrumentRef, IsoDate, PricePoint } from "@tansuhq/contracts";
 import { chunks, type HostApi } from "@tansuhq/sdk";
-import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { type Chart, fetchChart, YahooError } from "./chart.ts";
 import { closes, instruments } from "./schema.ts";
 import { yahooSymbol } from "./symbol.ts";
@@ -10,6 +10,10 @@ const DAY = 24 * 60 * 60 * 1000;
 const OVERLAP_DAYS = 7;
 /** How long a plugin's question does not ask Yahoo again after it did not answer one. */
 const RETRY_MS = 60 * 60 * 1000;
+/** An instrument no plugin asked about for this long is no longer refreshed. */
+const FORGOTTEN_DAYS = 30;
+/** Failures in a row after which a refresh gives up: Yahoo is not there. */
+const PATIENCE = 3;
 /** A settled close that moved more than this was restated, as after a split: the whole history is. */
 const RESTATED = 0.02;
 
@@ -17,6 +21,8 @@ export type Cached = typeof instruments.$inferSelect;
 export type Outcome = { months: string[]; problem: Cached["problem"]; tooMany: boolean };
 
 type Api = Pick<HostApi, "db" | "transaction" | "clock" | "config" | "http" | "logger">;
+/** How a refresh went, in instruments. */
+export type Refresh = { updated: number; unknown: number; failed: number; skipped: number; months: string[] };
 export type PriceCache = ReturnType<typeof priceCache>;
 
 /** `changed` hears the months whose closes a fetch changed. */
@@ -88,7 +94,6 @@ export function priceCache(api: Api, changed: (months: string[]) => void) {
       const { chart, whole } = await ask(row, stored);
       if (chart) {
         const months = await store(row, chart, stored, whole);
-        if (months.length > 0) changed(months);
         return { months, problem: null, tooMany: false };
       }
     } catch (error) {
@@ -129,8 +134,6 @@ export function priceCache(api: Api, changed: (months: string[]) => void) {
   return {
     enabled,
     known,
-    update,
-    list: () => db.select().from(instruments).orderBy(asc(instruments.symbol), asc(instruments.id)),
 
     /**
      * What the cache has for an instrument, asking Yahoo first if it never
@@ -143,9 +146,44 @@ export function priceCache(api: Api, changed: (months: string[]) => void) {
       if (row.asOf !== null) return row;
       const waiting = row.triedAt !== null && clock.now().getTime() - Date.parse(row.triedAt) < RETRY_MS;
       if (!enabled()) return null;
-      const problem = waiting ? row.problem : (await update(row)).problem;
+      // Whoever starts a fetch tells of it, once.
+      const mine = !running.has(row.id);
+      const { problem, months } = waiting ? { problem: row.problem, months: [] } : await update(row);
+      if (mine && months.length > 0) changed(months);
       if (problem === "failed") throw new YahooError(`no answer about ${row.yahooSymbol} yet`);
       return problem === "unknown" ? null : ((await find(ref)) ?? null);
+    },
+
+    /**
+     * Asks Yahoo again, one instrument at a time, about those plugins still
+     * ask for: all, or only those it did not answer last time. One that fails
+     * does not stop the others, unless Yahoo wants a pause or is not there.
+     */
+    async refresh(which: "all" | "problems", signal?: AbortSignal): Promise<Refresh> {
+      const since = new Date(Date.parse(clock.today()) - FORGOTTEN_DAYS * DAY).toISOString().slice(0, 10);
+      const rows = await db
+        .select()
+        .from(instruments)
+        .where(and(gte(instruments.askedOn, since), which === "all" ? undefined : isNotNull(instruments.problem)))
+        .orderBy(asc(instruments.id));
+      const result: Refresh = { updated: 0, unknown: 0, failed: 0, skipped: 0, months: [] };
+      const months = new Set<string>();
+      let inARow = 0;
+      let stop = false;
+      for (const row of rows) {
+        if (stop || signal?.aborted || !enabled()) {
+          result.skipped++;
+          continue;
+        }
+        const outcome = await update(row);
+        for (const month of outcome.months) months.add(month);
+        result[outcome.problem ?? "updated"]++;
+        inARow = outcome.problem === "failed" ? inARow + 1 : 0;
+        stop = outcome.tooMany || inARow === PATIENCE;
+      }
+      result.months = [...months].sort();
+      if (months.size > 0) changed(result.months);
+      return result;
     },
   };
 }

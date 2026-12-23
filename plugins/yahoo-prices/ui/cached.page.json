@@ -1,0 +1,21 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "yahoo-prices:pages.cached",
+  "blocks": [
+    {
+      "block": "ui/cached.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    },
+    {
+      "block": "ui/refresh.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    }
+  ]
+}
