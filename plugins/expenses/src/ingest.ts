@@ -5,6 +5,7 @@ import {
   ExpenseRowSchema,
   type ExpensesIngest,
   type IngestResult,
+  type ReleaseResult,
 } from "@tansuhq/contracts";
 import { chunks, type HostApi, nameKey, planBatch } from "@tansuhq/sdk";
 import { eq, inArray } from "drizzle-orm";
@@ -64,6 +65,21 @@ export function ingestExpenses(
     };
   };
 }
+
+/** `release`: a source's rows become rows entered by hand, which the user may change. */
+export const releaseExpenses =
+  (api: Pick<HostApi, "transaction">, changed: (months: string[]) => void) =>
+  async ({ source }: { source: string }): Promise<ReleaseResult> => {
+    const rows = await api.transaction((tx) =>
+      tx
+        .update(transactions)
+        .set({ source: null, externalId: null })
+        .where(eq(transactions.source, source))
+        .returning({ date: transactions.date }),
+    );
+    if (rows.length > 0) changed([...new Set(rows.map(monthOf))].sort());
+    return { released: rows.length, dropped: 0 };
+  };
 
 /** The id of each row's category by its folded name; a name nobody has yet becomes a category. */
 export async function categoryIds(

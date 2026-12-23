@@ -2,7 +2,7 @@ import { definePlugin } from "@tansuhq/sdk";
 import { announceChanges, provideIncome } from "./contracts.ts";
 import { exportIncome, importIncome } from "./data-export.ts";
 import { entryStore } from "./entries.ts";
-import { ingestIncome } from "./ingest.ts";
+import { ingestIncome, releaseIncome } from "./ingest.ts";
 import { chartRoutes, incomeRoutes } from "./routes.ts";
 import { sourceStore } from "./sources.ts";
 
@@ -14,8 +14,7 @@ export default definePlugin({
     const sources = sourceStore(api, () => changed());
     const entries = entryStore(api, sources, changed);
     provideIncome(api, sources);
-    const ingest = ingestIncome(api, changed);
-    api.ingest("income.ingest@1", (batch) => ingest(batch as Parameters<typeof ingest>[0]));
+    api.ingest("income.ingest@1", { ingest: ingestIncome(api, changed), release: releaseIncome(api, changed) });
     api.exportData(() => exportIncome(api));
     api.importData(importIncome(api, () => changed()));
     api.routes(incomeRoutes(sources, entries));

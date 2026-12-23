@@ -1,5 +1,5 @@
 import type { AssetBalanceRow } from "../assets.ts";
-import { type IngestFixture, type IngestProbe, ingestionCases } from "./ingestion.ts";
+import { type IngestFixture, type IngestProbe, ingestionCases, releaseIntoTakenPlaces } from "./ingestion.ts";
 import { type ConformanceSuite, expectThat } from "./suite.ts";
 
 // Every row says whether it is liquid, which a stored row gives back as its account's.
@@ -34,6 +34,12 @@ export const assetBalancesIngestConformance: ConformanceSuite<
         { ...cash, liquid: "yes" },
         { account: "Conto", month: "2030-03", balance: 1 },
       ],
+    }),
+    releaseIntoTakenPlaces("2030-07-15", {
+      byHand: cash,
+      taken: { ...cash, balance: 1 },
+      first: { ...fund, balance: 2 },
+      later: fund,
     }),
     {
       name: "matches an account by name, ignoring case and outer spaces, and leaves its class alone",

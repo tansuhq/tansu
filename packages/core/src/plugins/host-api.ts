@@ -67,7 +67,7 @@ export type Registrations = {
   mcpTools: McpTool[];
   listeners: { event: string; listener: (payload: never) => unknown }[];
   providers: { contractId: string; implementation: unknown }[];
-  ingestors: { contractId: string; handler: unknown }[];
+  ingestors: { contractId: string; implementation: unknown }[];
   exporter: ExportHandler | null;
   importer: ImportHandler | null;
 };
@@ -128,9 +128,9 @@ export function createHostApi(options: {
       broker.register(self, contractId, implementation, "provide");
       registrations.providers.push({ contractId, implementation });
     }),
-    ingest: during("ingest", (contractId, handler) => {
-      broker.register(self, contractId, handler, "ingest");
-      registrations.ingestors.push({ contractId, handler });
+    ingest: during("ingest", (contractId, implementation) => {
+      broker.register(self, contractId, implementation, "ingest");
+      registrations.ingestors.push({ contractId, implementation });
     }),
     routes: during("routes", (mount) => registrations.routes.push(mount)),
     schedule: during("schedule", (name, cadence, job) => {

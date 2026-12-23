@@ -2,7 +2,7 @@ import { definePlugin } from "@tansuhq/sdk";
 import { categoryStore } from "./categories.ts";
 import { announceChanges, provideExpenses } from "./contracts.ts";
 import { exportExpenses, importExpenses } from "./data-export.ts";
-import { ingestExpenses } from "./ingest.ts";
+import { ingestExpenses, releaseExpenses } from "./ingest.ts";
 import { recurringStore } from "./recurring.ts";
 import { analysisRoutes, categoryRoutes, recurringRoutes, transactionRoutes } from "./routes.ts";
 import { transactionStore } from "./transactions.ts";
@@ -17,8 +17,10 @@ export default definePlugin({
     const transactions = transactionStore(api, categories, changed);
     const recurring = recurringStore(api, categories, changed);
     provideExpenses(api, categories, transactions);
-    const ingest = ingestExpenses(api, categories, changed);
-    api.ingest("expenses.ingest@1", (batch) => ingest(batch as Parameters<typeof ingest>[0]));
+    api.ingest("expenses.ingest@1", {
+      ingest: ingestExpenses(api, categories, changed),
+      release: releaseExpenses(api, changed),
+    });
     // Just after midnight on the first; a run missed while the server was down happens at boot.
     api.schedule("recurring", { every: "month", day: 1, at: "00:05" }, () => recurring.fillAll());
     api.exportData(() => exportExpenses(api, categories));

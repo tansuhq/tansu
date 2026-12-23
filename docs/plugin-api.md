@@ -137,7 +137,7 @@ An admin can **disable** a plugin without uninstalling it, standard plugins incl
 | Method | Purpose |
 |---|---|
 | `api.provide(contractId, impl)` | Implement a query or rule contract listed in `provides`. `impl` has the contract's methods; the core validates inputs and outputs against the contract's schemas. |
-| `api.ingest(contractId, handler)` | Accept an ingestion contract (`expenses.ingest@1`). The handler receives a validated batch and returns the counts ([contracts](contracts/v1.md#ingestion-contracts)). |
+| `api.ingest(contractId, { ingest, release })` | Accept an ingestion contract (`expenses.ingest@1`). `ingest` receives a validated batch and returns the counts; `release` makes a source's rows the user's own ([contracts](contracts/v1.md#ingestion-contracts)). |
 | `api.routes((app) => …)` | Mount a Hono sub-app at `/api/p/<id>/`. |
 | `api.schedule(name, cadence, job)` | Run `job({ signal, now })` on a cadence in the instance's time zone: `{ every: "hour", minute? }`, `{ every: "day", at: "HH:MM" }` or `{ every: "month", day, at }`. See [Scheduled jobs](#scheduled-jobs). |
 | `api.exportData(handler)` | Hand the instance's data export this plugin's tables, once per plugin. See [Export and import](#export-and-import). |

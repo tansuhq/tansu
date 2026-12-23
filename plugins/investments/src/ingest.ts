@@ -6,6 +6,7 @@ import {
   type InvestmentRow,
   InvestmentRowSchema,
   type InvestmentsIngest,
+  type ReleaseResult,
 } from "@tansuhq/contracts";
 import { chunks, type HostApi, planBatch } from "@tansuhq/sdk";
 import { eq, inArray } from "drizzle-orm";
@@ -57,6 +58,21 @@ export const ingestTransactions =
       ...plan.counts,
       rejected: rejected.map(({ externalId, problem }) => ({ externalId, reason: `investments:ingest.${problem}` })),
     };
+  };
+
+/** `release`: a source's rows become rows entered by hand, which the user may change. */
+export const releaseTransactions =
+  (api: Pick<HostApi, "transaction">, changed: (months: string[]) => void) =>
+  async ({ source }: { source: string }): Promise<ReleaseResult> => {
+    const rows = await api.transaction((tx) =>
+      tx
+        .update(transactions)
+        .set({ connector: null, externalId: null })
+        .where(eq(transactions.connector, source))
+        .returning({ date: transactions.date }),
+    );
+    if (rows.length > 0) changed([...new Set(rows.map(monthOf))].sort());
+    return { released: rows.length, dropped: 0 };
   };
 
 /** What tells an instrument from the others: its symbol on its exchange, if it has one. */

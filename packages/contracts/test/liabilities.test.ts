@@ -18,7 +18,7 @@ import {
   type MultiClient,
   validatingClient,
 } from "../src/index.ts";
-import { FLAWS, handler, type Ingest, probe, type RowType } from "./ingest-reference.ts";
+import { FLAWS, handler, type Ingest, probe, RELEASE_FLAWS, type RowType, releaser } from "./ingest-reference.ts";
 
 type Provider = ContractImplementation<Liabilities>;
 
@@ -153,6 +153,11 @@ describe("debts.ingest@1 conformance", () => {
   it("is registered and passes a correct provider", async () => {
     expect(CONTRACTS.get("debts.ingest@1")).toBe(debtsIngest);
     expect(await ingesting(handler(DEBTS))).toBe("");
+  });
+
+  it.each(RELEASE_FLAWS)("fails a provider whose release %s", async (flaw, name) => {
+    const factory = probe(debtsIngest, handler(DEBTS), true, releaser(flaw));
+    expect(failed(await runConformance(debtsIngestConformance, factory))).toMatch(name);
   });
 
   it.each([...FLAWS, ["splits names", /matches a liability/] as const])(

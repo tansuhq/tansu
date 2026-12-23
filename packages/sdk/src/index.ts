@@ -35,6 +35,7 @@ export {
   definePlugin,
   type HostApi,
   type HostEvents,
+  type Ingestion,
   type IngestResult,
   type Instance,
   isPluginDefinition,

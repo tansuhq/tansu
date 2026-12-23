@@ -5,9 +5,10 @@ import {
   DebtScheduleRowSchema,
   type DebtsIngest,
   type IngestResult,
+  type ReleaseResult,
 } from "@tansuhq/contracts";
 import { chunks, type HostApi, nameKey, planBatch } from "@tansuhq/sdk";
-import { eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray, isNull } from "drizzle-orm";
 import { balances, liabilities } from "./schema.ts";
 import type { Terms } from "./terms.ts";
 
@@ -54,6 +55,33 @@ export const ingestSchedules =
       ...plan.counts,
       rejected: rejected.map(({ externalId, problem }) => ({ externalId, reason: `debts:ingest.${problem}` })),
     };
+  };
+
+/**
+ * `release`: a source's balances become balances entered by hand, which the
+ * user may change. A debt has one of those a month: one already there
+ * stays, and of two released the later, which is the one that counted.
+ */
+export const releaseSchedules =
+  (api: Pick<HostApi, "transaction">, changed: (months: string[]) => void) =>
+  async ({ source }: { source: string }): Promise<ReleaseResult> => {
+    const { months, ...result } = await api.transaction(async (tx) => {
+      const mine = await tx.select().from(balances).where(eq(balances.connector, source)).orderBy(desc(balances.id));
+      const placeOf = (row: { liabilityId: number; month: string }) => `${row.liabilityId} ${row.month}`;
+      const byHand = await tx.select().from(balances).where(isNull(balances.connector));
+      const taken = new Set(byHand.map(placeOf));
+      const [kept, gone]: [number[], number[]] = [[], []];
+      for (const row of mine) {
+        (taken.has(placeOf(row)) ? gone : kept).push(row.id);
+        taken.add(placeOf(row));
+      }
+      for (const chunk of chunks(gone)) await tx.delete(balances).where(inArray(balances.id, chunk));
+      for (const chunk of chunks(kept))
+        await tx.update(balances).set({ connector: null, externalId: null }).where(inArray(balances.id, chunk));
+      return { released: kept.length, dropped: gone.length, months: mine.map(({ month }) => month) };
+    });
+    if (months.length > 0) changed([...new Set(months)].sort());
+    return result;
   };
 
 /** A debt as a row that may create it describes it. */

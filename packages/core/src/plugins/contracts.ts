@@ -52,15 +52,14 @@ export class ContractBroker {
       throw new Error(
         `${plugin.id}: ${contractId} is ${contract.kind === "ingestion" ? "an ingestion contract: use api.ingest" : `a ${contract.kind} contract: use api.provide`}`,
       );
-    const methods = via === "ingest" ? { ingest: implementation } : implementation;
-    if (typeof methods !== "object" || methods === null)
+    if (typeof implementation !== "object" || implementation === null)
       throw new Error(`${plugin.id}: ${contractId}: the implementation is not an object`);
     for (const name of Object.keys(contract.methods))
-      if (typeof (methods as Record<string, unknown>)[name] !== "function")
+      if (typeof (implementation as Record<string, unknown>)[name] !== "function")
         throw new Error(`${plugin.id}: ${contractId}: method ${name} is missing`);
     const list = this.#providers.get(contractId) ?? [];
     if (list.some((p) => p.pluginId === plugin.id)) throw new Error(`${plugin.id}: ${contractId} is provided twice`);
-    list.push({ pluginId: plugin.id, source: plugin.source, implementation: methods as Implementation });
+    list.push({ pluginId: plugin.id, source: plugin.source, implementation: implementation as Implementation });
     this.#providers.set(contractId, list);
   }
 

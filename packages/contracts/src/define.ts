@@ -73,7 +73,7 @@ export function defineContract<const Id extends string, const Methods extends Re
     if (typeof method?.input?.safeParse !== "function" || typeof method.output?.safeParse !== "function")
       throw new Error(`defineContract: ${definition.id}.${name} needs zod input and output schemas`);
   }
-  if (definition.kind === "ingestion" && (names.length !== 1 || names[0] !== "ingest"))
-    throw new Error(`defineContract: ${definition.id}: an ingestion contract has one method, ingest`);
+  if (definition.kind === "ingestion" && names.sort().join() !== "ingest,release")
+    throw new Error(`defineContract: ${definition.id}: an ingestion contract has two methods, ingest and release`);
   return Object.freeze({ ...definition, methods: Object.freeze({ ...definition.methods }) });
 }

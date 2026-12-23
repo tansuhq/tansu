@@ -69,6 +69,8 @@ export {
   type IngestResult,
   IngestResultSchema,
   MAX_INGEST_ROWS,
+  type ReleaseResult,
+  ReleaseResultSchema,
   type RowProblem,
 } from "./ingestion.ts";
 export {

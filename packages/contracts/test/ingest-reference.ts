@@ -4,6 +4,7 @@ import {
   checkRows,
   type defineIngestion,
   type IngestResult,
+  type ReleaseResult,
   validatingClient,
 } from "../src/index.ts";
 
@@ -76,20 +77,68 @@ export const handler =
     };
   };
 
+type Release<Row> = (query: { source: string }, state: State<Row>) => ReleaseResult;
+
+/** The month of any contract's row, and the place it takes by hand where only one fits. */
+type AnyRow = { month?: string; date?: string; account?: string; liability?: string };
+const monthOf = ({ month, date = "" }: AnyRow) => month ?? date.slice(0, 7);
+const placeOf = ({ month, account, liability }: AnyRow) =>
+  account || liability ? `${account ?? liability} ${month}` : undefined;
+
+/** The simplest correct `release`. `flaw` breaks it in one way. */
+export const releaser =
+  <Row extends object>(flaw?: string): Release<Row> =>
+  ({ source }, state) => {
+    const places = new Set(state.rows.filter((s) => s.source === null).map((s) => placeOf(s.row)));
+    const months = new Set<string>();
+    const result = { released: 0, dropped: 0 };
+    for (const stored of [...state.rows].reverse()) {
+      if (flaw === "releases every source" ? stored.source === null : stored.source !== source) continue;
+      months.add(monthOf(stored.row));
+      const place = placeOf(stored.row);
+      if (place && places.has(place) && flaw !== "keeps two in one place") {
+        state.rows.splice(state.rows.indexOf(stored), 1);
+        result.dropped++;
+        continue;
+      }
+      places.add(place);
+      stored.source = null;
+      if (flaw !== "keeps the external id") stored.externalId = null;
+      result.released++;
+    }
+    if (months.size > 0 && flaw !== "releases in silence")
+      state.events.push({ contractId: "x@1", months: [...months] });
+    return result;
+  };
+
+/** Each way `releaser` can be broken, and the case that must notice. */
+export const RELEASE_FLAWS: [string, RegExp][] = [
+  ["releases every source", /no other's/],
+  ["keeps the external id", /no other's/],
+  ["releases in silence", /no other's/],
+  ["keeps two in one place", /place is taken/],
+];
+
 /** Builds a suite's factory around `ingest`; without `validate` its client checks nothing. */
 export const probe =
-  <Row extends object>(contract: Contract, ingest: Ingest<Row>, validate = true) =>
+  <Row extends object>(contract: Contract, ingest: Ingest<Row>, validate = true, release = releaser<Row>()) =>
   ({ manual }: IngestFixture<Row>): IngestProbe<Row> => {
     const state: State<Row> = {
       rows: manual.map((row) => ({ source: null, externalId: null, row: { ...row } })),
       events: [],
     };
-    const implementation = { ingest: (batch: Batch) => ingest(batch, state) };
+    const implementation = {
+      ingest: (batch: Batch) => ingest(batch, state),
+      release: (query: { source: string }) => release(query, state),
+    };
     const client = validate
       ? validatingClient(contract, implementation, "reference")
-      : { ingest: async (batch: Batch) => implementation.ingest(batch) };
+      : {
+          ingest: async (batch: Batch) => implementation.ingest(batch),
+          release: async (query: { source: string }) => implementation.release(query),
+        };
     return {
-      ...(client as Pick<IngestProbe<Row>, "ingest">),
+      ...(client as Pick<IngestProbe<Row>, "ingest" | "release">),
       stored: async () => structuredClone(state.rows),
       emitted: () => state.events,
     };

@@ -1,6 +1,6 @@
 import { definePlugin } from "@tansuhq/sdk";
 import { exportInvestments, importInvestments } from "./data-export.ts";
-import { ingestTransactions } from "./ingest.ts";
+import { ingestTransactions, releaseTransactions } from "./ingest.ts";
 import { instrumentStore } from "./instruments.ts";
 import { priceStore } from "./prices.ts";
 import { announceChanges, provideAssets } from "./provide.ts";
@@ -15,8 +15,10 @@ export default definePlugin({
     const changed = announceChanges(api);
     const instruments = instrumentStore(api, () => changed());
     provideAssets(api, changed);
-    const ingest = ingestTransactions(api, changed);
-    api.ingest("investments.ingest@1", (batch) => ingest(batch as Parameters<typeof ingest>[0]));
+    api.ingest("investments.ingest@1", {
+      ingest: ingestTransactions(api, changed),
+      release: releaseTransactions(api, changed),
+    });
     api.exportData(() => exportInvestments(api));
     api.importData(importInvestments(api, () => changed()));
     api.routes(
