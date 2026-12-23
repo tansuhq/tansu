@@ -26,7 +26,7 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 
 ## State
 
-Pre-alpha, M1 to M3 done (`docs/roadmap.md`): the platform runs, with the finance plugins `plugins/expenses` and `plugins/income` beside the two greeting toys. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
+Pre-alpha, M1 to M4 done (`docs/roadmap.md`): the platform runs, with the finance plugins `plugins/expenses`, `plugins/income`, `plugins/net-worth` and `plugins/debts` beside the two greeting toys. Node 26 (`.node-version`); the container's default `node` may be older, so switch first.
 
 ```bash
 npm ci --ignore-scripts                 # install from the lockfile, as CI does

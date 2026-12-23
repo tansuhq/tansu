@@ -131,6 +131,8 @@ M3-15 to M3-18 were added when the issues were written: the maintainer asked for
 
 M4-12 to M4-15 were added when the issues were written: parts the docs promise and no slice carried. The issues' numbers give the working order.
 
+Done on 23 December 2026. An account that another plugin reports is marked, in `net-worth`, as tracked elsewhere from a month on, which answers the double-counting question of M4-05 ([contracts](contracts/v1.md#asset-balances1)).
+
 ## M5: Markets
 
 | # | Slice | Done when | |
