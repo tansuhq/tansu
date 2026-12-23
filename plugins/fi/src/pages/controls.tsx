@@ -1,5 +1,6 @@
+import type { Translate } from "@tansuhq/ui/page";
 import type { Parameters } from "../parameters.ts";
-import type { Changes, Translate } from "./ask.ts";
+import type { Changes } from "./ask.ts";
 import { addMonths, monthsBetween } from "./months.ts";
 
 // The page's sliders and switches. Each one writes a parameter of the

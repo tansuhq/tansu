@@ -1,8 +1,9 @@
 import { type ChartColours, cartesianOption, type FormatOptions, formatValue, MISSING } from "@tansuhq/ui";
 import { Chart } from "@tansuhq/ui/chart";
+import { type Dictionaries, type Translate, translator } from "@tansuhq/ui/page";
 import { type ReactNode, useMemo } from "react";
 import type { Answer } from "../answer.ts";
-import { type Changes, type Dictionaries, type Translate, translator } from "./ask.ts";
+import type { Changes } from "./ask.ts";
 import { assetsChart, type Drawing, runwayChart, sourcesChart, trajectoryChart } from "./charts.ts";
 import { Controls, type Show } from "./controls.tsx";
 import { monthsBetween } from "./months.ts";
@@ -316,7 +317,7 @@ export function Page({
   root: Root;
   strings: Dictionaries;
 }) {
-  const t = useMemo(() => translator(strings), [strings]);
+  const t = useMemo(() => translator("fi", strings), [strings]);
   const shown = useMemo(() => answer && display(answer, language, t), [answer, language, t]);
   // Keys are no words: nothing shows until the strings are in.
   if (!strings.fi) return <div aria-busy="true" className="h-64 w-full animate-pulse bg-surface-sunken" />;

@@ -1,22 +1,22 @@
 import { readFileSync } from "node:fs";
 import { cartesianOption, chartColours } from "@tansuhq/ui";
+import { type Strings, translator } from "@tansuhq/ui/page";
 import { ROLES } from "@tansuhq/ui/spec";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Answer } from "../src/answer.ts";
 import { thin } from "../src/lines.ts";
-import { type Strings, translator } from "../src/pages/ask.ts";
 import { assetsChart, runwayChart, sourcesChart, trajectoryChart } from "../src/pages/charts.ts";
 import { amountScale, Controls } from "../src/pages/controls.tsx";
 import IndependencePage from "../src/pages/independence.tsx";
 import { addMonths, monthsBetween } from "../src/pages/months.ts";
-import { readRoot, watchRoot } from "../src/pages/root.ts";
+import { readRoot } from "../src/pages/root.ts";
 import { display, Page, Simulator } from "../src/pages/simulator.tsx";
 import { account, ask, DATES, household, type Invented, RULES } from "./helpers.ts";
 
 const en = JSON.parse(readFileSync(new URL("../locales/en.json", import.meta.url), "utf8")) as Strings;
-const t = translator({ fi: [en], test: [{ assumption: "Years counted" }] });
+const t = translator("fi", { fi: [en], test: [{ assumption: "Years counted" }] });
 const colours = chartColours(() => "black", ROLES);
 
 const answer = (config: Record<string, unknown> = DATES, invented: Invented = {}, rules: object = RULES) =>
@@ -133,26 +133,11 @@ describe("the page around it", () => {
     expect(page(await answer(), false)).toContain("33.3%");
   });
 
-  it("follows the theme and the language of the document", () => {
-    const root = { lang: "it" } as HTMLElement;
+  it("takes its colours and its language from the document", () => {
     vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: (name: string) => `value of ${name}` }));
-    let change = () => {};
-    const disconnect = vi.fn();
-    class Observer {
-      constructor(callback: () => void) {
-        change = callback;
-      }
-      observe = vi.fn();
-      disconnect = disconnect;
-    }
-    const seen: string[] = [];
-    const report = ({ language, colours: { roles } }: ReturnType<typeof readRoot>) => seen.push(language, roles.ink);
-    const stop = watchRoot(report, root, Observer as unknown as typeof MutationObserver);
-    change();
-    expect(seen).toEqual(["it", "value of --color-ink"]);
-    stop();
-    expect(disconnect).toHaveBeenCalled();
+    const { language, colours: read } = readRoot({ lang: "it" } as HTMLElement);
     vi.unstubAllGlobals();
+    expect([language, read.roles.ink]).toEqual(["it", "value of --color-ink"]);
     expect(readRoot().language).toBe("en");
   });
 });

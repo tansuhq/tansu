@@ -1,14 +1,7 @@
+import { type Dictionaries, watchRoot, watchStrings } from "@tansuhq/ui/page";
 import { useEffect, useRef, useState } from "react";
-import {
-  type Asker,
-  type Changes,
-  createAsker,
-  type Dictionaries,
-  type Outcome,
-  outcome,
-  watchStrings,
-} from "./ask.ts";
-import { readRoot, watchRoot } from "./root.ts";
+import { type Asker, type Changes, createAsker, type Outcome, outcome } from "./ask.ts";
+import { readRoot } from "./root.ts";
 import { Page } from "./simulator.tsx";
 
 // The custom page (ADR 0023). The server computes; the page asks and draws.
@@ -22,7 +15,7 @@ export default function IndependencePage() {
   const [changes, setChanges] = useState<Changes>({});
   const asker = useRef<Asker | null>(null);
 
-  useEffect(() => watchRoot(setRoot), []);
+  useEffect(() => watchRoot(() => setRoot(readRoot())), []);
   useEffect(() => {
     asker.current = createAsker(request, (next) => setOutcome((last) => outcome(last, next)));
     return () => asker.current?.stop();
