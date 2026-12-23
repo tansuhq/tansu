@@ -51,7 +51,7 @@ An operator with a shell on the host resets any account's password from inside t
 docker compose exec tansu node apps/server/dist/src/admin-main.js reset-password <username>
 ```
 
-It prints a new random password once, signs that user out everywhere and turns their second factor (TOTP) off, so the new password alone signs in. Possession of the host is the recovery factor ([security model](security-model.md)). The user should change the password and turn TOTP on again after logging in.
+It prints a new random password once, signs that user out everywhere, revokes their API tokens and turns their second factor (TOTP) off, so the new password alone signs in. Possession of the host is the recovery factor ([security model](security-model.md)). The user should change the password and turn TOTP on again after logging in.
 
 ## Update check
 

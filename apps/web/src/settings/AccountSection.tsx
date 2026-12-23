@@ -10,6 +10,7 @@ import {
   type WebAuthn,
 } from "../auth/passkeys.ts";
 import { browserWebAuthn } from "../auth/webauthn.ts";
+import { TokensSection } from "./TokensSection.tsx";
 import { TotpSection } from "./TotpSection.tsx";
 
 const CONTROL = "h-control border-hairline bg-surface px-2 text-base text-text";
@@ -93,7 +94,7 @@ export function PasskeysView({ state, events }: { state: PasskeysState; events: 
   );
 }
 
-/** Settings → Account: who is signed in, and their passkeys. */
+/** Settings → Account: who is signed in, how they sign in, and their assistants' tokens. */
 export function AccountSection({ username, webauthn = browserWebAuthn }: { username: string; webauthn?: WebAuthn }) {
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(passkeysReducer, { phase: "loading" });
@@ -107,6 +108,9 @@ export function AccountSection({ username, webauthn = browserWebAuthn }: { usern
       <h3 className="text-base">{t("settings.totp.title")}</h3>
       <p className="text-sm text-text-muted">{t("settings.totp.intro")}</p>
       <TotpSection />
+      <h3 className="text-base">{t("settings.tokens.title")}</h3>
+      <p className="text-sm text-text-muted">{t("settings.tokens.intro")}</p>
+      <TokensSection />
     </>
   );
 }

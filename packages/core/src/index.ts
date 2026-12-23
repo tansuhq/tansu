@@ -7,6 +7,18 @@ export {
   listUsers,
   updateUser,
 } from "./auth/admin.ts";
+export {
+  API_TOKEN_DAYS,
+  API_TOKEN_NAME_MAX_LENGTH,
+  API_TOKENS_PER_USER,
+  type ApiTokenDays,
+  ApiTokenError,
+  createApiToken,
+  type ListedApiToken,
+  listApiTokens,
+  resolveApiToken,
+  revokeApiToken,
+} from "./auth/api-tokens.ts";
 export { type Cidr, cidrContains, insideAny, parseAddress, parseCidr } from "./auth/cidr.ts";
 export {
   type ApiEnv,
@@ -42,6 +54,7 @@ export { PASSKEY_OPTIONS_LIMIT } from "./auth/passkeys-http.ts";
 export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordHasher } from "./auth/password.ts";
 export { FailureLimiter } from "./auth/rate-limit.ts";
 export {
+  apiTokens,
   invites,
   loginTickets,
   passkeyChallenges,

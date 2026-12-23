@@ -166,6 +166,36 @@
         "offline": "Il server non risponde. Riprova."
       }
     },
+    "tokens": {
+      "title": "Token per gli assistenti AI",
+      "intro": "Con un token un assistente AI legge i dati di questa istanza tramite MCP, e vede ciò che vedi tu. Non può modificare nulla.",
+      "none": "Nessun token.",
+      "name": "Nome del nuovo token",
+      "namePlaceholder": "Assistente sul portatile",
+      "days": "Durata",
+      "for30": "30 giorni",
+      "for90": "90 giorni",
+      "for365": "Un anno",
+      "forever": "Finché non lo revoco",
+      "create": "Crea un token",
+      "creating": "Creazione…",
+      "revoke": "Revoca",
+      "revokeNamed": "Revoca il token {{name}}",
+      "created": "Creato il {{date}}",
+      "used": "ultimo uso il {{date}}",
+      "neverUsed": "mai usato",
+      "expires": "scade il {{date}}",
+      "expired": "scaduto il {{date}}",
+      "noExpiry": "senza scadenza",
+      "once": "Copia adesso il token {{name}}: lo vedi solo questa volta. Chi lo possiede può leggere i tuoi dati.",
+      "saved": "L'ho copiato",
+      "errors": {
+        "invalid_name": "Dai un nome al token, al massimo 64 caratteri.",
+        "too_many_tokens": "Un account tiene al massimo 20 token. Revocane uno prima.",
+        "no_such_token": "Questo token non esiste più. Ricarica la pagina.",
+        "offline": "Il server non risponde. Riprova."
+      }
+    },
     "catalog": {
       "title": "Plugin disponibili",
       "verified": "Verificato",

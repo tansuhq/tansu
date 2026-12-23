@@ -6,6 +6,7 @@ import { apiErrors, errorBody, type Upload } from "../http-errors.ts";
 import { adminExists, checkSetup, type InstanceSettings, readInstanceSettings, runSetup } from "../setup.ts";
 import { acceptInvite, inviteRole } from "./admin.ts";
 import { userAdminRoutes, userError } from "./admin-http.ts";
+import { apiTokenRoutes } from "./api-tokens-http.ts";
 import { type Cidr, insideAny, parseCidr } from "./cidr.ts";
 import { type PasskeyAvailability, passkeyAvailability } from "./passkeys.ts";
 import { passkeyRoutes } from "./passkeys-http.ts";
@@ -240,6 +241,7 @@ export function createApi({
   const availability: PasskeyAvailability = passkeyAvailability(publicUrl);
   passkeyRoutes(api, { db, availability, now, limits: { byAccount, byAddress }, clientAddress, startSession });
   totpRoutes(api, { db, now, limits: { byAccount, byAddress }, clientAddress, startSession });
+  apiTokenRoutes(api, { db, now });
 
   api.post("/_tansu/logout", async (c) => {
     const token = getCookie(c, cookie);

@@ -1,8 +1,9 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-// Drizzle mirrors of migrations/0001_users_and_sessions.sql and
-// 0004_user_admin.sql, 0005_passkeys.sql and 0006_totp.sql; a test in
-// adapter-node applies the SQL and compares the two.
+// Drizzle mirrors of migrations/0001_users_and_sessions.sql,
+// 0004_user_admin.sql, 0005_passkeys.sql, 0006_totp.sql and
+// 0008_api_tokens.sql; a test in adapter-node applies the SQL and compares
+// the two.
 
 export const ROLES = ["admin", "editor", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
@@ -98,3 +99,22 @@ export const loginTickets = sqliteTable("_tansu_login_tickets", {
     .references(() => users.id, { onDelete: "cascade" }),
   expiresAt: text("expires_at").notNull(),
 });
+
+export const apiTokens = sqliteTable(
+  "_tansu_api_tokens",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** What it opens: `mcp:read` is the only scope there is. */
+    scope: text("scope").notNull(),
+    createdAt: text("created_at").notNull(),
+    /** Null for a token that lasts until it is revoked. */
+    expiresAt: text("expires_at"),
+    lastUsedAt: text("last_used_at"),
+  },
+  (table) => [index("_tansu_api_tokens_user_id").on(table.userId)],
+);
