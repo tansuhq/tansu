@@ -1,0 +1,13 @@
+{
+  "name": "Debts",
+  "errors": {
+    "name": "Enter a name of at most 100 characters.",
+    "taken": "Another debt has this name.",
+    "kind": "Choose a kind.",
+    "terms": "Fill in all the loan's terms, or none of them.",
+    "principal": "Enter an amount greater than zero.",
+    "rate": "Enter a yearly rate from 0% to 100%.",
+    "instalments": "Enter a whole number of monthly instalments, from 1 to 600.",
+    "firstMonth": "Enter the month of the first instalment."
+  }
+}

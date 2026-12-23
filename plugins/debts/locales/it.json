@@ -1,0 +1,13 @@
+{
+  "name": "Debiti",
+  "errors": {
+    "name": "Inserisci un nome di al massimo 100 caratteri.",
+    "taken": "Un altro debito ha già questo nome.",
+    "kind": "Scegli un tipo.",
+    "terms": "Compila tutte le condizioni del prestito, oppure nessuna.",
+    "principal": "Inserisci un importo maggiore di zero.",
+    "rate": "Inserisci un tasso annuo tra 0% e 100%.",
+    "instalments": "Inserisci un numero intero di rate mensili, da 1 a 600.",
+    "firstMonth": "Inserisci il mese della prima rata."
+  }
+}
