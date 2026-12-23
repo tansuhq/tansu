@@ -1,6 +1,7 @@
 import { definePlugin } from "@tansuhq/sdk";
 import { accountStore } from "./accounts.ts";
 import { balanceStore } from "./balances.ts";
+import { exportNetWorth, importNetWorth } from "./data-export.ts";
 import { ingestBalances } from "./ingest.ts";
 import { provideNetWorth } from "./net-worth.ts";
 import { netWorthRoutes } from "./routes.ts";
@@ -18,6 +19,8 @@ export default definePlugin({
     provideNetWorth(api);
     const ingest = ingestBalances(api, changed);
     api.ingest("asset-balances.ingest@1", (batch) => ingest(batch as Parameters<typeof ingest>[0]));
+    api.exportData(() => exportNetWorth(api));
+    api.importData(importNetWorth(api, () => changed()));
     api.routes(netWorthRoutes(accounts, balances));
   },
 });

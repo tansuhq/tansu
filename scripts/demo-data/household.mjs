@@ -2,8 +2,8 @@
 // screenshots, e2e runs and docs. Every name, merchant and amount below was
 // invented for this file; none comes from a real person's records.
 //
-// Rows have the shape of `expenses.ingest@1` and `income.ingest@1`
-// (docs/contracts/v1.md). A month depends only on the seed and on itself, so
+// Rows have the shape of `expenses.ingest@1`, `income.ingest@1` and
+// `asset-balances.ingest@1` (docs/contracts/v1.md). A month depends only on the seed and on itself, so
 // moving `today` forward adds rows and never changes the older ones.
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -128,6 +128,60 @@ const INCOME = [
   { key: "bonus", source: "Year-end bonus", kind: "work", amount: 120_000, months: [12] },
 ];
 
+/**
+ * What they own from `since` on: `worth(age, random)` is the balance `age`
+ * months later, `paid(age)` what they put in. With `every`, someone writes
+ * the balance down only that often.
+ */
+const ACCOUNTS = [
+  {
+    key: "everyday",
+    account: "Everyday account",
+    class: "cash",
+    since: "2020-01",
+    worth: (_age, random) => 340_000 + random() * 190_000,
+  },
+  {
+    key: "savings",
+    account: "Rainy day savings",
+    class: "cash",
+    since: "2020-01",
+    every: 3,
+    worth: (age) => 600_000 + age * 14_000,
+  },
+  {
+    key: "fund",
+    account: "World index fund",
+    class: "investments",
+    since: "2021-03",
+    paid: (age) => 200_000 + age * 25_000,
+    worth: (age, random) => (200_000 + age * 25_000) * (1 + age * 0.0024 + Math.sin(age / 5) * 0.06 + random() * 0.03),
+  },
+  {
+    key: "pension",
+    account: "Lantern pension plan",
+    class: "pension",
+    since: "2020-01",
+    paid: (age) => 300_000 + age * 12_000,
+    worth: (age, random) => (300_000 + age * 12_000) * (1 + age * 0.0015 + random() * 0.01),
+  },
+  {
+    key: "car",
+    account: "Blue hatchback",
+    class: "vehicle",
+    since: "2022-05",
+    worth: (age) => 1_450_000 * 0.985 ** age,
+  },
+  // Valued once a year.
+  {
+    key: "cabin",
+    account: "Cabin by the lake",
+    class: "property",
+    since: "2023-04",
+    worth: (age) => 9_500_000 * 1.015 ** Math.floor(age / 12),
+  },
+];
+
 /** A generator of numbers in [0, 1) that depends only on `text` (FNV-1a into mulberry32). */
 function randomFrom(text) {
   let state = 0x811c9dc5;
@@ -207,6 +261,25 @@ function incomeOf({ year, month }, seed) {
   }));
 }
 
+function balancesOf({ year, month }, seed) {
+  const id = `${pad(year, 4)}-${pad(month)}`;
+  return ACCOUNTS.flatMap(({ key, account, class: assetClass, since, every = 1, paid, worth }) => {
+    const age = (year - Number(since.slice(0, 4))) * 12 + month - Number(since.slice(5));
+    if (age < 0 || age % every !== 0) return [];
+    return [
+      {
+        externalId: `${id}/${key}`,
+        month: id,
+        account,
+        class: assetClass,
+        liquid: ["cash", "investments"].includes(assetClass),
+        balance: Math.round(worth(age, randomFrom(`${seed}/${id}/${key}`))),
+        ...(paid ? { costBasis: paid(age) } : {}),
+      },
+    ];
+  });
+}
+
 /**
  * `months` months of an invented household, the last one being `today`'s,
  * cut at `today` as a month in progress is. The same arguments give the same
@@ -225,5 +298,6 @@ export function household({ today, months = 36, seed = "tansu" }) {
     today,
     expenses: range.flatMap((m) => expensesOf(m, seed)).filter((row) => row.date <= today),
     income: range.flatMap((m) => incomeOf(m, seed)),
+    balances: range.flatMap((m) => balancesOf(m, seed)),
   };
 }

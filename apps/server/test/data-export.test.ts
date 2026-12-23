@@ -128,6 +128,9 @@ describe("the export and import routes on the toy plugins", () => {
       "income.json",
       "income/entries.csv",
       "income/sources.csv",
+      "net-worth.json",
+      "net-worth/accounts.csv",
+      "net-worth/balances.csv",
     ]);
     expect(files.get("greeting-consumer/names.csv")?.split("\r\n")[0]).toBe("id,name,version");
 
