@@ -17,8 +17,9 @@ export {
   type NetWorthSeries,
   netWorthSeries,
 } from "./assets.ts";
-export { ContractError, issuePaths, validatingClient } from "./client.ts";
+export { ContractError, firstAnswer, issuePaths, validatingClient } from "./client.ts";
 export {
+  type Answer,
   type Cardinality,
   type ContractDefinition,
   type ContractImplementation,
@@ -26,6 +27,7 @@ export {
   defineContract,
   type MethodSchemas,
   type MultiClient,
+  type PriorityClient,
   type SingleClient,
 } from "./define.ts";
 export {
@@ -69,6 +71,22 @@ export {
   MAX_INGEST_ROWS,
   type RowProblem,
 } from "./ingestion.ts";
+export {
+  type InstrumentRef,
+  InstrumentRefSchema,
+  type InvestmentKind,
+  InvestmentKindSchema,
+  type InvestmentRow,
+  InvestmentRowSchema,
+  type InvestmentsIngest,
+  investmentsIngest,
+  type PriceHistory,
+  type PricePoint,
+  PricePointSchema,
+  type PriceSeries,
+  PriceSeriesSchema,
+  priceHistory,
+} from "./investments.ts";
 export {
   type DebtScheduleRow,
   DebtScheduleRowSchema,

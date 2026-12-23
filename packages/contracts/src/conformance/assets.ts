@@ -55,7 +55,14 @@ const FIXTURE: AssetsFixture = {
     { name: "Home", class: "property", liquid: false, balances: [{ month: "2030-05", balance: 20_000_000 }] },
   ],
 };
-const EMPTY: AssetsFixture = { today: FIXTURE.today, accounts: [] };
+/** The same months for a provider that only has investments, and always knows what was paid in. */
+const INVESTMENTS: AssetsFixture = {
+  today: FIXTURE.today,
+  accounts: FIXTURE.accounts.map(({ name, balances }) => ({
+    ...{ name, class: "investments", liquid: true },
+    balances: balances.map((row) => ({ costBasis: row.balance, ...row })),
+  })),
+};
 const ALL: MonthRange = { from: "2029-01", to: "2030-12" };
 
 function seriesOf(balances: readonly Recorded[], today: IsoDate, range: MonthRange): AssetMonth[] {
@@ -91,74 +98,84 @@ type Client = MultiClient<AssetBalances>;
 const only = async (client: Client, range: MonthRange): Promise<AssetAccount[]> =>
   (await client.accounts(range)).flatMap(({ result }) => result);
 
-const testCase = (name: string, run: (client: Client) => Promise<void>): ConformanceCase<AssetsFixture, Client> => ({
-  name,
-  fixture: FIXTURE,
-  run,
-});
-
-export const assetBalancesConformance: ConformanceSuite<AssetsFixture, Client> = {
-  contractId: "asset-balances@1",
-  cases: [
-    ...rangeCases<AssetsFixture, Client>(FIXTURE, only),
-    repeatCase<AssetsFixture, Client>(FIXTURE, (client) => only(client, ALL)),
-    {
-      name: "answers an empty store with no accounts",
-      fixture: EMPTY,
-      run: async (client) => expectThat((await only(client, ALL)).length === 0, "nothing is owned"),
-    },
-    testCase("lists each account once, with its class and whether it is liquid", async (client) => {
-      const listed = await only(client, ALL);
-      const line = (account: { name: string; class: AssetClass; liquid: boolean }) =>
-        `${account.name} ${account.class} ${account.liquid}`;
-      expectThat(same(listed.map(line).sort(), FIXTURE.accounts.map(line).sort()), "each account, once");
-      expectThat(new Set(listed.map(({ id }) => id)).size === listed.length, "ids are unique");
-    }),
-    testCase("covers every month from an account's first value to the current one", async (client) => {
-      for (const { name, series } of await only(client, ALL)) {
-        const first = FIXTURE.accounts.find((account) => account.name === name)?.balances[0]?.month as Month;
-        const months = series.map(({ month }) => month);
-        expectThat(same(months, [...monthsInRange({ from: first, to: "2030-07" })]), `${name}: ascending, no gaps`);
-      }
-    }),
-    testCase("carries a value forward and says so", async (client) => {
-      const [cash] = (await only(client, ALL)).filter(({ name }) => name === "Conto & contanti");
-      const got = cash?.series.map(({ month, balance, carried }) => `${month} ${balance} ${carried}`);
-      expectThat(
-        same(got, [
-          "2030-02 120001 false",
-          "2030-03 99999 false",
-          "2030-04 99999 true",
-          "2030-05 99999 true",
-          "2030-06 99999 false",
-          "2030-07 99999 true",
-        ]),
-        "a recorded month is not carried, the ones after it are",
-      );
-    }),
-    testCase("keeps a closed account, at zero", async (client) => {
-      const [closed] = (await only(client, { from: "2030-06", to: "2030-07" })).filter((a) => a.name === "Old savings");
-      expectThat(closed?.series.length === 2 && closed.series.every(({ balance }) => balance === 0), "two zero months");
-    }),
-    testCase("answers a range with exactly its months, balances and cost bases", async (client) => {
-      const reference = assetsFixtureProvider(FIXTURE);
-      const plain = (list: readonly AssetAccount[]) =>
-        list
-          .map(({ name, series }) => ({
-            name,
-            series: series.map((m) => [m.month, m.balance, m.costBasis ?? null, m.carried]),
-          }))
-          .sort((a, b) => (a.name < b.name ? -1 : 1));
-      for (const range of [
-        ALL,
-        // Between two recorded months: the earlier value is carried in.
-        { from: "2030-04", to: "2030-05" },
-        { from: "2029-10", to: "2030-01" },
-        { from: "2030-08", to: "2031-08" },
-      ]) {
-        const want = plain((await reference.accounts(range)) as AssetAccount[]);
-        expectThat(same(plain(await only(client, range)), want), `the accounts from ${range.from} to ${range.to}`);
-      }
-    }),
-  ],
+const suiteOf = (fixture: AssetsFixture): ConformanceSuite<AssetsFixture, Client> => {
+  const testCase = (name: string, run: (client: Client) => Promise<void>): ConformanceCase<AssetsFixture, Client> => ({
+    name,
+    fixture,
+    run,
+  });
+  return {
+    contractId: "asset-balances@1",
+    cases: [
+      ...rangeCases<AssetsFixture, Client>(fixture, only),
+      repeatCase<AssetsFixture, Client>(fixture, (client) => only(client, ALL)),
+      {
+        name: "answers an empty store with no accounts",
+        fixture: { today: fixture.today, accounts: [] },
+        run: async (client) => expectThat((await only(client, ALL)).length === 0, "nothing is owned"),
+      },
+      testCase("lists each account once, with its class and whether it is liquid", async (client) => {
+        const listed = await only(client, ALL);
+        const line = (account: { name: string; class: AssetClass; liquid: boolean }) =>
+          `${account.name} ${account.class} ${account.liquid}`;
+        expectThat(same(listed.map(line).sort(), fixture.accounts.map(line).sort()), "each account, once");
+        expectThat(new Set(listed.map(({ id }) => id)).size === listed.length, "ids are unique");
+      }),
+      testCase("covers every month from an account's first value to the current one", async (client) => {
+        for (const { name, series } of await only(client, ALL)) {
+          const first = fixture.accounts.find((account) => account.name === name)?.balances[0]?.month as Month;
+          const months = series.map(({ month }) => month);
+          expectThat(same(months, [...monthsInRange({ from: first, to: "2030-07" })]), `${name}: ascending, no gaps`);
+        }
+      }),
+      testCase("carries a value forward and says so", async (client) => {
+        const [cash] = (await only(client, ALL)).filter(({ name }) => name === "Conto & contanti");
+        const got = cash?.series.map(({ month, balance, carried }) => `${month} ${balance} ${carried}`);
+        expectThat(
+          same(got, [
+            "2030-02 120001 false",
+            "2030-03 99999 false",
+            "2030-04 99999 true",
+            "2030-05 99999 true",
+            "2030-06 99999 false",
+            "2030-07 99999 true",
+          ]),
+          "a recorded month is not carried, the ones after it are",
+        );
+      }),
+      testCase("keeps a closed account, at zero", async (client) => {
+        const [closed] = (await only(client, { from: "2030-06", to: "2030-07" })).filter(
+          (a) => a.name === "Old savings",
+        );
+        expectThat(
+          closed?.series.length === 2 && closed.series.every(({ balance }) => balance === 0),
+          "two zero months",
+        );
+      }),
+      testCase("answers a range with exactly its months, balances and cost bases", async (client) => {
+        const reference = assetsFixtureProvider(fixture);
+        const plain = (list: readonly AssetAccount[]) =>
+          list
+            .map(({ name, series }) => ({
+              name,
+              series: series.map((m) => [m.month, m.balance, m.costBasis ?? null, m.carried]),
+            }))
+            .sort((a, b) => (a.name < b.name ? -1 : 1));
+        for (const range of [
+          ALL,
+          // Between two recorded months: the earlier value is carried in.
+          { from: "2030-04", to: "2030-05" },
+          { from: "2029-10", to: "2030-01" },
+          { from: "2030-08", to: "2031-08" },
+        ]) {
+          const want = plain((await reference.accounts(range)) as AssetAccount[]);
+          expectThat(same(plain(await only(client, range)), want), `the accounts from ${range.from} to ${range.to}`);
+        }
+      }),
+    ],
+  };
 };
+
+export const assetBalancesConformance = suiteOf(FIXTURE);
+/** For a provider that has only investments, all liquid: the same cases on accounts of that class. */
+export const investmentBalancesConformance = suiteOf(INVESTMENTS);

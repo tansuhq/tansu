@@ -8,8 +8,10 @@ import { expensesIngestConformance } from "./expenses-ingest.ts";
 import { greetingConformance } from "./greeting.ts";
 import { monthlyIncomeConformance } from "./income.ts";
 import { incomeIngestConformance } from "./income-ingest.ts";
+import { investmentsIngestConformance } from "./investments-ingest.ts";
 import { liabilitiesConformance } from "./liabilities.ts";
 import { netWorthSeriesConformance } from "./net-worth.ts";
+import { priceHistoryConformance } from "./prices.ts";
 import type { ConformanceSuite } from "./suite.ts";
 
 export { assetBalancesIngestConformance } from "./asset-balances-ingest.ts";
@@ -18,6 +20,7 @@ export {
   type AssetsFixture,
   assetBalancesConformance,
   assetsFixtureProvider,
+  investmentBalancesConformance,
 } from "./assets.ts";
 export { debtsIngestConformance } from "./debts-ingest.ts";
 export { type ExpensesFixture, expenseTransactionsConformance, monthlyExpensesConformance } from "./expenses.ts";
@@ -26,8 +29,10 @@ export { greetingConformance } from "./greeting.ts";
 export { type IncomeFixture, monthlyIncomeConformance } from "./income.ts";
 export { incomeIngestConformance } from "./income-ingest.ts";
 export { type IngestFixture, type IngestProbe, ingestionCases, type StoredRow } from "./ingestion.ts";
+export { investmentsIngestConformance } from "./investments-ingest.ts";
 export { type LiabilitiesFixture, liabilitiesConformance, liabilitiesFixtureProvider } from "./liabilities.ts";
 export { type NetWorthFixture, netWorthSeriesConformance } from "./net-worth.ts";
+export { type PriceProbe, type PricesFixture, priceHistoryConformance } from "./prices.ts";
 export {
   type ConformanceCase,
   ConformanceError,
@@ -52,6 +57,8 @@ const SUITES: ReadonlyMap<string, ConformanceSuite> = new Map(
       assetBalancesConformance,
       netWorthSeriesConformance,
       assetBalancesIngestConformance,
+      priceHistoryConformance,
+      investmentsIngestConformance,
     ] as unknown as ConformanceSuite[]
   ).map((suite) => [suite.contractId, suite]),
 );

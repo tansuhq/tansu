@@ -2,7 +2,7 @@
 
 From foundations to v1.0.0. Each row below is one future issue: one contract or behaviour, verifiable on its own, sized for one PR of under about 400 changed lines of production code ([process](process.md#backlog)). Titles are written as the PR title will be. `human` marks a slice in an area that needs a human merge.
 
-M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; M3's issues (#157 to #174, [milestone M3](https://github.com/tansuhq/tansu/milestone/3)) were created, in working order, when the maintainer started it, and so were M4's (#208 to #222, [milestone M4](https://github.com/tansuhq/tansu/milestone/4)); each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
+M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; M3's issues (#157 to #174, [milestone M3](https://github.com/tansuhq/tansu/milestone/3)) were created, in working order, when the maintainer started it, and so were M4's (#208 to #222, [milestone M4](https://github.com/tansuhq/tansu/milestone/4)) and M5's (#240 to #250, [milestone M5](https://github.com/tansuhq/tansu/milestone/5)); each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
 
 ## Gates
 
@@ -145,6 +145,11 @@ Done on 23 December 2026. An account that another plugin reports is marked, in `
 | M5-06 | `feat(investments): value the portfolio` | latest price, month-end series, `asset-balances@1` with cost basis | |
 | M5-07 | `feat(investments): add performance and drawdown` | ported metrics with tests | |
 | M5-08 | `feat(investments): add the investment pages and widgets` | holdings, value chart, currency-mismatch warning | |
+| M5-09 | `feat(investments): enter prices by hand` | a price on a date for an instrument no price plugin knows | |
+| M5-10 | `feat(investments): accept ingestion` | `investments.ingest@1` passes conformance | |
+| M5-11 | `feat(investments): export and import investments` | the plugin's tables round-trip; the demo household invests | |
+
+M5-09 to M5-11 were added when the issues were written: parts the docs promise and no slice carried, and prices by hand so that a portfolio has a value without a price plugin. The issues' numbers give the working order.
 
 ## M6: Independence
 
