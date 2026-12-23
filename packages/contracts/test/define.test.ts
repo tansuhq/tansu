@@ -25,6 +25,10 @@ describe("defineContract", () => {
     [{ id: "demo-data", kind: "query", cardinality: "single", methods: { read: method } }, /not name@major/],
     [{ id: "demo@1", kind: "event", cardinality: "single", methods: { read: method } }, /unknown kind/],
     [{ id: "demo@1", kind: "query", cardinality: "many", methods: { read: method } }, /unknown cardinality/],
+    [
+      { id: "demo@1", kind: "query", cardinality: "single", priority: true, methods: { read: method } },
+      /only a multi contract/,
+    ],
     [{ id: "demo@1", kind: "query", cardinality: "single", methods: {} }, /at least one method/],
     [{ id: "demo@1", kind: "query", cardinality: "single", methods: { Read: method } }, /camelCase/],
     [
