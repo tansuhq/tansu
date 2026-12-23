@@ -1,0 +1,38 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "investments:pages.transactions",
+  "filters": [
+    {
+      "id": "period",
+      "input": "month-range",
+      "default": {
+        "last": 12
+      }
+    },
+    {
+      "id": "instrument",
+      "input": "select",
+      "label": "investments:fields.instrument",
+      "options": {
+        "path": "instruments/options"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": "ui/add-transaction.form.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/transactions.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    }
+  ]
+}

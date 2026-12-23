@@ -1,0 +1,40 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "investments:forms.editInstrument",
+  "fields": [
+    {
+      "name": "symbol",
+      "label": "investments:fields.symbol",
+      "input": "text",
+      "required": true,
+      "maxLength": 32,
+      "help": "investments:help.symbol"
+    },
+    {
+      "name": "exchange",
+      "label": "investments:fields.exchange",
+      "input": "text",
+      "maxLength": 4,
+      "help": "investments:help.exchange"
+    },
+    {
+      "name": "name",
+      "label": "investments:fields.name",
+      "input": "text",
+      "maxLength": 100,
+      "help": "investments:help.name"
+    },
+    {
+      "name": "isin",
+      "label": "investments:fields.isin",
+      "input": "text",
+      "maxLength": 12
+    }
+  ],
+  "submit": {
+    "method": "PATCH",
+    "path": "instruments",
+    "label": "investments:actions.edit"
+  }
+}

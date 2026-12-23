@@ -1,0 +1,18 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "investments:forms.removeInstrument",
+  "fields": [
+    {
+      "name": "withRecords",
+      "label": "investments:fields.withRecords",
+      "input": "toggle",
+      "help": "investments:help.withRecords"
+    }
+  ],
+  "submit": {
+    "method": "DELETE",
+    "path": "instruments",
+    "label": "investments:actions.remove"
+  }
+}

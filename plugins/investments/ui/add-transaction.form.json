@@ -1,0 +1,76 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "investments:forms.addTransaction",
+  "fields": [
+    {
+      "name": "instrumentId",
+      "label": "investments:fields.instrument",
+      "input": "select",
+      "required": true,
+      "options": {
+        "path": "instruments/options"
+      },
+      "help": "investments:help.instrument"
+    },
+    {
+      "name": "date",
+      "label": "investments:fields.date",
+      "input": "date",
+      "required": true,
+      "default": "today"
+    },
+    {
+      "name": "kind",
+      "label": "investments:fields.kind",
+      "input": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "buy",
+          "label": "investments:kinds.buy"
+        },
+        {
+          "value": "sell",
+          "label": "investments:kinds.sell"
+        },
+        {
+          "value": "dividend",
+          "label": "investments:kinds.dividend"
+        },
+        {
+          "value": "fee",
+          "label": "investments:kinds.fee"
+        }
+      ],
+      "default": "buy"
+    },
+    {
+      "name": "quantity",
+      "label": "investments:fields.quantity",
+      "input": "number",
+      "min": 0,
+      "help": "investments:help.quantity"
+    },
+    {
+      "name": "amount",
+      "label": "investments:fields.amount",
+      "input": "money",
+      "required": true,
+      "min": 0,
+      "help": "investments:help.amount"
+    },
+    {
+      "name": "fees",
+      "label": "investments:fields.fees",
+      "input": "money",
+      "min": 0,
+      "help": "investments:help.fees"
+    }
+  ],
+  "submit": {
+    "method": "POST",
+    "path": "transactions",
+    "label": "investments:actions.add"
+  }
+}

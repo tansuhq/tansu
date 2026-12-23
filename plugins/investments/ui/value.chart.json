@@ -1,0 +1,37 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "investments:charts.value",
+  "data": {
+    "path": "series/value",
+    "params": {
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "chart": {
+    "kind": "area",
+    "x": {
+      "format": "month"
+    },
+    "y": {
+      "format": "money-compact"
+    },
+    "series": [
+      {
+        "key": "value",
+        "label": "investments:series.value",
+        "role": "ink"
+      },
+      {
+        "key": "cost",
+        "label": "investments:series.cost",
+        "role": "neutral",
+        "kind": "line",
+        "dashed": true
+      }
+    ]
+  },
+  "empty": "investments:empty.holdings"
+}

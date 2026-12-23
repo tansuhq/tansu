@@ -1,5 +1,109 @@
 {
   "name": "Investimenti",
+  "pages": {
+    "overview": "Portafoglio",
+    "transactions": "Operazioni",
+    "prices": "Prezzi",
+    "instruments": "Strumenti"
+  },
+  "kpi": {
+    "value": "Valore del portafoglio",
+    "gain": "Guadagno totale",
+    "return": "Rendimento time-weighted",
+    "drawdown": "Sotto il massimo",
+    "vsLastMonth": "rispetto alla fine del mese scorso"
+  },
+  "charts": {
+    "value": "Valore e costo",
+    "allocation": "Da cosa è composto",
+    "drawdown": "Peggior calo dal massimo, per mese"
+  },
+  "series": {
+    "value": "Valore",
+    "cost": "Costo",
+    "drawdown": "Sotto il massimo"
+  },
+  "kinds": {
+    "buy": "Acquisto",
+    "sell": "Vendita",
+    "dividend": "Dividendo",
+    "fee": "Commissione"
+  },
+  "notes": {
+    "currency": "Prezzo in un'altra valuta: inseriscine uno a mano",
+    "unavailable": "La fonte dei prezzi non risponde",
+    "oversold": "Più unità vendute che comprate: manca un acquisto",
+    "noPrice": "Ancora nessun prezzo: inseriscine uno a mano"
+  },
+  "drawdowns": {
+    "now": "Adesso",
+    "worst": "Il peggiore e il più lungo",
+    "typical": "Giorno tipico (mediana)"
+  },
+  "tables": {
+    "holdings": "Cosa possiedi",
+    "drawdowns": "Cali dal massimo",
+    "transactions": "Operazioni",
+    "prices": "Prezzi inseriti a mano",
+    "instruments": "I tuoi strumenti"
+  },
+  "fields": {
+    "name": "Nome",
+    "symbol": "Simbolo",
+    "exchange": "Borsa",
+    "isin": "ISIN",
+    "instrument": "Strumento",
+    "date": "Data",
+    "kind": "Tipo",
+    "quantity": "Unità",
+    "amount": "Importo",
+    "fees": "Commissioni",
+    "price": "Prezzo",
+    "units": "Unità",
+    "priceDate": "Prezzo del",
+    "cost": "Costo",
+    "value": "Valore",
+    "gain": "Guadagno",
+    "gainRate": "Guadagno %",
+    "note": "Nota",
+    "drawdown": "Calo",
+    "depth": "Profondità",
+    "days": "Giorni",
+    "withRecords": "Elimina anche le sue operazioni e i suoi prezzi"
+  },
+  "help": {
+    "symbol": "Come lo scrive la borsa, senza suffissi.",
+    "exchange": "Il codice di 4 caratteri del mercato (MIC), come XETR per Xetra o XMIL per Milano. Serve a una fonte di prezzi per distinguere un mercato dall'altro.",
+    "name": "Se lo lasci vuoto si usa il simbolo.",
+    "instrument": "Aggiungi i tuoi nella pagina Strumenti.",
+    "quantity": "Quante ne hai comprate o vendute. Lascia vuoto per un dividendo o una commissione.",
+    "amount": "L'intera operazione senza commissioni, il dividendo o la commissione. Per unità ricevute gratis, come in un frazionamento, inserisci un acquisto da zero.",
+    "fees": "Quanto ha trattenuto in più il broker.",
+    "price": "Di una unità, nella valuta di questa istanza. Vale più di ogni altro prezzo per quel giorno.",
+    "withRecords": "Serve solo se lo strumento ha delle operazioni o dei prezzi."
+  },
+  "forms": {
+    "addTransaction": "Aggiungi un'operazione",
+    "editTransaction": "Modifica l'operazione",
+    "removeTransaction": "Elimina l'operazione",
+    "addPrice": "Aggiungi un prezzo",
+    "editPrice": "Modifica il prezzo",
+    "removePrice": "Elimina il prezzo",
+    "addInstrument": "Aggiungi uno strumento",
+    "editInstrument": "Modifica lo strumento",
+    "removeInstrument": "Elimina lo strumento"
+  },
+  "actions": {
+    "add": "Aggiungi",
+    "edit": "Salva",
+    "remove": "Elimina"
+  },
+  "empty": {
+    "holdings": "Ancora niente in portafoglio. Aggiungi uno strumento, poi i suoi acquisti.",
+    "transactions": "Nessuna operazione in questa selezione.",
+    "prices": "Nessun prezzo inserito a mano in questa selezione.",
+    "instruments": "Nessuno strumento. Aggiungi i fondi o le azioni che possiedi."
+  },
   "errors": {
     "symbol": "Inserisci un simbolo di al massimo 32 caratteri.",
     "exchange": "Inserisci il codice di 4 caratteri della borsa, come XETR, oppure lascia vuoto.",

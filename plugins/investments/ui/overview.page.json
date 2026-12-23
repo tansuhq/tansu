@@ -1,0 +1,80 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "investments:pages.overview",
+  "filters": [
+    {
+      "id": "instrument",
+      "input": "select",
+      "label": "investments:fields.instrument",
+      "options": {
+        "path": "instruments/options"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": "ui/value.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 3
+      }
+    },
+    {
+      "block": "ui/gain.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 3
+      }
+    },
+    {
+      "block": "ui/return.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 3
+      }
+    },
+    {
+      "block": "ui/drawdown.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6,
+        "lg": 3
+      }
+    },
+    {
+      "block": "ui/value.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    },
+    {
+      "block": "ui/allocation.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/drawdown.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 8
+      }
+    },
+    {
+      "block": "ui/drawdowns.table.json",
+      "span": {
+        "sm": 12,
+        "lg": 4
+      }
+    },
+    {
+      "block": "ui/holdings.table.json"
+    }
+  ]
+}

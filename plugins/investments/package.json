@@ -25,6 +25,9 @@
     "@tansuhq/sdk": "0.0.0",
     "drizzle-orm": "1.0.0-rc.6"
   },
+  "devDependencies": {
+    "@tansuhq/ui": "0.0.0"
+  },
   "tansu": {
     "manifest": 1,
     "id": "investments",
@@ -41,6 +44,76 @@
       "workerd"
     ],
     "migrations": "migrations",
-    "locales": "locales"
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "overview",
+          "title": "investments:pages.overview",
+          "spec": "ui/overview.page.json"
+        },
+        {
+          "id": "transactions",
+          "title": "investments:pages.transactions",
+          "spec": "ui/transactions.page.json"
+        },
+        {
+          "id": "prices",
+          "title": "investments:pages.prices",
+          "spec": "ui/prices.page.json"
+        },
+        {
+          "id": "instruments",
+          "title": "investments:pages.instruments",
+          "spec": "ui/instruments.page.json"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "value",
+          "title": "investments:kpi.value",
+          "spec": "ui/value.kpi.json",
+          "size": {
+            "w": 4,
+            "h": 2
+          }
+        },
+        {
+          "id": "trend",
+          "title": "investments:charts.value",
+          "spec": "ui/value.chart.json",
+          "size": {
+            "w": 8,
+            "h": 3
+          }
+        }
+      ],
+      "nav": [
+        {
+          "page": "overview",
+          "icon": "chart-line",
+          "weight": 15,
+          "group": "investments:name"
+        },
+        {
+          "page": "transactions",
+          "icon": "list",
+          "weight": 16,
+          "group": "investments:name"
+        },
+        {
+          "page": "prices",
+          "icon": "tag",
+          "weight": 17,
+          "group": "investments:name"
+        },
+        {
+          "page": "instruments",
+          "icon": "briefcase",
+          "weight": 18,
+          "group": "investments:name"
+        }
+      ]
+    }
   }
 }

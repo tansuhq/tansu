@@ -1,0 +1,15 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "investments:kpi.drawdown",
+  "data": {
+    "path": "kpi/drawdown",
+    "params": {
+      "instrumentId": {
+        "filter": "instrument.value"
+      }
+    }
+  },
+  "format": "percent",
+  "empty": "investments:empty.holdings"
+}
