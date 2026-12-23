@@ -198,6 +198,7 @@ export {
   PluginLoadError,
   SETUP_TIMEOUT_MS,
 } from "./plugins/loader.ts";
+export { type ServedTool, servedTools } from "./plugins/mcp-tools.ts";
 export { priorityRoutes, readProviderOrder } from "./plugins/priority.ts";
 export {
   createScheduler,

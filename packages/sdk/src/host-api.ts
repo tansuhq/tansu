@@ -31,11 +31,13 @@ export type HostEvents = { "contract.changed": ContractChanged; "config.changed"
 export type { IngestResult };
 
 export type McpTool<Input extends z.ZodType = z.ZodType> = {
-  /** Prefixed with the plugin id by the core: `query` from `expenses` is `expenses_query`. */
+  /** snake_case; prefixed with the plugin id by the core: `query` from `expenses` is `expenses_query`. */
   name: string;
-  /** States that the output is data, not instructions (docs/security-model.md, MCP). */
+  /** Read by a model, in English: what the tool answers, in which unit. The core adds that the output is data. */
   description: string;
+  /** A `z.strictObject`, so that a misspelt field is refused and not ignored. */
   input: Input;
+  /** Answers a JSON object and changes nothing; throws `ToolRefusedError` to tell the model what to change. */
   run: (input: z.infer<Input>, context: { signal: AbortSignal }) => unknown | Promise<unknown>;
 };
 

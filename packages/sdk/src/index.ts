@@ -73,6 +73,19 @@ export {
   referencedPaths,
   SemverRangeSchema,
 } from "./manifest.ts";
+export {
+  amountText,
+  checkTool,
+  runTool,
+  TOOL_DATA_NOTICE,
+  TOOL_DESCRIPTION_MAX_LENGTH,
+  TOOL_NAME_MAX_LENGTH,
+  TOOL_RESULT_MAX_LENGTH,
+  type ToolOutcome,
+  ToolRefusedError,
+  toolDescription,
+  toolName,
+} from "./mcp.ts";
 export { hasRole, ROLES, requireRole } from "./roles.ts";
 export {
   type Cursor,

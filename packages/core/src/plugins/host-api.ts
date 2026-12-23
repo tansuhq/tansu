@@ -3,6 +3,7 @@ import {
   type ContractChanged,
   checkCadence,
   checkJobName,
+  checkTool,
   createHttpClient,
   type ExportHandler,
   type HostApi,
@@ -140,7 +141,10 @@ export function createHostApi(options: {
       if (typeof job !== "function") throw new TypeError(`${id}: job ${name} has no handler`);
       registrations.schedules.push({ name, cadence: checkCadence(cadence), job });
     }),
-    mcpTool: during("mcpTool", (tool) => registrations.mcpTools.push(tool as McpTool)),
+    mcpTool: during("mcpTool", (tool) => {
+      checkTool(tool as McpTool, registrations.mcpTools);
+      registrations.mcpTools.push(tool as McpTool);
+    }),
     exportData: during("exportData", (handler) => {
       if (typeof handler !== "function") throw new TypeError(`${id}: exportData needs a handler`);
       if (registrations.exporter) throw new Error(`${id}: exportData is registered twice`);

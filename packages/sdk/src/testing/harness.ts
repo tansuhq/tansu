@@ -32,6 +32,7 @@ import type {
 } from "../host-api.ts";
 import { createHttpClient } from "../http.ts";
 import { type PluginManifest, PluginManifestSchema } from "../manifest.ts";
+import { checkTool, runTool, type ToolOutcome } from "../mcp.ts";
 import { hasRole } from "../roles.ts";
 import { isolateTransactions, runTransaction } from "../transaction.ts";
 
@@ -103,6 +104,8 @@ export type Harness = {
   /** The plugin's jobs, with their cadences checked as the server checks them. */
   schedules: ScheduledJob[];
   mcpTools: McpTool[];
+  /** Runs the MCP tool registered as `name` (no prefix), its input and its answer checked as the server checks them. */
+  runTool(name: string, input?: unknown): Promise<ToolOutcome>;
   /** Runs the job named `name` at the clock's time, as the server's scheduler would. */
   runJob(name: string): Promise<void>;
   /** The plugin's export, as the instance's export zip holds it; throws when it registered none. */
@@ -260,7 +263,10 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       if (typeof job !== "function") throw new TypeError(`${id}: job ${name} has no handler`);
       schedules.push({ name, cadence: checkCadence(cadence), job });
     }),
-    mcpTool: during("mcpTool", (tool) => mcpTools.push(tool as McpTool)),
+    mcpTool: during("mcpTool", (tool) => {
+      checkTool(tool as McpTool, mcpTools);
+      mcpTools.push(tool as McpTool);
+    }),
     exportData: during("exportData", (handler) => {
       if (typeof handler !== "function") throw new TypeError(`${id}: exportData needs a handler`);
       if (exporter) throw new Error(`${id}: exportData is registered twice`);
@@ -424,6 +430,11 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
     logs,
     schedules,
     mcpTools,
+    async runTool(name, input) {
+      const tool = mcpTools.find((candidate) => candidate.name === name);
+      if (!tool) throw new Error(`${id}: no MCP tool ${name}`);
+      return runTool(tool, input, { signal: controller.signal });
+    },
     async runJob(name) {
       await scheduled(name).job({ signal: controller.signal, now: new Date(now) });
     },

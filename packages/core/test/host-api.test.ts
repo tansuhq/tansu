@@ -90,7 +90,10 @@ describe("createHostApi", () => {
     });
     expect(() => api.ingest("demo.ingest@1", { ingest: () => 0 } as never)).toThrow(/method release is missing/);
     expect(() => api.provide("demo.ingest@1", { ingest: () => 0 })).toThrow(/use api\.ingest/);
-    api.mcpTool({ name: "q", description: "d", input: {} as never, run: () => null });
+    const tool = { name: "q", description: "d", input: z.strictObject({}), run: () => ({}) };
+    api.mcpTool(tool);
+    expect(() => api.mcpTool(tool)).toThrow(/q is registered twice/);
+    expect(() => api.mcpTool({ ...tool, name: "Q" })).toThrow(/snake_case/);
     expect(registrations.routes).toEqual([mount]);
     expect(registrations.schedules).toHaveLength(1);
     expect(registrations.listeners).toHaveLength(1);
