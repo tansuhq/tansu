@@ -1,10 +1,8 @@
 import { addMonths, MonthSchema, monthsInRange } from "@tansuhq/contracts";
-import type { HostApi } from "@tansuhq/sdk";
+import { chunks, type FormBody, type HostApi, type Refusal } from "@tansuhq/sdk";
 import { and, asc, eq } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
 import { fieldErrors, readSpending, type SpendingFields } from "./fields.ts";
-import type { Body, Refusal } from "./http.ts";
-import { chunks } from "./ingest.ts";
 import { categories, recurring, recurringMonths, transactions } from "./schema.ts";
 
 /** How far back a new template may start: it writes every month since. */
@@ -65,7 +63,7 @@ export function recurringStore(
     if (months.size > 0) changed([...months].sort());
   };
 
-  const readValues = async (body: Body, current?: Template): Promise<Values | Refusal> => {
+  const readValues = async (body: FormBody, current?: Template): Promise<Values | Refusal> => {
     const errors = fieldErrors();
     const spending = await readSpending(body, { find: findCategory }, errors);
     const { day, firstMonth } = body;
@@ -104,7 +102,7 @@ export function recurringStore(
     },
 
     /** Adds a template, and at once the rows of its months up to the current one. */
-    async add(body: Body): Promise<{ id: number } | Refusal> {
+    async add(body: FormBody): Promise<{ id: number } | Refusal> {
       await ready();
       const values = await readValues(body);
       if ("refused" in values) return values;
@@ -117,7 +115,7 @@ export function recurringStore(
     },
 
     /** Changes a template: the rows it wrote stay as they are, the months it now owes are written. */
-    async change({ id, version }: Versioned, body: Body): Promise<Versioned | Refusal> {
+    async change({ id, version }: Versioned, body: FormBody): Promise<Versioned | Refusal> {
       await ready();
       const current = await find(id);
       if (!current) return { refused: "missing" };

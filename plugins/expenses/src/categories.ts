@@ -1,7 +1,5 @@
-import type { HostApi } from "@tansuhq/sdk";
+import { type HostApi, invalid, nameKey, type Refusal } from "@tansuhq/sdk";
 import { and, asc, count, eq, ne } from "drizzle-orm";
-import { invalid, type Refusal } from "./http.ts";
-import { nameKey } from "./names.ts";
 import { categories, flags, recurring, transactions } from "./schema.ts";
 import { STARTER_CATEGORIES } from "./starter-categories.ts";
 
@@ -65,14 +63,14 @@ export function categoryStore(api: Pick<HostApi, "db" | "transaction" | "instanc
 
   const checkEdit = async ({ name, fixed }: Edit, except = 0) => {
     const trimmed = name.trim();
-    if (trimmed === "" || trimmed.length > MAX_NAME) return invalid("name", "categoryName");
+    if (trimmed === "" || trimmed.length > MAX_NAME) return invalid("name", "expenses:errors.categoryName");
     const key = nameKey(trimmed);
     const taken = await db
       .select({ id: categories.id })
       .from(categories)
       .where(and(eq(categories.nameKey, key), ne(categories.id, except)))
       .limit(1);
-    return taken.length > 0 ? invalid("name", "categoryTaken") : { name: trimmed, nameKey: key, fixed };
+    return taken.length > 0 ? invalid("name", "expenses:errors.categoryTaken") : { name: trimmed, nameKey: key, fixed };
   };
 
   return {
@@ -127,11 +125,12 @@ export function categoryStore(api: Pick<HostApi, "db" | "transaction" | "instanc
       const category = await find(id);
       if (!category) return { refused: "missing" };
       if (category.version !== version) return { refused: "stale" };
-      if (moveTo !== null && (moveTo === id || !(await find(moveTo)))) return invalid("moveTo", "categoryTarget");
+      if (moveTo !== null && (moveTo === id || !(await find(moveTo))))
+        return invalid("moveTo", "expenses:errors.categoryTarget");
       if (moveTo === null)
         for (const table of [transactions, recurring]) {
           const used = await db.select({ id: table.id }).from(table).where(eq(table.categoryId, id)).limit(1);
-          if (used.length > 0) return invalid("moveTo", "categoryInUse");
+          if (used.length > 0) return invalid("moveTo", "expenses:errors.categoryInUse");
         }
       const moved = await api.transaction(async (tx) => {
         let rows: { id: number }[] = [];

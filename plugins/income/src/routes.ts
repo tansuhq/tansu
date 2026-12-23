@@ -1,7 +1,15 @@
-import type { HostApi, RouteContext } from "@tansuhq/sdk";
+import {
+  type FormBody,
+  type HostApi,
+  invalidInput,
+  type Refusal,
+  type RouteContext,
+  readBody,
+  refuse,
+  versioned,
+} from "@tansuhq/sdk";
 import { lastMonth, monthlyByKind } from "./charts.ts";
 import { type EntryStore, readEntryQuery } from "./entries.ts";
-import { type Body, invalidInput, type Refusal, readBody, refuse, versioned } from "./http.ts";
 import type { SourceStore } from "./sources.ts";
 
 type App = Parameters<Parameters<HostApi["routes"]>[0]>[0];
@@ -13,14 +21,14 @@ function writeRoutes(
   app: App,
   path: string,
   store: {
-    add(body: Body): Outcome<{ id: number }>;
-    change(row: Row, body: Body): Outcome<Row>;
-    remove(row: Row, body: Body): Outcome<{ id: number }>;
+    add(body: FormBody): Outcome<{ id: number }>;
+    change(row: Row, body: FormBody): Outcome<Row>;
+    remove(row: Row, body: FormBody): Outcome<{ id: number }>;
   },
 ) {
   const answer = (c: RouteContext, result: object | Refusal, status: 200 | 201 = 200) =>
     "refused" in result ? refuse(c, result) : c.json(result, status);
-  const onRow = (write: (row: Row, body: Body) => Outcome<object>) => async (c: RouteContext) => {
+  const onRow = (write: (row: Row, body: FormBody) => Outcome<object>) => async (c: RouteContext) => {
     const body = await readBody(c);
     const row = versioned(body);
     return row ? answer(c, await write(row, body)) : invalidInput(c, "id and version are the row's");

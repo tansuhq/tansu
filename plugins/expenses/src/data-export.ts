@@ -1,9 +1,16 @@
 import { type ExpenseRow, ExpenseRowSchema, MonthSchema } from "@tansuhq/contracts";
-import type { CsvValue, ExportTable, HostApi, ImportResult, PluginExport } from "@tansuhq/sdk";
+import {
+  type CsvValue,
+  chunks,
+  type ExportTable,
+  type HostApi,
+  type ImportResult,
+  nameKey,
+  type PluginExport,
+} from "@tansuhq/sdk";
 import { asc, eq, sql } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
-import { categoryIds, chunks } from "./ingest.ts";
-import { nameKey } from "./names.ts";
+import { categoryIds } from "./ingest.ts";
 import type { RecurringStore } from "./recurring.ts";
 import { categories, recurring, recurringMonths, transactions } from "./schema.ts";
 

@@ -1,5 +1,5 @@
+import { type FormBody, isId } from "@tansuhq/sdk";
 import type { CategoryStore } from "./categories.ts";
-import { type Body, isId } from "./http.ts";
 
 const MAX_TEXT = { merchant: 200, description: 1000 };
 
@@ -25,7 +25,7 @@ export function fieldErrors() {
 
 /** Reads the shared fields of a write; what is wrong goes to `errors`, and then the values must not be used. */
 export async function readSpending(
-  body: Body,
+  body: FormBody,
   { find }: Pick<CategoryStore, "find">,
   errors: ReturnType<typeof fieldErrors>,
 ): Promise<SpendingFields> {

@@ -1,8 +1,6 @@
 import { type IncomeKind, IncomeKindSchema } from "@tansuhq/contracts";
-import type { HostApi } from "@tansuhq/sdk";
+import { type FormBody, type HostApi, invalid, nameKey, type Refusal } from "@tansuhq/sdk";
 import { and, asc, count, eq, ne } from "drizzle-orm";
-import { type Body, invalid, type Refusal } from "./http.ts";
-import { nameKey } from "./names.ts";
 import { entries, sources } from "./schema.ts";
 
 export const MAX_NAME = 100;
@@ -16,18 +14,20 @@ export function sourceStore(api: Pick<HostApi, "db" | "transaction">, changed: (
   const { db } = api;
   const find = async (id: number) => (await db.select().from(sources).where(eq(sources.id, id)).limit(1))[0];
 
-  const readValues = async (body: Body, except = 0) => {
+  const readValues = async (body: FormBody, except = 0) => {
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    if (name === "" || name.length > MAX_NAME) return invalid("name", "sourceName");
+    if (name === "" || name.length > MAX_NAME) return invalid("name", "income:errors.sourceName");
     const kind = IncomeKindSchema.safeParse(body.kind);
-    if (!kind.success) return invalid("kind", "kind");
+    if (!kind.success) return invalid("kind", "income:errors.kind");
     const key = nameKey(name);
     const taken = await db
       .select({ id: sources.id })
       .from(sources)
       .where(and(eq(sources.nameKey, key), ne(sources.id, except)))
       .limit(1);
-    return taken.length > 0 ? invalid("name", "sourceTaken") : { name, nameKey: key, kind: kind.data as IncomeKind };
+    return taken.length > 0
+      ? invalid("name", "income:errors.sourceTaken")
+      : { name, nameKey: key, kind: kind.data as IncomeKind };
   };
 
   return {
@@ -48,7 +48,7 @@ export function sourceStore(api: Pick<HostApi, "db" | "transaction">, changed: (
         .groupBy(sources.id)
         .orderBy(asc(sources.id)),
 
-    async add(body: Body): Promise<{ id: number } | Refusal> {
+    async add(body: FormBody): Promise<{ id: number } | Refusal> {
       const values = await readValues(body);
       if ("refused" in values) return values;
       const [row] = await db.insert(sources).values(values).returning({ id: sources.id });
@@ -56,7 +56,7 @@ export function sourceStore(api: Pick<HostApi, "db" | "transaction">, changed: (
       return row as { id: number };
     },
 
-    async change({ id, version }: Versioned, body: Body): Promise<Versioned | Refusal> {
+    async change({ id, version }: Versioned, body: FormBody): Promise<Versioned | Refusal> {
       if (!(await find(id))) return { refused: "missing" };
       const values = await readValues(body, id);
       if ("refused" in values) return values;
@@ -71,15 +71,15 @@ export function sourceStore(api: Pick<HostApi, "db" | "transaction">, changed: (
     },
 
     /** Deletes a source; one with entries needs `moveTo`, the source that takes them over. */
-    async remove({ id, version }: Versioned, { moveTo = null }: Body): Promise<{ id: number } | Refusal> {
+    async remove({ id, version }: Versioned, { moveTo = null }: FormBody): Promise<{ id: number } | Refusal> {
       const source = await find(id);
       if (!source) return { refused: "missing" };
       if (source.version !== version) return { refused: "stale" };
       if (moveTo !== null && (typeof moveTo !== "number" || moveTo === id || !(await find(moveTo))))
-        return invalid("moveTo", "sourceTarget");
+        return invalid("moveTo", "income:errors.sourceTarget");
       if (moveTo === null) {
         const used = await db.select({ id: entries.id }).from(entries).where(eq(entries.sourceId, id)).limit(1);
-        if (used.length > 0) return invalid("moveTo", "sourceInUse");
+        if (used.length > 0) return invalid("moveTo", "income:errors.sourceInUse");
       }
       await api.transaction(async (tx) => {
         if (moveTo !== null) await tx.update(entries).set({ sourceId: moveTo }).where(eq(entries.sourceId, id));

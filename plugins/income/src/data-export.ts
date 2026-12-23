@@ -1,8 +1,15 @@
 import { IncomeKindSchema, type IncomeRow, IncomeRowSchema } from "@tansuhq/contracts";
-import type { CsvValue, ExportTable, HostApi, ImportResult, PluginExport } from "@tansuhq/sdk";
+import {
+  type CsvValue,
+  chunks,
+  type ExportTable,
+  type HostApi,
+  type ImportResult,
+  nameKey,
+  type PluginExport,
+} from "@tansuhq/sdk";
 import { asc, eq } from "drizzle-orm";
-import { chunks, sourceIds } from "./ingest.ts";
-import { nameKey } from "./names.ts";
+import { sourceIds } from "./ingest.ts";
 import { entries, sources } from "./schema.ts";
 import { MAX_NAME } from "./sources.ts";
 

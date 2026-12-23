@@ -7,12 +7,11 @@ import {
   type MonthStatus,
   monthsInRange,
 } from "@tansuhq/contracts";
-import type { HostApi } from "@tansuhq/sdk";
+import { type HostApi, isId, readCursor } from "@tansuhq/sdk";
 import { asc, eq, sql } from "drizzle-orm";
 import type { CategoryStore } from "./categories.ts";
-import { isId } from "./http.ts";
 import { categories, transactions } from "./schema.ts";
-import { readCursor, type TransactionStore } from "./transactions.ts";
+import type { TransactionStore } from "./transactions.ts";
 
 /** Announces a write to the consumers of both contracts; without `months`, every month may have changed. */
 export const announceChanges = (api: Pick<HostApi, "emit">) => (months?: string[]) => {
@@ -68,7 +67,7 @@ export function provideExpenses(
 ): void {
   const individual: ContractImplementation<ExpenseTransactions> = {
     async list({ from, to, limit, cursor, categoryId, merchant }) {
-      const after = cursor ? readCursor(cursor, "date") : null;
+      const after = cursor ? readCursor(cursor, "text") : null;
       if (cursor && !after) throw new Error("the cursor is not one this list gave");
       const category = categoryId === undefined ? null : Number(categoryId);
       // An id this plugin never gave matches nothing.
