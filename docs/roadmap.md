@@ -2,7 +2,7 @@
 
 From foundations to v1.0.0. Each row below is one future issue: one contract or behaviour, verifiable on its own, sized for one PR of under about 400 changed lines of production code ([process](process.md#backlog)). Titles are written as the PR title will be. `human` marks a slice in an area that needs a human merge.
 
-M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; M3's issues (#157 to #174, [milestone M3](https://github.com/tansuhq/tansu/milestone/3)) were created, in working order, when the maintainer started it; each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
+M1's issues (#5 to #32, [milestone M1](https://github.com/tansuhq/tansu/milestone/1)) were created from this page at the end of Phase 0, so the walking skeleton can start; M2's issues (#71 to #100) were created after gate 1, when the maintainer approved this page; M3's issues (#157 to #174, [milestone M3](https://github.com/tansuhq/tansu/milestone/3)) were created, in working order, when the maintainer started it, and so were M4's (#208 to #222, [milestone M4](https://github.com/tansuhq/tansu/milestone/4)); each later milestone's issues are created when the maintainer starts it. Each issue body names its slice id (`M3-04`), so the two stay linked. A slice that turns out larger is split in its issue, not here.
 
 ## Gates
 
@@ -124,6 +124,12 @@ M3-15 to M3-18 were added when the issues were written: the maintainer asked for
 | M4-09 | `feat(debts): generate amortization schedules` | constant-instalment schedules into the future | |
 | M4-10 | `feat(debts): import schedules` | `debts.ingest@1` passes conformance | |
 | M4-11 | `feat(debts): provide liabilities and pages` | `liabilities@1` passes conformance; balance chart | |
+| M4-12 | `feat(sdk): let a plugin consume a contract it provides` | `net-worth` lists `asset-balances@1` under `provides` and `optional`, and sums its own accounts with everyone else's | |
+| M4-13 | `feat(net-worth): accept ingested balances` | `asset-balances.ingest@1` passes conformance | |
+| M4-14 | `feat(net-worth): export and import balances` | the plugin's tables round-trip; the demo household has accounts | |
+| M4-15 | `feat(debts): export and import loans` | the plugin's tables round-trip; the demo household has a loan | |
+
+M4-12 to M4-15 were added when the issues were written: parts the docs promise and no slice carried. The issues' numbers give the working order.
 
 ## M5: Markets
 

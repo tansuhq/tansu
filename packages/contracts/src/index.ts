@@ -50,7 +50,21 @@ export {
   MAX_INGEST_ROWS,
   type RowProblem,
 } from "./ingestion.ts";
-export { type Money, MoneySchema, roundMinor } from "./money.ts";
+export {
+  type DebtScheduleRow,
+  DebtScheduleRowSchema,
+  type DebtsIngest,
+  debtsIngest,
+  type Liabilities,
+  type Liability,
+  type LiabilityKind,
+  LiabilityKindSchema,
+  type LiabilityMonth,
+  LiabilityMonthSchema,
+  LiabilitySchema,
+  liabilities,
+} from "./liabilities.ts";
+export { type Money, MoneySchema, NonNegativeMoneySchema, roundMinor } from "./money.ts";
 export { type MonthStatus, MonthStatusSchema } from "./monthly.ts";
 export { CONTRACTS } from "./registry.ts";
 export {

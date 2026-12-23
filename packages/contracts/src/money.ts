@@ -13,6 +13,11 @@ export const MoneySchema = z
   .refine(Number.isSafeInteger, { message: "money must be a safe integer of minor units" })
   .transform((value): Money => value || 0);
 
+/** Money that is never below zero: a balance, a payment. */
+export const NonNegativeMoneySchema = MoneySchema.refine((value) => value >= 0, {
+  message: "money must not be negative",
+});
+
 /**
  * Rounds a value derived from rates or prices to minor units, half away
  * from zero. A tie that binary floating point stores a few units in the
