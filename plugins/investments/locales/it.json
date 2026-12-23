@@ -6,7 +6,7 @@
     "isin": "Inserisci un ISIN di 12 caratteri, oppure lascia vuoto.",
     "name": "Inserisci un nome di al massimo 100 caratteri.",
     "taken": "Un altro strumento ha già questo simbolo e questa borsa.",
-    "inUse": "Questo strumento ha delle operazioni. Spunta la casella per eliminarle insieme allo strumento.",
+    "inUse": "Questo strumento ha delle operazioni o dei prezzi. Spunta la casella per eliminarli insieme allo strumento.",
     "instrument": "Scegli uno strumento.",
     "date": "Inserisci una data.",
     "dateAhead": "Questo giorno non è ancora arrivato.",
@@ -15,6 +15,8 @@
     "noUnits": "Un dividendo e una commissione non hanno unità: lascia vuoto.",
     "oversold": "Vendi più unità di quante ne avevi quel giorno.",
     "amount": "Inserisci un importo pari o superiore a zero.",
-    "fees": "Inserisci un importo pari o superiore a zero, oppure lascia vuoto."
+    "fees": "Inserisci un importo pari o superiore a zero, oppure lascia vuoto.",
+    "price": "Inserisci un prezzo maggiore di zero.",
+    "dateTaken": "Questo strumento ha già un prezzo per questo giorno."
   }
 }

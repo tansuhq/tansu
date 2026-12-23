@@ -6,7 +6,7 @@
     "isin": "Enter a 12-character ISIN, or leave it empty.",
     "name": "Enter a name of at most 100 characters.",
     "taken": "Another instrument has this symbol and exchange.",
-    "inUse": "This instrument has transactions. Tick the box to delete them with it.",
+    "inUse": "This instrument has transactions or prices. Tick the box to delete them with it.",
     "instrument": "Choose an instrument.",
     "date": "Enter a date.",
     "dateAhead": "This day has not come yet.",
@@ -15,6 +15,8 @@
     "noUnits": "A dividend and a fee have no units: leave this empty.",
     "oversold": "More units are sold than were held on that day.",
     "amount": "Enter an amount of zero or more.",
-    "fees": "Enter an amount of zero or more, or leave it empty."
+    "fees": "Enter an amount of zero or more, or leave it empty.",
+    "price": "Enter a price greater than zero.",
+    "dateTaken": "This instrument already has a price for this day."
   }
 }

@@ -31,3 +31,13 @@ export const transactions = table("transactions", {
   externalId: text("external_id"),
   version: integer().notNull().default(1),
 });
+
+export const prices = table("prices", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  instrumentId: integer("instrument_id")
+    .notNull()
+    .references(() => instruments.id, { onDelete: "restrict" }),
+  date: text().notNull(),
+  price: real().notNull(), // of one unit, in units of the base currency
+  version: integer().notNull().default(1),
+});

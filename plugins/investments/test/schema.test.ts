@@ -2,7 +2,7 @@ import type { Harness } from "@tansuhq/sdk/testing";
 import { eq } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { instruments, transactions } from "../src/schema.ts";
+import { instruments, prices, transactions } from "../src/schema.ts";
 import { start } from "./helpers.ts";
 
 let harness: Harness;
@@ -30,7 +30,7 @@ const refusal = async (write: PromiseLike<unknown>) => {
 };
 
 describe("the investments tables", () => {
-  it.each([instruments, transactions])("are mirrored by the Drizzle definitions (%#)", (table) => {
+  it.each([instruments, transactions, prices])("are mirrored by the Drizzle definitions (%#)", (table) => {
     const { name, columns, foreignKeys } = getTableConfig(table);
     const sql = harness.sql.all(`PRAGMA table_info(${name})`) as {
       name: string;
@@ -96,6 +96,17 @@ describe("the investments tables", () => {
     await trade(id, { ...row, connector: "csv:other" });
     expect(await refusal(trade(id, row))).toMatch(/UNIQUE/);
     expect(await refusal(trade(id, { connector: "csv:broker" }))).toMatch(/CHECK/);
+  });
+
+  it("hold one price above zero for an instrument and a day", async () => {
+    const { id } = await addInstrument("ACME");
+    const price = (more: Partial<typeof prices.$inferInsert> = {}) =>
+      harness.db.insert(prices).values({ instrumentId: id, date: "2030-04-02", price: 10.1234, ...more });
+    await price();
+    expect(await refusal(price())).toMatch(/UNIQUE/);
+    expect(await refusal(price({ date: "2030-04-03", instrumentId: id + 1 }))).toMatch(/FOREIGN KEY/);
+    for (const wrong of [{ price: 0 }, { price: -1 }, { date: "2030-04" }])
+      expect(await refusal(price({ date: "2030-04-03", ...wrong }))).toMatch(/CHECK/);
   });
 
   it("read an instrument's rows and a range of dates through an index", () => {

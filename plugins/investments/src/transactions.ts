@@ -1,10 +1,4 @@
-import {
-  InvestmentKindSchema,
-  InvestmentRowSchema,
-  IsoDateSchema,
-  MonthSchema,
-  NonNegativeMoneySchema,
-} from "@tansuhq/contracts";
+import { InvestmentKindSchema, InvestmentRowSchema, IsoDateSchema, NonNegativeMoneySchema } from "@tansuhq/contracts";
 import {
   type FormBody,
   type HostApi,
@@ -16,7 +10,8 @@ import {
   type SortKind,
   writeCursor,
 } from "@tansuhq/sdk";
-import { and, asc, desc, eq, gte, isNull, lte, ne, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { type Filter, passes, readFilter } from "./filter.ts";
 import type { InstrumentStore } from "./instruments.ts";
 import { shortfall } from "./position.ts";
 import { instruments, transactions } from "./schema.ts";
@@ -31,25 +26,14 @@ const SORTS = {
 type Sort = keyof typeof SORTS;
 const SORT_KINDS: Record<Sort, SortKind> = { date: "text", amount: "integer", instrument: "text" };
 
-export type TransactionQuery = PageQuery<Sort> & {
-  from: string | null;
-  to: string | null;
-  instrumentId: number | null;
-};
-
-const isMonth = (value: unknown) => MonthSchema.safeParse(value).success;
+export type TransactionQuery = PageQuery<Sort> & Filter;
 
 /** The query string of `GET /transactions`, checked; a string says what is wrong with it. */
 export function readTransactionQuery(query: Record<string, string | undefined>): TransactionQuery | string {
   const page = readPageQuery(query, SORT_KINDS, "date");
   if (typeof page === "string") return page;
-  // A filter left empty is one the user did not set.
-  const given = (name: string) => query[name] || null;
-  const [from, to, instrument] = [given("from"), given("to"), given("instrumentId")];
-  if (![from, to].every((month) => month === null || isMonth(month))) return "from and to are YYYY-MM months";
-  const instrumentId = instrument === null ? null : Number(instrument);
-  if (instrumentId !== null && !isId(instrumentId)) return "instrumentId is an instrument's id";
-  return { ...page, from, to, instrumentId };
+  const filter = readFilter(query);
+  return typeof filter === "string" ? filter : { ...page, ...filter };
 }
 
 type Versioned = { id: number; version: number };
@@ -111,13 +95,11 @@ export function transactionStore(
     and(eq(transactions.id, id), eq(transactions.version, version), isNull(transactions.connector));
 
   return {
-    async list({ sort, direction, limit, after, from, to, instrumentId }: TransactionQuery) {
+    async list({ sort, direction, limit, after, ...filter }: TransactionQuery) {
       const by = SORTS[sort];
       const [order, compare] = direction === "asc" ? [asc, sql.raw(">")] : [desc, sql.raw("<")];
-      const where: (SQL | undefined)[] = [
-        from === null ? undefined : gte(transactions.date, `${from}-01`),
-        to === null ? undefined : lte(transactions.date, `${to}-31`),
-        instrumentId === null ? undefined : eq(transactions.instrumentId, instrumentId),
+      const where = [
+        ...passes(transactions, filter),
         after === null ? undefined : sql`(${by}, ${transactions.id}) ${compare} (${after[0]}, ${after[1]})`,
       ];
       const found = await db
