@@ -34,7 +34,8 @@
     "kind": "domain",
     "provides": [
       "asset-balances@1",
-      "net-worth-series@1"
+      "net-worth-series@1",
+      "asset-balances.ingest@1"
     ],
     "optional": [
       "asset-balances@1",
