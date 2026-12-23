@@ -148,7 +148,7 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
   "spec": 1, "type": "form",
   "title": "expenses:forms.add",
   "fields": [
-    { "name": "date", "label": "expenses:fields.date", "input": "date", "required": true },
+    { "name": "date", "label": "expenses:fields.date", "input": "date", "required": true, "default": "today" },
     { "name": "amount", "label": "expenses:fields.amount", "input": "money", "required": true },
     { "name": "categoryId", "label": "expenses:fields.category", "input": "select", "options": { "path": "categories/options" } },
     { "name": "merchant", "label": "expenses:fields.merchant", "input": "text", "maxLength": 120 }
@@ -158,10 +158,10 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 ```
 
 - Inputs: `text`, `textarea`, `number`, `money` (entered in major units, sent as minor units), `percent` (entered as `12,5`, sent as `0.125`), `date`, `month`, `select` (static `options` as `{ value, label }[]` with i18n labels, or `{ path }` returning `{ value, label }[]` of user data), `toggle`.
-- Field properties: `name` (the body's key; not `id` or `version`, which the shell sends itself), `label`, `input`, and optionally `required`, `help` (an i18n key), `maxLength` (`text`, `textarea`), `min` and `max` (`number`, `money`, `percent`, in the units sent: minor units, a rate). `options` belongs to a `select` and only to it. At most 24 fields, and at least one unless the submit is a `DELETE`; 100 static options, 1,000 loaded ones.
+- Field properties: `name` (the body's key; not `id` or `version`, which the shell sends itself), `label`, `input`, and optionally `required`, `help` (an i18n key), `maxLength` (`text`, `textarea`), `min` and `max` (`number`, `money`, `percent`, in the units sent: minor units, a rate). `options` belongs to a `select` and only to it. `default` is what a new row starts with: `"today"` for a `date`, `"this-month"` for a `month`, both in the instance's time zone, or an option's value for a `select` with static options; an edit form ignores it. At most 24 fields, and at least one unless the submit is a `DELETE`; 100 static options, 1,000 loaded ones.
 - What the user types: a number with `.` or `,` before the decimals and no grouping; money with no more decimals than the currency has, converted exactly. The shell checks every field before sending and marks what is wrong with its own `validation.*` messages. An empty optional field is sent as `null`; a toggle is always `true` or `false`; a select sends its option's `value` with its own type.
 - The shell sends JSON with `Content-Type: application/json` to `submit.path` under the plugin's API, with `submit.method` (`POST`, `PUT`, `PATCH` or `DELETE`). In an edit form it includes the row's `id` and `version`.
-- Responses: `2xx` confirms, clears the form, and refetches every block on the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields (the plugin's keys, or the shell's `validation.*`); anything else shows the error's `message`, or a generic one.
+- Responses: `2xx` confirms, starts the form again from its defaults, and refetches every block on the page; `409` says the row changed elsewhere and offers to reload; `422 { "error": { "code": "validation", "fields": { "<name>": "<i18n key>" } } }` marks the fields (the plugin's keys, or the shell's `validation.*`); anything else shows the error's `message`, or a generic one.
 - `DELETE` submits ask for confirmation first, except in a table's `remove` dialog, which is one.
 - A form is a page block, never a Home widget.
 

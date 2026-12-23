@@ -7,7 +7,8 @@
       "name": "month",
       "label": "income:fields.month",
       "input": "month",
-      "required": true
+      "required": true,
+      "default": "this-month"
     },
     {
       "name": "sourceId",

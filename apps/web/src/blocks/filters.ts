@@ -11,12 +11,16 @@ const MONTH = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 export const isMonth = (text: string): boolean => MONTH.test(text);
 const MAX_VALUE = 256;
 
-/** The month it is at `now` in the instance's time zone, `YYYY-MM`. */
-export function currentMonth(now: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).formatToParts(now);
+/** The day it is at `now` in the instance's time zone, `YYYY-MM-DD`. */
+export function currentDay(now: Date, timeZone: string): string {
+  const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const parts = format.formatToParts(now);
   const part = (type: string) => parts.find((each) => each.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}`;
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
+
+/** The month it is at `now` in the instance's time zone, `YYYY-MM`. */
+export const currentMonth = (now: Date, timeZone: string): string => currentDay(now, timeZone).slice(0, 7);
 
 /** The month `count` months before `month`. */
 function monthsBefore(month: string, count: number): string {

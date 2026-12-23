@@ -65,6 +65,7 @@ export function Shell({
     currency: catalog.instance.baseCurrency,
     currencyExponent: catalog.instance.currencyExponent,
     language: i18n.language,
+    timeZone: catalog.instance.timeZone,
   };
   return (
     <FormatContext value={format}>

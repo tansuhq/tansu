@@ -108,6 +108,8 @@ export const FormFieldSchema = z
     options: z
       .union([z.array(OptionSchema).min(1).max(MAX_OPTIONS), z.strictObject({ path: DataPathSchema })])
       .optional(),
+    /** What a new row starts with: `today` for a date, `this-month` for a month, a value for static options. */
+    default: OptionSchema.shape.value.optional(),
     help: SpecKeySchema.optional(),
   })
   .check((ctx) => {
@@ -122,6 +124,13 @@ export const FormFieldSchema = z
     if ((field.min !== undefined || field.max !== undefined) && !numeric)
       issue("min", "only for number, money and percent");
     if (field.min !== undefined && field.max !== undefined && field.min > field.max) issue("max", "below min");
+    const starts: Partial<Record<Input, readonly unknown[]>> = {
+      date: ["today"],
+      month: ["this-month"],
+      select: Array.isArray(field.options) ? field.options.map(({ value }) => value) : [],
+    };
+    if (field.default !== undefined && !starts[field.input]?.includes(field.default))
+      issue("default", "today for a date, this-month for a month, or one of a select's static options");
   });
 export type FormField = z.infer<typeof FormFieldSchema>;
 
