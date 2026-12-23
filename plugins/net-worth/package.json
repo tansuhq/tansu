@@ -33,7 +33,12 @@
     "id": "net-worth",
     "kind": "domain",
     "provides": [
-      "asset-balances@1"
+      "asset-balances@1",
+      "net-worth-series@1"
+    ],
+    "optional": [
+      "asset-balances@1",
+      "liabilities@1"
     ],
     "runtimes": [
       "node",
