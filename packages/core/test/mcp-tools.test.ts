@@ -18,9 +18,11 @@ describe("servedTools", () => {
       plugin("plain", "ready", []),
     ]);
     expect(tools.map(({ name, pluginId }) => [name, pluginId])).toEqual([
+      ["tansu_tables", "tansu"],
+      ["tansu_table", "tansu"],
       ["expenses_query", "expenses"],
       ["net-worth_query", "net-worth"],
     ]);
-    expect(tools[0]?.description).toBe(`Finds rows. ${TOOL_DATA_NOTICE}`);
+    expect(tools[2]?.description).toBe(`Finds rows. ${TOOL_DATA_NOTICE}`);
   });
 });

@@ -204,6 +204,8 @@ Take the numbers from the function or the contract that the plugin's page uses, 
 
 `api.exportData(handler)` registers the plugin's part of the instance's export. The handler gets `{ signal }` and returns a list of tables, each either `{ name, format: "csv", rows }`, with flat rows of strings, numbers, booleans or `null`, or `{ name, format: "json", data }` for anything nested. A name is 1 to 64 of `a-z`, `0-9`, `_` and `-`, unique in the plugin. Money stays in minor units as an integer, as stored.
 
+The same tables are what an AI assistant reads through the core's own tools, `tansu_tables` and `tansu_table`, a page of rows at a time and with any role. Export nothing that a viewer may not see: no secret, no setting.
+
 Settings → Backups → Download the export (`GET /api/_tansu/export`, admin only) runs every ready plugin's handler, each with 60 seconds, and answers a zip:
 
 - `<plugin id>/<table>.csv`: RFC 4180, CRLF line ends, a header with every key in the order the rows first use them. A string that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so a spreadsheet shows it as text instead of running it (CSV injection); numbers are written as they are.
