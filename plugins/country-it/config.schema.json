@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "regionalSurtax": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^\\s*(\\d{1,9}([.,]\\d{1,2})?\\s*:\\s*)?\\d{1,2}([.,]\\d{1,4})?\\s*%?\\s*$"
+      },
+      "maxItems": 12,
+      "x-tansu-label": "country-it:settings.regionalSurtax",
+      "x-tansu-help": "country-it:settings.regionalSurtaxHelp",
+      "x-tansu-order": 1
+    },
+    "municipalSurtax": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^\\s*(\\d{1,9}([.,]\\d{1,2})?\\s*:\\s*)?\\d{1,2}([.,]\\d{1,4})?\\s*%?\\s*$"
+      },
+      "maxItems": 12,
+      "x-tansu-label": "country-it:settings.municipalSurtax",
+      "x-tansu-help": "country-it:settings.municipalSurtaxHelp",
+      "x-tansu-order": 2
+    }
+  }
+}
