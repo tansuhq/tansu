@@ -3,6 +3,17 @@
 // state and no I/O, so a custom page can bundle it too.
 export { type Delimiter, decodeText, parseCsv } from "./csv.ts";
 export {
+  DATASET_IDS,
+  DATASETS,
+  type Dataset,
+  type DatasetId,
+  datasetOf,
+  type Field,
+  type FieldKind,
+} from "./datasets.ts";
+export { type MappedRow, type MappedTable, mapTable, type Problem } from "./map.ts";
+export { columnsOf, type FieldSource, type Mapping, MappingSchema } from "./mapping.ts";
+export {
   type Cell,
   isBlank,
   type Notation,
