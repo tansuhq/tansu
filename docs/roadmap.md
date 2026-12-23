@@ -151,7 +151,7 @@ Done on 23 December 2026. An account that another plugin reports is marked, in `
 
 M5-09 to M5-11 were added when the issues were written: parts the docs promise and no slice carried, and prices by hand so that a portfolio has a value without a price plugin. The issues' numbers give the working order.
 
-Done on 23 December 2026. `yahoo-prices` ships switched off, because Yahoo's terms refuse automated collection without permission ([AR-11](architecture/accepted-risks.md#ar-11-yahoo-prices-reads-an-undocumented-endpoint-that-yahoos-terms-do-not-open-to-it)); it was built on fixtures and has not yet run against Yahoo.
+Done on 23 December 2026. `yahoo-prices` ships switched off, because Yahoo's terms refuse automated collection without permission ([AR-11](architecture/accepted-risks.md#ar-11-yahoo-prices-reads-an-undocumented-endpoint-that-yahoos-terms-do-not-open-to-it)); it was built on fixtures, then tried against Yahoo the same day on four exchanges (Nasdaq, Milan, Xetra, London) and needed no fix.
 
 ## M6: Independence
 

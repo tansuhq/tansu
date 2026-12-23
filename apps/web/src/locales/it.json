@@ -511,7 +511,7 @@
   },
   "setup": {
     "title": "Configura Tansu",
-    "intro": "Crea l'account amministratore e scegli come questa istanza mostra importi e date. Le impostazioni dell'istanza si possono cambiare in seguito.",
+    "intro": "Crea l'account amministratore e scegli come questa istanza mostra importi e date. Scegli con cura la valuta e il fuso orario: questa versione non permette di cambiarli dopo.",
     "code": "Codice di configurazione",
     "codeHelp": "Lo ha impostato chi gestisce questo server. Senza, nessuno può creare l'amministratore.",
     "username": "Nome utente dell'amministratore",

@@ -43,7 +43,7 @@ Entry numbers are stable. An allowlisted dependency-audit advisory gets an entry
 
 - **Risk.** Every PR, a docs-only one included, runs every required job: CI minutes and wait time grow with the job count.
 - **Why accepted.** GitHub treats a required check skipped by a path filter as passed, so a path filter on a required job opens a gap.
-- **Limits.** Jobs cancel superseded runs; the Phase 0 jobs take seconds. Only `actionlint`, which is not required, is path-filtered.
+- **Limits.** Jobs cancel superseded runs; the cheap ones take seconds. Only `actionlint`, which is not required, is path-filtered.
 - **Trigger.** The median PR wait for required checks passes ten minutes; then split each heavy job into a cheap always-run gate and a filtered worker.
 
 ## AR-7. The DCO check skips GitHub App authors by address
