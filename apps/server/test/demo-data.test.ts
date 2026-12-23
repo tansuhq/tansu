@@ -39,6 +39,17 @@ describe("the demo household", () => {
     harness.close();
   });
 
+  it("imports into the net-worth plugin, accounts with their class included", async () => {
+    const file = JSON.parse(cli("--plugin", "net-worth").stdout);
+    const dir = join(root, "plugins/net-worth");
+    const harness = await createHarness({ dir, plugin: await pluginAt(dir) });
+    const [accounts, balances] = file.tables.map(({ rows }: { rows: unknown[] }) => rows.length);
+    expect(accounts).toBe(6);
+    expect(await harness.runImport(file)).toEqual({ inserted: accounts + balances, updated: 0, skipped: 0 });
+    expect(await harness.runImport(file)).toEqual({ inserted: 0, updated: 0, skipped: balances });
+    harness.close();
+  });
+
   it("refuses a plugin it has no file for", () => {
     const { status, stderr } = cli("--plugin", "weather");
     expect(status).toBe(1);

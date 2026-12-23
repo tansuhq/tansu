@@ -34,6 +34,7 @@ describe("the synthetic household", () => {
     const older = (rows) => rows.filter((row) => (row.month ?? monthOf(row)) < "2031-05");
     assert.deepEqual(older(later.expenses), older(data.expenses));
     assert.deepEqual(older(later.income), older(data.income));
+    assert.deepEqual(older(later.balances), older(data.balances));
   });
 
   it("has rows the ingestion contracts accept", () => {
@@ -49,7 +50,12 @@ describe("the synthetic household", () => {
       assert.match(row.month, /^\d{4}-(0[1-9]|1[0-2])$/);
       assert.equal(row.kind, "work");
     }
-    for (const rows of [data.expenses, data.income])
+    for (const row of data.balances) {
+      for (const amount of [row.balance, row.costBasis ?? 0]) assert.ok(Number.isSafeInteger(amount) && amount >= 0);
+      assert.ok(["cash", "investments", "pension", "property", "vehicle"].includes(row.class));
+      assert.equal(typeof row.liquid, "boolean");
+    }
+    for (const rows of [data.expenses, data.income, data.balances])
       assert.equal(new Set(rows.map((row) => row.externalId)).size, rows.length);
   });
 
@@ -64,6 +70,15 @@ describe("the synthetic household", () => {
   it("spends in the starter categories, and in every one of them", () => {
     const used = new Set(data.expenses.map((row) => row.category));
     assert.deepEqual([...used].sort(), STARTER_CATEGORIES.map((starter) => starter.en).sort());
+  });
+
+  it("owns accounts of several classes, one of them written down every third month", () => {
+    const months = (account) => data.balances.filter((row) => row.account === account).map((row) => row.month);
+    assert.equal(new Set(data.balances.map((row) => row.class)).size, 5);
+    assert.equal(months("Everyday account").length, 36);
+    assert.equal(months("Rainy day savings").length, 12);
+    // Nothing before someone opened it.
+    assert.deepEqual(household({ today: "2019-12-31" }).balances, []);
   });
 
   it("is plausible: seasonal, and spends less than it earns over a year", () => {

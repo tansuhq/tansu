@@ -78,22 +78,22 @@ export const ingestBalances =
     };
   };
 
+/** An account as a row that may create it describes it. */
+export type NamedAccount = Pick<AssetBalanceRow, "account" | "class" | "liquid"> & { elsewhereFrom?: string | null };
+
 /**
  * The id of each row's account by its folded name; a name nobody has yet
  * becomes an account as the row describes it. One that exists stays as it is.
  */
-export async function accountIds(
-  tx: HostApi["db"],
-  rows: readonly Pick<AssetBalanceRow, "account" | "class" | "liquid">[],
-): Promise<Map<string, number>> {
+export async function accountIds(tx: HostApi["db"], rows: readonly NamedAccount[]): Promise<Map<string, number>> {
   const known = await tx.select({ id: accounts.id, nameKey: accounts.nameKey }).from(accounts);
   const ids = new Map(known.map((account) => [account.nameKey, account.id]));
-  for (const { account, class: assetClass, liquid = isLiquidClass(assetClass) } of rows) {
+  for (const { account, class: assetClass, liquid = isLiquidClass(assetClass), elsewhereFrom = null } of rows) {
     const key = nameKey(account);
     if (ids.has(key)) continue;
     const [created] = await tx
       .insert(accounts)
-      .values({ name: account, nameKey: key, class: assetClass, liquid })
+      .values({ name: account, nameKey: key, class: assetClass, liquid, elsewhereFrom })
       .returning({ id: accounts.id });
     ids.set(key, (created as { id: number }).id);
   }
