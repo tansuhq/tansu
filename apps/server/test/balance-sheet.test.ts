@@ -2,7 +2,16 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDatabase, readMigrations } from "@tansuhq/adapter-node";
-import { type ApiEnv, CORE_MIGRATIONS_OWNER, type DiscoveredPlugin, loadPlugins, runMigrations } from "@tansuhq/core";
+import {
+  type ApiEnv,
+  CORE_MIGRATIONS_OWNER,
+  type DiscoveredPlugin,
+  loadPlugins,
+  runMigrations,
+  servedTools,
+} from "@tansuhq/core";
+import { runTool } from "@tansuhq/sdk";
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, expect, it } from "vitest";
 import { coreMigrationsDir, coreVersion, PROVISIONAL_INSTANCE } from "../src/boot.ts";
@@ -61,6 +70,7 @@ async function load(...names: string[]) {
   return {
     post,
     host,
+    adapter,
     get: async (path: string) => (await app.request(`/p/${path}`)).json(),
     netWorth: async () => ((await (await app.request("/p/net-worth/kpi/now")).json()) as { value: number }).value,
   };
@@ -133,4 +143,33 @@ it("the independence plugin simulates a life from what the finance plugins know 
   expect(paid(`${year + 4}-01`)).toMatchObject({ pension: 0 });
   expect(paid(`${year + 4}-01`)?.investments).toBeGreaterThan(0);
   expect(paid(`${year + 12}-01`)?.pension).toBeGreaterThan(0);
+});
+
+it("an assistant's raw tables show no secret of a connector and no table of the core", async () => {
+  const { host, adapter, post } = await load("google-sheets", "expenses");
+  await host.setConfig("google-sheets", { serviceAccountKey: "synthetic-key" });
+  await adapter.db.run(
+    sql`INSERT INTO google_sheets_bridges (spreadsheet_id, url, secret, next_secret)
+        VALUES ('sheet-1', 'https://script.google.com/macros/s/x/exec', 'synthetic-secret', 'synthetic-next')`,
+  );
+  await post("expenses/transactions", { date: `${now}-01`, amount: 1_234, categoryId: 1 });
+  const tools = servedTools(host.plugins);
+  const call = async (name: string, input: object) => {
+    const tool = tools.find((served) => served.name === name)?.tool;
+    const answer = tool && (await runTool(tool, input, { signal: AbortSignal.timeout(5000) }));
+    if (!answer?.ok) throw new Error(`${name}: ${answer?.message}`);
+    return answer;
+  };
+  const { value } = await call("tansu_tables", {});
+  const tables = value.tables as { plugin: string; table: string }[];
+  expect(tables.map(({ plugin, table }) => `${plugin}/${table}`).sort()).toEqual([
+    "expenses/categories",
+    "expenses/recurring",
+    "expenses/transactions",
+    "google-sheets/links",
+  ]);
+  const pages = await Promise.all(tables.map(({ plugin, table }) => call("tansu_table", { plugin, table })));
+  const everything = pages.map(({ text }) => text).join();
+  expect(everything).toContain("1234");
+  expect(everything).not.toContain("synthetic");
 });
