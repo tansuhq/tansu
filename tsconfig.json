@@ -47,6 +47,12 @@
       "path": "plugins/greeting-consumer/tsconfig.test.json"
     },
     {
+      "path": "plugins/country-it"
+    },
+    {
+      "path": "plugins/country-it/tsconfig.test.json"
+    },
+    {
       "path": "plugins/debts"
     },
     {

@@ -1,0 +1,14 @@
+import { definePlugin } from "@tansuhq/sdk";
+import { provideIncomeTax } from "./income-tax.ts";
+
+// The Italian country pack (ADR 0012, ADR 0013): the rules other plugins
+// simulate with, and nothing they own. It keeps no tables; the settings are
+// one person's. The laws behind each figure are in docs/rules.md.
+export default definePlugin({
+  setup(api) {
+    provideIncomeTax(api);
+    api.on("config.changed", () => {
+      api.emit("contract.changed", { contractId: "income-tax@1" });
+    });
+  },
+});

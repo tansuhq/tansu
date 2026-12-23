@@ -1,0 +1,22 @@
+{
+  "name": "Italy: taxes and pensions",
+  "tax": {
+    "national": "IRPEF",
+    "deduction": "Deduction for the kind of income",
+    "regional": "Regional surtax",
+    "municipal": "Municipal surtax",
+    "regionalUnset": "Regional surtax not counted: its bands are not in the settings",
+    "municipalUnset": "Municipal surtax not counted: its rate is not in the settings",
+    "regionalInvalid": "Regional surtax not counted: its bands do not read as a scale",
+    "municipalInvalid": "Municipal surtax not counted: its bands do not read as a scale",
+    "latestRules": "With the 2026 rules, the latest this version knows",
+    "earliestRules": "With the 2025 rules, the earliest this version knows",
+    "notEuro": "These rules are in euro, and this instance is not"
+  },
+  "settings": {
+    "regionalSurtax": "Regional surtax",
+    "regionalSurtaxHelp": "One band a line, as your region publishes them. \"15000: 1.23\" is 1.23% on the income up to 15,000 euro; the last line is a rate alone, for all the rest. A single rate is one line.",
+    "municipalSurtax": "Municipal surtax",
+    "municipalSurtaxHelp": "As above, for your municipality. An exemption is a first band at 0, but it then holds for every income, which most municipalities do not grant."
+  }
+}
