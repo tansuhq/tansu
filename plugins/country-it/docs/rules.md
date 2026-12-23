@@ -17,3 +17,7 @@ One person, one kind of income for the whole year, no dependants, no other deduc
 - The bands of the surtaxes are the user's to enter. Until then the answer lists them as not counted.
 - **Left out:** the cash bonuses for low salaries (*trattamento integrativo* and the L. 207/2024 par. 4 sum), which are payments rather than tax; the flat-rate scheme for the self-employed (*regime forfettario*); regions that apply the last band's rate to the whole income; exemptions that end above a threshold.
 - Years after 2026 use 2026's rules. The budget bill for 2027, not yet law when this was written, moves the 33% band up to 55,000 for that year alone.
+
+## Capital gains (`capital-gains-tax@1`)
+
+26%, or 12.5% on Italian government bonds and those treated alike (D.L. 66/2014, art. 3). A fund that holds such bonds pays less than 26% in part; the pack does not split it.

@@ -1,4 +1,5 @@
 import { definePlugin } from "@tansuhq/sdk";
+import { provideCapitalGains } from "./capital-gains.ts";
 import { provideIncomeTax } from "./income-tax.ts";
 
 // The Italian country pack (ADR 0012, ADR 0013): the rules other plugins
@@ -7,6 +8,7 @@ import { provideIncomeTax } from "./income-tax.ts";
 export default definePlugin({
   setup(api) {
     provideIncomeTax(api);
+    provideCapitalGains(api);
     api.on("config.changed", () => {
       api.emit("contract.changed", { contractId: "income-tax@1" });
     });
