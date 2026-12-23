@@ -77,6 +77,7 @@ To write a plugin, read the [plugin guide](docs/plugin-guide.md). Its template, 
 - [Writing a plugin](docs/plugin-guide.md), the [plugin API](docs/plugin-api.md) and [contracts](docs/contracts/v1.md)
 - [Security model](docs/security-model.md)
 - [Operations](docs/operations.md): configuration and environment variables
+- [Hosting Tansu for others](docs/hosting.md)
 - [Connecting an AI assistant](docs/mcp.md)
 - [Roadmap](docs/roadmap.md)
 
