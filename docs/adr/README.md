@@ -37,6 +37,7 @@ A record is never edited to say something new. To change a decision, write a new
 | [0029](0029-server-permission-profile.md) | The server runs under Node's permission model, and npm runs in the supervisor | issues #129 and #130, the maintainer |
 | [0030](0030-mcp-sign-in.md) | An assistant signs in through Tansu's own OAuth server (superseded by 0031) | issue #333, the maintainer |
 | [0031](0031-mcp-api-tokens-only.md) | Assistants use API tokens; Tansu has no OAuth server | the maintainer, after issue #333 |
+| [0032](0032-second-folder-for-backups.md) | The server may also write to one folder for copies of its backups (adds a grant to 0029) | issue #349 |
 
 ## Template
 

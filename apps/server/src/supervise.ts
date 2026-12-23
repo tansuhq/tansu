@@ -22,7 +22,10 @@ try {
 }
 const supervisor = superviseServer({
   command: process.execPath,
-  args: [...serverPermissions(appDir, config.dataDir), fileURLToPath(new URL("./main.js", import.meta.url))],
+  args: [
+    ...serverPermissions(appDir, config.dataDir, config.backupCopyDir),
+    fileURLToPath(new URL("./main.js", import.meta.url)),
+  ],
   readyUrl: `http://127.0.0.1:${config.port}/ready`,
   pluginChange: pendingChangeIn(pluginsDir, npm),
   safeMode: safeModeIn(pluginsDir),

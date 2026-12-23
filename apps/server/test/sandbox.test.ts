@@ -53,6 +53,15 @@ describe("allowedNpmCall", () => {
       "--allow-fs-write=/data",
       "--allow-net",
     ]);
+    expect(serverPermissions("/app", "/data", "/copies")).toEqual([
+      "--permission",
+      "--allow-fs-read=/app",
+      "--allow-fs-read=/data",
+      "--allow-fs-write=/data",
+      "--allow-fs-read=/copies",
+      "--allow-fs-write=/copies",
+      "--allow-net",
+    ]);
   });
 });
 

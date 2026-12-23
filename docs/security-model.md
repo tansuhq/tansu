@@ -31,7 +31,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 - reaching data or actions beyond your role, or without logging in;
 - installing, upgrading or enabling a plugin without being an admin;
 - making the installer run a lifecycle script or accept native code;
-- getting the supervisor to run an npm call the installer does not make, or code in the server process to start a process, load a native addon, or read or write outside what [ADR 0029](adr/0029-server-permission-profile.md) grants;
+- getting the supervisor to run an npm call the installer does not make, or code in the server process to start a process, load a native addon, or read or write outside what [ADR 0029](adr/0029-server-permission-profile.md) and [ADR 0032](adr/0032-second-folder-for-backups.md) grant;
 - getting script to run in the shell from data (a category name, a sheet cell, a CSV field, a price feed) or from a declarative spec;
 - forging a write from another origin;
 - setting the trusted header from outside the configured CIDRs;
@@ -76,7 +76,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 ### Plugins and the supply chain
 
 - Install is admin-only; the dialog states that a plugin gets full access to the data; unverified plugins carry a warning; `verified.json` changes need a human merge.
-- The server runs under Node's permission model ([ADR 0029](adr/0029-server-permission-profile.md)): it can read the app and `TANSU_DATA_DIR`, write `TANSU_DATA_DIR` and use the network, and cannot start a process, load a native addon or start a worker thread. Plugin code runs in it and gets the same profile. npm runs in the supervisor, which accepts only the installer's three exact calls.
+- The server runs under Node's permission model ([ADR 0029](adr/0029-server-permission-profile.md)): it can read the app and `TANSU_DATA_DIR`, write `TANSU_DATA_DIR`, read and write the second folder for backups when one is set ([ADR 0032](adr/0032-second-folder-for-backups.md)), use the network, and cannot start a process, load a native addon or start a worker thread. Plugin code runs in it and gets the same profile. npm runs in the supervisor, which accepts only the installer's three exact calls.
 - `npm install --ignore-scripts` of an exact version, a scan that rejects native code, `tansu theme check` on a theme, `checkPageCss` on a custom page's stylesheet, a lockfile with integrity hashes, a backup, and an offline rollback ([ADR 0022](adr/0022-runtime-plugin-install.md)).
 - The project's own supply chain: every GitHub Action pinned by SHA (rule 8), minimal workflow permissions, a secret scan on every PR (rule 7), Dependabot with a 7-day cooldown, a dependency audit with an allowlist that needs an accepted-risk entry (rule 22), npm publishing through trusted publishing (OIDC) with no long-lived token, and release images built in CI.
 
@@ -96,4 +96,4 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 
 ### Data at rest
 
-The database, backups and exports are plain files on the `/data` volume, readable by whoever controls the host. Tansu does not encrypt them: disk encryption belongs to the host, and a key stored next to the data would protect nothing (AR-9, AR-10).
+The database, backups and exports are plain files on the `/data` volume, readable by whoever controls the host. Tansu does not encrypt them: disk encryption belongs to the host, and a key stored next to the data would protect nothing (AR-10). With `TANSU_BACKUP_COPY_DIR`, copies of the backups lie in a second folder too, unencrypted and readable only by the user Tansu runs as, where the disk or share honours that.

@@ -152,7 +152,11 @@ export {
   type BackupKind,
   type BackupSchedule,
   backupFileName,
+  backupsToCopy,
   backupsToPrune,
+  COPY_FAILURES,
+  type CopyFailure,
+  type CopyRecord,
   checkBackupSchedule,
   DEFAULT_BACKUP_SCHEDULE,
   KEEP_OTHER,
@@ -160,7 +164,9 @@ export {
   newestFirst,
   parseBackupName,
   readBackupSchedule,
+  readCopyRecord,
   writeBackupSchedule,
+  writeCopyRecord,
 } from "./backups.ts";
 export { createLogger, isSensitiveKey, logSink, REDACTED, redact, type StructuredLogger } from "./logger.ts";
 export { createMcp, type McpOptions, TOOL_TIMEOUT_MS } from "./mcp-http.ts";

@@ -28,13 +28,14 @@ An empty value counts as unset: `TANSU_PORT=` in a compose file means the defaul
 | Variable | Default | Accepted values |
 |---|---|---|
 | `TANSU_PORT` | `7070` | A whole number from 1 to 65535: the port the server listens on. |
-| `TANSU_DATA_DIR` | `/data` | An absolute path: the directory that holds the database, installed plugins and backups. The server may write only here ([ADR 0029](adr/0029-server-permission-profile.md)), so it must be a directory of its own: never `/`, the app directory or a parent of it. |
+| `TANSU_DATA_DIR` | `/data` | An absolute path: the directory that holds the database, installed plugins and backups. The server may write only here and in `TANSU_BACKUP_COPY_DIR` ([ADR 0029](adr/0029-server-permission-profile.md)), so it must be a directory of its own: never `/`, the app directory or a parent of it. |
 | `TANSU_PUBLIC_URL` | unset | The address users reach Tansu at, `http` or `https`, with an optional path and no credentials, query or fragment (`https://tansu.example.org`). A trailing slash is dropped. When it is `https`, session cookies are `Secure` ([security model](security-model.md)). Passkeys need it, with `https` and a domain name (or `http://localhost`): its host is the passkeys' relying party, so changing the host later makes the registered passkeys unusable. |
 | `TANSU_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `TANSU_NPM_REGISTRY` | `https://registry.npmjs.org/` | The npm registry plugins install from, `http` or `https`, with an optional path and no credentials, query or fragment (`http://verdaccio:4873/`). A trailing slash is added. The install pipeline and the catalog read package metadata from it, and installs pass it to npm ([plugin API](plugin-api.md#install-upgrade-and-removal)). Behind a proxy, set the usual `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`: the server and npm both follow them. |
 | `TANSU_TRUSTED_HEADER` | unset | The header an authenticating proxy (Authelia, Authentik, oauth2-proxy…) sets to the signed-in username, such as `Remote-User`: letters, digits and hyphens, matched without regard to case. Needs `TANSU_TRUSTED_PROXIES`. The header must name an existing, enabled user; Tansu never creates one from it. |
 | `TANSU_TRUSTED_PROXIES` | unset | The reverse proxies in front of Tansu: a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges (`172.18.0.0/16,::1`). Tansu believes them, and nobody else, about two things: the visitor's address in `X-Forwarded-For`, used only to [count failed logins](#behind-a-reverse-proxy), and, when `TANSU_TRUSTED_HEADER` is set, the signed-in user. It compares the address of the connection itself, and drops the trusted header from every other address before any route sees it. List only the proxy: with the header on, any other client inside these ranges can sign in as anyone. |
 | `TANSU_SETUP_CODE` | unset | 8 to 256 characters. While the instance has no administrator, setup asks for this code and refuses who does not have it. Set it when the address is public before you have opened it; use something random, such as the output of `openssl rand -hex 16`. Once setup is done it has no effect. |
+| `TANSU_BACKUP_COPY_DIR` | unset | An absolute path outside `TANSU_DATA_DIR`: an existing folder, on another disk or a network share, that gets a copy of each scheduled and manual backup ([a second folder](#a-second-folder)). |
 | `TANSU_SAFE_MODE` | `0` | `0` or `1`. With `1`, the server loads the core and the standard plugins only, lists third-party plugins as disabled without running their code, and shows admins a banner ([safe mode](plugin-api.md#safe-mode)). Use it for a plugin that breaks the server some time after its install; unset it and restart to leave. The supervisor sets it on its own when a plugin change and its rollback both fail to boot. |
 | `TANSU_UPDATE_CHECK` | `true` | `true` or `false`. Once a day, and once at the first boot, the server fetches a static file that names the latest release, and Settings → Instance shows whether this version is behind it ([update check](#update-check)). `false` turns the fetch off. |
 
@@ -98,9 +99,29 @@ Every backup is a `VACUUM INTO` copy of the database in `<TANSU_DATA_DIR>/backup
 
 Retention runs after every scheduled or manual backup and after a schedule change. It keeps the newest `keep` scheduled backups (7 by default, 1 to 365) and the newest 10 of each other kind. While a plugin change waits for its restart, every `change` backup stays, since the supervisor may still need it. The newest backup of all is never deleted.
 
-Settings → Backups (admin only) sets the time and `keep`, which are stored as the core's setting `backups`. It also lists the backups and downloads any of them. The routes are `GET /api/_tansu/backups` (`{ backups, schedule }`), `PUT /api/_tansu/backups/schedule` with `{ "time": "HH:MM", "keep": n }` (422 `validation` with `fields`), and `GET /api/_tansu/backups/<name>`, which streams the file as an attachment.
+Settings → Backups (admin only) sets the time and `keep`, which are stored as the core's setting `backups`. It also lists the backups and downloads any of them. The routes are `GET /api/_tansu/backups` (`{ backups, schedule, copy }`), `PUT /api/_tansu/backups/schedule` with `{ "time": "HH:MM", "keep": n }` (422 `validation` with `fields`), and `GET /api/_tansu/backups/<name>`, which streams the file as an attachment.
 
-Backups stay on the same volume as the database (AR-9). Copy `/data/backups` to another disk too, for example with the host's own backup tool. A backup holds everything the database holds, including plugin secrets (AR-10).
+### A second folder
+
+Backups are on the same volume as the database, so losing that disk loses both (AR-9). Set `TANSU_BACKUP_COPY_DIR` to a folder on another disk or a network share, and the server copies its backups there. In a compose file:
+
+```yaml
+    volumes:
+      - tansu-data:/data
+      - /mnt/nas/tansu:/backup-copies
+    environment:
+      TANSU_BACKUP_COPY_DIR: /backup-copies
+```
+
+- After each scheduled or manual backup, the server copies every one the folder lacks, so a share that was away for some days catches up. `change` backups stay in the data directory.
+- The folder keeps as many backups as the data directory does, by the same `keep`. Only files named as scheduled or manual backups are ever deleted there. Give each instance a folder of its own: two in one would delete each other's.
+- A copy is written as `<name>.part` and renamed when complete, readable only by the user Tansu runs as.
+- The folder must exist when the server starts and be writable by uid 1000, the image's user. Tansu does not create it. If a share is not mounted on the host, the host's empty folder gets the copies, and Tansu cannot tell.
+- A copy that fails never fails the backup. Settings → Backups says when the folder last had every backup, and why the last copy failed; the log has `backup copy failed` with a reason (`missing`, `denied`, `full` or `failed`). A copy that takes over 10 seconds goes on in the background.
+
+Without a second folder, copy `/data/backups` with the host's own tool. Each file there is a whole database and does not change once written.
+
+**A backup holds everything the database holds, unencrypted, including the plugins' secrets** (AR-10): an API key, a service account's key. Whoever can read the second folder can read them. Keep it as private as the data directory, or use a disk or share that is encrypted. If a copy gets into the wrong hands, replace those keys at the services they open, and have every user change their password.
 
 ## Download and restore the database
 

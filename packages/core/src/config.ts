@@ -26,6 +26,8 @@ export type Config = {
   trustedProxies: string[];
   /** What the first visitor must type to become the administrator; null asks for nothing. */
   setupCode: string | null;
+  /** A second folder that gets a copy of each backup, outside the data directory; null when unset. */
+  backupCopyDir: string | null;
   /** Safe mode (docs/plugin-api.md): the core and the standard plugins only. */
   safeMode: boolean;
   /** The daily update check (ADR 0015); off with TANSU_UPDATE_CHECK=false. */
@@ -43,6 +45,22 @@ const port = z
   .refine((value) => value >= 1 && value <= 65535);
 
 const absolutePath = z.string().refine((value) => value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value));
+
+/** The parts of an absolute path, with `.` and `..` resolved. */
+function segments(path: string): string[] {
+  const parts: string[] = [];
+  for (const part of path.split(/[\\/]/)) {
+    if (part === "..") parts.pop();
+    else if (part !== "" && part !== ".") parts.push(part);
+  }
+  return parts;
+}
+
+/** Whether two folders are the same, or one holds the other. */
+function overlap(a: string, b: string): boolean {
+  const [short = [], long = []] = [segments(a), segments(b)].sort((x, y) => x.length - y.length);
+  return short.every((part, i) => part === long[i]);
+}
 
 const publicUrl = z.string().transform((value, ctx) => {
   let url: URL;
@@ -116,6 +134,7 @@ const VARIABLES = {
     message: "must have 8 to 256 characters",
     fallback: null,
   },
+  TANSU_BACKUP_COPY_DIR: { schema: absolutePath, message: "must be an absolute path", fallback: null },
   TANSU_SAFE_MODE: {
     schema: z.enum(["0", "1"]).transform((value) => value === "1"),
     message: "must be 0 or 1",
@@ -194,6 +213,9 @@ export function parseConfig(env: Environment): ConfigResult {
   const proxies = values.TANSU_TRUSTED_PROXIES as string[] | null;
   if (header !== null && proxies === null && !errors.some((e) => e.startsWith("TANSU_TRUSTED_PROXIES")))
     errors.push("TANSU_TRUSTED_HEADER is set without TANSU_TRUSTED_PROXIES: list the proxies that may send it");
+  const copyDir = values.TANSU_BACKUP_COPY_DIR as string | null | undefined;
+  if (copyDir && values.TANSU_DATA_DIR && overlap(copyDir, values.TANSU_DATA_DIR as string))
+    errors.push("TANSU_BACKUP_COPY_DIR must be outside TANSU_DATA_DIR, and not a parent of it");
   if (errors.length) return { ok: false, errors, warnings };
   return {
     ok: true,
@@ -206,6 +228,7 @@ export function parseConfig(env: Environment): ConfigResult {
       trustedHeader: header !== null && proxies !== null ? { header, proxies } : null,
       trustedProxies: proxies ?? [],
       setupCode: values.TANSU_SETUP_CODE as string | null,
+      backupCopyDir: values.TANSU_BACKUP_COPY_DIR as string | null,
       safeMode: values.TANSU_SAFE_MODE as boolean,
       updateCheck: values.TANSU_UPDATE_CHECK as boolean,
     },

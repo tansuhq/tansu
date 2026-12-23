@@ -18,6 +18,7 @@ import {
   writeBackupSchedule,
 } from "@tansuhq/core";
 import type { Hono } from "hono";
+import type { BackupCopier } from "./backup-copy.ts";
 
 // The file-system half of backups (M2-10): listing <data>/backups, taking
 // one, pruning by the core's rules, and the admin's routes. The schedule is
@@ -60,15 +61,19 @@ export function createBackupService(options: {
   /** Whether a plugin change waits for its restart: its backup must stay. */
   changePending: () => boolean;
   log: (line: string) => void;
+  /** The copies in a second folder; null when there is none. */
+  copier?: BackupCopier | null;
 }): BackupService {
-  const { database, dir, log } = options;
+  const { database, dir, log, copier = null } = options;
   const service: BackupService = {
     async take(kind) {
       const path = await database.backup(dir, kind);
       const name = basename(path);
+      const { size } = statSync(path);
       await service.prune();
+      await copier?.sync();
       const parsed = parseBackupName(name);
-      return { name, kind, at: parsed?.at ?? new Date().toISOString(), bytes: statSync(path).size };
+      return { name, kind, at: parsed?.at ?? new Date().toISOString(), bytes: size };
     },
     async prune() {
       const { keep } = await readBackupSchedule(database.db);
@@ -83,17 +88,27 @@ export function createBackupService(options: {
 
 /**
  * The admin's backup routes: GET /_tansu/backups lists them with the
- * schedule; POST takes one now; PUT /_tansu/backups/schedule `{ time, keep }`
+ * schedule and how the copies in the second folder went; POST takes one now; PUT /_tansu/backups/schedule `{ time, keep }`
  * stores the schedule and moves the daily job; GET /_tansu/backups/<name>
  * downloads one.
  */
 export function backupRoutes(
   api: Hono<ApiEnv>,
-  options: { db: Database; dir: string; service: BackupService; scheduler: Pick<Scheduler, "setCadence"> },
+  options: {
+    db: Database;
+    dir: string;
+    service: BackupService;
+    copier?: BackupCopier | null;
+    scheduler: Pick<Scheduler, "setCadence">;
+  },
 ): void {
-  const { db, dir, service, scheduler } = options;
+  const { db, dir, service, copier = null, scheduler } = options;
   api.get("/_tansu/backups", requireRole("admin"), async (c) =>
-    c.json({ backups: listBackups(dir), schedule: await readBackupSchedule(db) }),
+    c.json({
+      backups: listBackups(dir),
+      schedule: await readBackupSchedule(db),
+      copy: copier ? await copier.status() : null,
+    }),
   );
   api.post("/_tansu/backups", requireRole("admin"), async (c) => c.json({ backup: await service.take("manual") }, 201));
   api.put("/_tansu/backups/schedule", requireRole("admin"), async (c) => {
@@ -106,6 +121,7 @@ export function backupRoutes(
     await writeBackupSchedule(db, checked.schedule, new Date());
     await scheduler.setCadence(BACKUP_JOB.pluginId, BACKUP_JOB.name, { every: "day", at: checked.schedule.time });
     await service.prune();
+    await copier?.sync();
     return c.json({ schedule: checked.schedule });
   });
   api.get("/_tansu/backups/:name", requireRole("admin"), (c) => {

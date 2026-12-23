@@ -352,7 +352,7 @@
       "failed": "The theme could not be saved: {{message}}"
     },
     "backups": {
-      "intro": "Tansu copies its database every day and keeps the newest copies. It also takes a copy before every plugin change and database upgrade. Backups stay in the data folder: copy them somewhere else too.",
+      "intro": "Tansu copies its database every day and keeps the newest copies. It also takes a copy before every plugin change and database upgrade.",
       "time": "Daily backup at",
       "keep": "Daily backups to keep",
       "save": "Save schedule",
@@ -375,6 +375,19 @@
       "errors": {
         "validation": "Enter a time as HH:MM and a number from 1 to 365.",
         "offline": "The server could not be reached."
+      },
+      "copy": {
+        "off": "Backups stay on the same disk as the data, so losing that disk loses both. Copy them somewhere else too, or have the server do it: see TANSU_BACKUP_COPY_DIR in the operations guide.",
+        "done": "The second folder last had every backup on {{at}}.",
+        "none": "The second folder has no copies yet. The next backup makes them.",
+        "running": "Copying now.",
+        "failed": "The copy to the second folder failed on {{at}}. The backups below are complete.",
+        "reasons": {
+          "missing": "The folder is not there: check that its disk or share is mounted.",
+          "denied": "Tansu may not write in it: check its owner and permissions, and restart Tansu if the folder was created after it started.",
+          "full": "Its disk is full.",
+          "failed": "Its disk or share answered with an error."
+        }
       }
     },
     "restore": {

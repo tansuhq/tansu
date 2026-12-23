@@ -6,6 +6,7 @@ import { BackupsSection, BackupsView } from "../src/settings/BackupsSection.tsx"
 import {
   type Backup,
   type BackupsAction,
+  type BackupsData,
   type BackupsEvents,
   type BackupsState,
   backupHref,
@@ -25,7 +26,7 @@ const backup = (over: Partial<Backup>): Backup => ({
   bytes: 2_400_000,
   ...over,
 });
-const data = { backups: [backup({})], schedule: { time: "03:00", keep: 7 } };
+const data = { backups: [backup({})], schedule: { time: "03:00", keep: 7 }, copy: null };
 const ready = backupsReducer({ phase: "loading" }, { type: "loaded", result: { ok: true, value: data } });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const idle: BackupsEvents = { onEdit: () => {}, onSave: () => {}, onTake: () => {} };
@@ -270,5 +271,39 @@ describe("BackupsView", () => {
       await render(<BackupsView state={{ phase: "failed", code: "forbidden" }} events={idle} instance={instance} />),
     ).toContain('role="alert"');
     expect(await render(<BackupsSection instance={instance} />)).toContain('aria-busy="true"');
+  });
+});
+
+describe("the copies in the second folder", () => {
+  const view = (copy: BackupsData["copy"]) =>
+    render(
+      <BackupsView
+        state={backupsReducer({ phase: "loading" }, { type: "loaded", result: { ok: true, value: { ...data, copy } } })}
+        events={idle}
+        instance={instance}
+      />,
+    );
+
+  it("say when they last held every backup, that one is going on, and why the last one failed", async () => {
+    expect(await view(null)).toContain("Backups stay on the same disk as the data");
+    expect(await view({ copiedAt: null, failed: null, running: true })).toMatch(/has no copies yet.*Copying now\./s);
+    const done = await view({ copiedAt: "2026-12-15T02:00:05.000Z", failed: null, running: false });
+    expect(done).toContain("The second folder last had every backup on ");
+    expect(done).not.toContain('role="alert"');
+    const failed = await view({
+      copiedAt: "2026-12-15T02:00:05.000Z",
+      failed: { at: "2026-12-16T02:00:05.000Z", reason: "full" },
+      running: false,
+    });
+    expect(failed).toMatch(
+      /last had every backup.*role="alert".*The copy to the second folder failed.*Its disk is full\./s,
+    );
+  });
+
+  it("are read again after a backup on demand", () => {
+    const copy = { copiedAt: "2026-12-16T02:00:05.000Z", failed: null, running: false };
+    expect(backupsReducer(ready, { type: "taken", result: { ok: true, value: { ...data, copy } } })).toMatchObject({
+      copy,
+    });
   });
 });

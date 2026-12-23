@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDatabase, readMigrations } from "@tansuhq/adapter-node";
@@ -179,13 +179,13 @@ describe("the backup routes", () => {
     server = undefined;
   });
 
-  async function start() {
+  async function start(backupCopyDir: string | null = null) {
     const base = mkdtempSync(join(tmpdir(), "tansu-backup-routes-"));
     const webRoot = join(base, "web");
     mkdirSync(webRoot);
     writeFileSync(join(webRoot, "index.html"), "<!doctype html><title>t</title>");
     const dataDir = join(base, "data");
-    server = await boot({ dataDir, webRoot, hasher, log: () => {} });
+    server = await boot({ dataDir, webRoot, hasher, backupCopyDir, log: () => {} });
     const booted = server;
     const headers = async (role: "admin" | "editor") => {
       await createUser(booted.database.db, hasher, { username: role, password: "fifteen characters", role });
@@ -249,6 +249,27 @@ describe("the backup routes", () => {
     const editor = await headers("editor");
     expect((await server.app.request("/api/_tansu/backups", { headers: editor })).status).toBe(403);
     expect((await server.app.request(`/api/_tansu/backups/${backup.name}`, { headers: editor })).status).toBe(403);
+  });
+
+  it("copy to the second folder, and tell how it went", async () => {
+    const copies = mkdtempSync(join(tmpdir(), "tansu-copies-"));
+    const { server, headers } = await start(copies);
+    const admin = await headers("admin");
+    const read = async () =>
+      ((await (await server.app.request("/api/_tansu/backups", { headers: admin })).json()) as { copy: unknown }).copy;
+    expect(await read()).toEqual({ copiedAt: null, failed: null, running: false });
+    // A change of schedule copies too: it is how an admin frees a full folder.
+    await server.app.request("/api/_tansu/backups", { method: "POST", headers: admin });
+    await server.app.request("/api/_tansu/backups", { method: "POST", headers: admin });
+    expect(readdirSync(copies)).toHaveLength(2);
+    expect(await read()).toEqual({ copiedAt: expect.any(String), failed: null, running: false });
+    rmSync(join(copies, readdirSync(copies)[0] ?? ""));
+    await server.app.request("/api/_tansu/backups/schedule", {
+      method: "PUT",
+      headers: admin,
+      body: JSON.stringify({ time: "22:45", keep: 3 }),
+    });
+    expect(readdirSync(copies)).toHaveLength(2);
   });
 
   it("keeps pre-change backups while a plugin change waits for its restart", async () => {
