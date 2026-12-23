@@ -3,7 +3,7 @@ import { definePlugin, requireRole } from "@tansuhq/sdk";
 
 // Toy consumer of greeting@1: one route that asks whichever plugin provides
 // the contract, one setting, and the data behind its declarative page and
-// Home widget. It never ships in a release image (M9-05).
+// Home widget. It never ships in a release image (apps/server/Dockerfile).
 
 // Made-up names for the table of greetings: a toy has no data of its own.
 const NAMES: readonly string[] = [
