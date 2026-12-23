@@ -114,7 +114,7 @@ describe("checkTheme", () => {
 
   it("names a token missing from a mode, and a value that does not parse", () => {
     const dir = variant((css) =>
-      css.replace("  --color-focus: #1a1a1a;\n", "").replace("--space-card: 16px", "--space-card: wide"),
+      css.replace(/ {2}--color-focus: .*\n/, "").replace("--space-card: 16px", "--space-card: wide"),
     );
     expect(messages(dir)).toEqual([
       "light: --color-focus is missing",
@@ -126,15 +126,15 @@ describe("checkTheme", () => {
   it("names every contrast pair below its minimum, with the ratio", () => {
     const dir = variant((css) =>
       css
-        .replace("--color-text-muted: #ababab", "--color-text-muted: #666666")
-        .replace("--color-id-9: #868686", "--color-id-9: #bbbbbb"),
+        .replace(/(data-mode="dark"[^}]*--color-text-muted): #\w+/, "$1: #666666")
+        .replace(/--color-id-9: #\w+/, "--color-id-9: #bbbbbb"),
     );
     expect(messages(dir)).toEqual([
-      "light: --color-id-9 on --color-surface is 1.91:1, needs 3:1",
-      "dark: --color-text-muted on --color-background is 3.26:1, needs 4.5:1",
+      "light: --color-id-9 on --color-surface is 1.78:1, needs 3:1",
+      "dark: --color-text-muted on --color-background is 3.24:1, needs 4.5:1",
       "dark: --color-text-muted on --color-surface is 2.96:1, needs 4.5:1",
       "dark: --color-text-muted on --color-surface-raised is 2.63:1, needs 4.5:1",
-      "dark: --color-text-muted on --color-surface-sunken is 3.38:1, needs 4.5:1",
+      "dark: --color-text-muted on --color-surface-sunken is 3.37:1, needs 4.5:1",
     ]);
   });
 
@@ -202,7 +202,7 @@ describe("tansu theme check", () => {
       ),
     ).toBe(0);
     expect(out).toEqual([`${defaultTheme}: valid`]);
-    const bad = variant((css) => css.replace("--color-text: #1a1a1a", "--color-text: #eeeeee"));
+    const bad = variant((css) => css.replace(/--color-text: #\w+/, "--color-text: #eeeeee"));
     expect(
       main(
         ["theme", "check", bad],
