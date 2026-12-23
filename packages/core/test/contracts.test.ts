@@ -59,6 +59,14 @@ describe("register", () => {
       /not a contract this core knows/,
     ],
     [
+      "a single contract it also reads",
+      () => {
+        const plugin = { ...provider("a", "standard", []), manifest: manifest(["counter@1"], [], ["counter@1"]) };
+        broker().broker.register(plugin, "counter@1", { count: () => 1 }, "provide");
+      },
+      /single provider: it cannot be in both provides and optional/,
+    ],
+    [
       "ingest through provide",
       () =>
         broker().broker.register(

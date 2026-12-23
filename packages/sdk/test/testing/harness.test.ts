@@ -181,6 +181,40 @@ describe("createHarness", () => {
     harness.close();
   });
 
+  it("answers a multi contract the plugin provides and reads with the plugin itself, then the fake", async () => {
+    const root = mkdtempSync(join(tmpdir(), "harness-"));
+    const write = (own: string) =>
+      writeFileSync(
+        join(root, "package.json"),
+        JSON.stringify({
+          name: "tansu-plugin-sums",
+          version: "1.0.0",
+          type: "module",
+          license: "MIT",
+          exports: { ".": "./index.js" },
+          engines: { tansu: ">=0.0.0" },
+          tansu: { manifest: 1, id: "sums", kind: "domain", runtimes: ["node"], provides: [own], optional: [own] },
+        }),
+      );
+    const plugin = definePlugin({
+      setup: (api) => api.provide("moon-phase@1", { phase: () => ({ phase: 1 }) }),
+    });
+    const ask = async (providers = {}) => {
+      const harness = await createHarness({ dir: root, plugin, contracts, providers });
+      const moon = harness.api.contracts.get("moon-phase@1") as unknown as { phase(i: unknown): Promise<unknown> };
+      const answer = await moon.phase({ day: "2030-01-15" });
+      harness.close();
+      return answer;
+    };
+    write("moon-phase@1");
+    const own = { provider: "sums", result: { phase: 1 } };
+    expect(await ask()).toEqual([own]);
+    const fake = { "moon-phase@1": { phase: () => ({ phase: 0.5 }) } };
+    expect(await ask(fake)).toEqual([own, { provider: "test-provider", result: { phase: 0.5 } }]);
+    write("tide-log@1");
+    await expect(ask()).rejects.toThrow(/cannot be in both provides and optional/);
+  });
+
   it("refuses what the core would refuse", async () => {
     await expect(createHarness({ dir, plugin: tideLog, contracts })).rejects.toThrow(/tide-tables@1.*fake provider/);
     await expect(createHarness({ dir, plugin: tideLog, providers: tides })).rejects.toThrow(/unknown contract/);

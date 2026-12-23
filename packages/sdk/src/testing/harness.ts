@@ -171,6 +171,10 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
   };
   for (const contractId of [...(manifest.provides ?? []), ...(manifest.requires ?? []), ...(manifest.optional ?? [])])
     contractOf(contractId);
+  const own = (manifest.provides ?? []).find(
+    (contractId) => manifest.optional?.includes(contractId) && contractOf(contractId).cardinality === "single",
+  );
+  if (own) throw new Error(`harness: ${own} has a single provider: it cannot be in both provides and optional`);
   const missing = (manifest.requires ?? []).filter((contractId) => !fakes[contractId]);
   if (missing.length > 0) throw new Error(`harness: ${id} requires ${missing.join(", ")}: pass a fake provider`);
 
@@ -281,8 +285,25 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
       get(contractId) {
         if (!declares("requires", contractId) && !declares("optional", contractId))
           throw new Error(`${id}: does not declare ${contractId} in requires or optional`);
+        const contract = contractOf(contractId);
         const fake = fakes[contractId];
-        return fake ? validatingClient(contractOf(contractId), fake as never, "test-provider") : null;
+        // A plugin that provides a multi contract is one of its providers.
+        const providers = [
+          ...(declares("provides", contractId)
+            ? [validatingClient(contract, provided.get(contractId) as never, id)]
+            : []),
+          ...(fake ? [validatingClient(contract, fake as never, "test-provider")] : []),
+        ];
+        if (providers.length < 2) return providers[0] ?? null;
+        return Object.freeze(
+          Object.fromEntries(
+            Object.keys(contract.methods).map((method) => [
+              method,
+              async (input: unknown) =>
+                (await Promise.all(providers.map((client) => client[method]?.(input) as Promise<unknown[]>))).flat(),
+            ]),
+          ),
+        );
       },
     },
     emit(event, payload) {

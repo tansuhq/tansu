@@ -90,7 +90,7 @@ The `"tansu"` field of `package.json`. The core reads it without running plugin 
 | `kind` | `domain` \| `analysis` \| `connector` \| `country-pack` \| `theme` | yes | The role ([ADR 0007](adr/0007-plugin-roles.md)). |
 | `provides` | contract ids | no | Contracts this plugin implements, e.g. `monthly-expenses@1`. |
 | `requires` | contract ids | no | Contracts without which the plugin cannot work. A missing one disables the plugin and tells the admin what to install. |
-| `optional` | contract ids | no | Contracts that enable part of the plugin. A missing one degrades that part, and the UI says which. |
+| `optional` | contract ids | no | Contracts that enable part of the plugin. A missing one degrades that part, and the UI says which. A `multi` contract may also be in `provides`: the plugin then reads every provider, itself included, as `net-worth` does with `asset-balances@1`. Its provider must not call the contract in turn. |
 | `runtimes` | `("node" \| "workerd")[]` | yes | Where the plugin can run. A plugin that imports `node:*` declares `["node"]`. |
 | `configSchema` | path | no | JSON Schema of the plugin's settings ([below](#configuration)). |
 | `migrations` | path | no | Directory of SQL migrations. Only `domain`, `analysis` and `connector` plugins have tables. |
@@ -343,7 +343,7 @@ import plugin from "../src/index.ts";
 const harness = await createHarness({
   dir: new URL("..", import.meta.url).pathname, // the package root: manifest and migrations
   plugin,
-  providers: { "asset-balances@1": { list: () => ({ balances: [] }) } }, // a fake for every `requires`
+  providers: { "asset-balances@1": { accounts: () => [] } }, // a fake for every `requires`
 });
 const response = await harness.request("/goals"); // /api/p/<id>/goals, as an admin unless `user` says otherwise
 harness.close();

@@ -5,11 +5,13 @@ import { sql } from "drizzle-orm";
 // of every registration, routes at each role rule, and calls across a
 // contract that can fail on either side.
 
+type Parts = { parts(input: { of: string }): Promise<{ result: string[] }[]> };
 type Source = { read(input: { key: unknown }): Promise<{ value: number }> };
 
 export default definePlugin({
   setup(api) {
     api.provide("parity-count@1", { count: ({ month }: { month: string }) => ({ total: month.length }) });
+    api.provide("parity-parts@1", { parts: ({ of }: { of: string }) => [`own ${of}`] });
     api.schedule("hourly", { every: "hour" }, () => {});
     api.schedule("month-end", { every: "month", day: 31, at: "23:30" }, () => {});
     api.on("contract.changed", () => {});
@@ -45,6 +47,11 @@ export default definePlugin({
           outcomes: outcomes.map((o) => (o.status === "fulfilled" ? o.value : (o.reason.code ?? o.reason.message))),
           rows: rows.map((row) => row.v),
         });
+      });
+      // Reads a contract this plugin also provides, from every provider.
+      app.get("/parts", async (c) => {
+        const answers = await (api.contracts.get("parity-parts@1") as Parts).parts({ of: "x" });
+        return c.json(answers.map(({ result }) => result));
       });
       // Calls the source with what the query says, and reports how it went.
       app.get("/source", async (c) => {

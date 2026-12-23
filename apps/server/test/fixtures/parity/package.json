@@ -12,10 +12,14 @@
     "id": "parity",
     "kind": "domain",
     "provides": [
-      "parity-count@1"
+      "parity-count@1",
+      "parity-parts@1"
     ],
     "requires": [
       "parity-source@1"
+    ],
+    "optional": [
+      "parity-parts@1"
     ],
     "runtimes": [
       "node"

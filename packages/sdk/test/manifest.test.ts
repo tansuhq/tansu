@@ -66,6 +66,8 @@ describe("PluginManifestSchema", () => {
     expect(messages(valid())).toEqual([]);
     expect(messages(theme())).toEqual([]);
     expect(messages({ manifest: 1, id: "tiny", kind: "analysis", runtimes: ["node"] })).toEqual([]);
+    const both = { provides: ["asset-balances@1"], optional: ["asset-balances@1"] };
+    expect(messages({ manifest: 1, id: "sums", kind: "domain", runtimes: ["node"], ...both })).toEqual([]);
   });
 
   it.each<[string, Mutate, RegExp]>([
@@ -81,7 +83,8 @@ describe("PluginManifestSchema", () => {
     ["backslash path", (m) => ({ ...m, locales: "locales\\en" }), /^locales: a relative path/],
     ["migrations in a country pack", (m) => ({ ...m, kind: "country-pack" }), /^migrations: only domain/],
     ["theme outside a theme plugin", (m) => ({ ...m, theme: theme().theme }), /^theme: only a theme plugin/],
-    ["contract listed twice", (m) => ({ ...m, optional: ["asset-balances@1"] }), /listed more than once/],
+    ["contract required twice", (m) => ({ ...m, optional: ["asset-balances@1"] }), /^requires: .*again in/],
+    ["contract required and provided", (m) => ({ ...m, provides: ["asset-balances@1"] }), /^requires: .*again in/],
     ["duplicate contract", (m) => ({ ...m, provides: ["a@1", "a@1"] }), /^provides: no duplicates/],
     [
       "page with spec and module",

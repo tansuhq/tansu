@@ -126,10 +126,11 @@ export const PluginManifestSchema = ManifestObjectSchema.superRefine((m, ctx) =>
   if (m.migrations && !WITH_TABLES.has(m.kind))
     issue(["migrations"], "only domain, analysis and connector plugins have tables");
 
-  const declared = [...(m.provides ?? []), ...(m.requires ?? []), ...(m.optional ?? [])];
-  const repeated = declared.filter((id, index) => declared.indexOf(id) !== index);
-  for (const id of new Set(repeated))
-    issue(["requires"], `${id} is listed more than once across provides, requires and optional`);
+  // `provides` with `optional` is allowed: a plugin may read every provider
+  // of a multi contract, itself included. The core refuses it for a single one.
+  const own = m.requires ?? [];
+  for (const id of new Set([...(m.provides ?? []), ...(m.optional ?? [])]))
+    if (own.includes(id)) issue(["requires"], `${id} is listed in requires, and again in provides or optional`);
 
   if (!m.ui) return;
   const pages = m.ui.pages ?? [];
