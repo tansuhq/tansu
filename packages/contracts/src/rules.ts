@@ -70,7 +70,7 @@ export const PensionClaimSchema = z.enum(["earliest", "standard"]);
 export type PensionClaim = z.infer<typeof PensionClaimSchema>;
 
 export const StatePensionSchema = z.object({
-  /** Each one replaces the one before; ascending by `from`. */
+  /** Each one replaces the one before; ascending by `from`; in the prices of `asOf`. */
   payments: z
     .array(z.object({ from: MonthSchema, annualGross: NonNegativeMoneySchema, label: I18nKeySchema }))
     .min(1)
@@ -89,6 +89,7 @@ export const statePensionEstimate = defineContract({
     estimate: {
       input: z.object({
         workEnds: MonthSchema,
+        /** A year, above inflation. */
         salaryGrowth: RateSchema.min(-1).max(1),
         asOf: MonthSchema,
         claim: PensionClaimSchema.default("standard"),

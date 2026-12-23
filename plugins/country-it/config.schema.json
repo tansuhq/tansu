@@ -24,6 +24,63 @@
       "x-tansu-label": "country-it:settings.municipalSurtax",
       "x-tansu-help": "country-it:settings.municipalSurtaxHelp",
       "x-tansu-order": 2
+    },
+    "birthMonth": {
+      "type": "string",
+      "format": "month",
+      "x-tansu-label": "country-it:settings.birthMonth",
+      "x-tansu-help": "country-it:settings.birthMonthHelp",
+      "x-tansu-order": 3
+    },
+    "contributions": {
+      "type": "integer",
+      "minimum": 0,
+      "x-tansu-widget": "money",
+      "x-tansu-label": "country-it:settings.contributions",
+      "x-tansu-help": "country-it:settings.contributionsHelp",
+      "x-tansu-order": 4
+    },
+    "contributionsAt": {
+      "type": "string",
+      "format": "month",
+      "x-tansu-label": "country-it:settings.contributionsAt",
+      "x-tansu-help": "country-it:settings.contributionsAtHelp",
+      "x-tansu-order": 5
+    },
+    "weeks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4000,
+      "x-tansu-label": "country-it:settings.weeks",
+      "x-tansu-help": "country-it:settings.weeksHelp",
+      "x-tansu-order": 6
+    },
+    "yearlySalary": {
+      "type": "integer",
+      "minimum": 0,
+      "x-tansu-widget": "money",
+      "x-tansu-label": "country-it:settings.yearlySalary",
+      "x-tansu-help": "country-it:settings.yearlySalaryHelp",
+      "x-tansu-order": 7
+    },
+    "otherPensions": {
+      "type": "integer",
+      "minimum": 0,
+      "x-tansu-widget": "money",
+      "default": 0,
+      "x-tansu-label": "country-it:settings.otherPensions",
+      "x-tansu-help": "country-it:settings.otherPensionsHelp",
+      "x-tansu-order": 8
+    },
+    "revaluation": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.05,
+      "default": 0.005,
+      "x-tansu-widget": "percent",
+      "x-tansu-label": "country-it:settings.revaluation",
+      "x-tansu-help": "country-it:settings.revaluationHelp",
+      "x-tansu-order": 9
     }
   }
 }
