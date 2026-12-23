@@ -208,6 +208,9 @@ Done on 23 December 2026. Neither way in to Google has met the real one: [ADR 00
 | M8-05 | `feat(investments): add the investments tool` | holdings and performance | |
 | M8-06 | `feat(fi): add the projection tool` | the same numbers as the page | |
 | M8-07 | `feat(core): add the raw-tables tool` | through each plugin's export hook | |
+| M8-08 | `feat(sdk): check and run MCP tools` | one set of rules for a tool, in the core and in the harness | |
+
+M8-08 was added when the issues were written, so that the plugins' tools do not wait for the endpoint, which needs a human merge. The issues' numbers give the working order.
 
 ## M9: Release readiness
 

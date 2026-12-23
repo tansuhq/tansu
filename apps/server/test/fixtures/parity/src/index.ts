@@ -1,5 +1,6 @@
 import { definePlugin, requireRole } from "@tansuhq/sdk";
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 
 // The plugin that goes through both hosts in harness-parity.test.ts: a bit
 // of every registration, routes at each role rule, and calls across a
@@ -15,6 +16,12 @@ export default definePlugin({
     api.schedule("hourly", { every: "hour" }, () => {});
     api.schedule("month-end", { every: "month", day: 31, at: "23:30" }, () => {});
     api.on("contract.changed", () => {});
+    api.mcpTool({
+      name: "echo",
+      description: "Says back the word it is given.",
+      input: z.strictObject({ word: z.string().max(5) }),
+      run: ({ word }) => ({ word }),
+    });
     api.routes((app) => {
       app.get("/read", (c) => c.json({ by: c.get("user").role }));
       app.post("/write", (c) => c.json({ by: c.get("user").role }));

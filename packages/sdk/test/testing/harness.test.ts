@@ -131,6 +131,19 @@ describe("createHarness", () => {
     harness.close();
   });
 
+  it("runs an MCP tool, checking what goes in", async () => {
+    const harness = await createHarness({ dir, plugin: tideLog, contracts, providers: tides });
+    harness.sql.exec("INSERT INTO tide_log_entries (harbour, day, height_cm) VALUES ('Eastmere', '2030-01-01', 40)");
+    expect(await harness.runTool("tides", { harbour: "Eastmere" })).toMatchObject({
+      ok: true,
+      value: { harbour: "Eastmere", tides: 1 },
+    });
+    expect(await harness.runTool("tides", { harbour: "Nowhere" })).toMatchObject({ code: "refused" });
+    expect(await harness.runTool("tides")).toMatchObject({ code: "invalid_input" });
+    await expect(harness.runTool("waves")).rejects.toThrow(/no MCP tool waves/);
+    harness.close();
+  });
+
   it("tells when a job would next run, from its fixed clock and the instance's time zone", async () => {
     const harness = await createHarness({
       dir,
