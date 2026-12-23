@@ -60,6 +60,8 @@ describe("the net-worth tables", () => {
     expect(await refusal(addAccount(" SOCIETÀ "))).toMatch(/UNIQUE.*name_key/);
     const odd = { name: "Odd", nameKey: "odd", class: "crypto" as never, liquid: true };
     expect(await refusal(harness.db.insert(accounts).values(odd))).toMatch(/CHECK/);
+    const vague = { name: "Vague", nameKey: "vague", class: "cash" as const, liquid: true, elsewhereFrom: "2030" };
+    expect(await refusal(harness.db.insert(accounts).values(vague))).toMatch(/CHECK/);
   });
 
   it("keep an account that has balances, and refuse one that does not exist", async () => {

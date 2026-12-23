@@ -7,6 +7,7 @@
     "balance": "Inserisci un importo pari o superiore a zero.",
     "class": "Scegli una classe.",
     "costBasis": "Inserisci un importo pari o superiore a zero, oppure lascia vuoto.",
+    "elsewhere": "Inserisci un mese, oppure lascia vuoto.",
     "liquid": "Indica se il conto è liquido.",
     "month": "Inserisci un mese.",
     "monthAhead": "Questo mese non è ancora iniziato.",

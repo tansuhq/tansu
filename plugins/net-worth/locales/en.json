@@ -7,6 +7,7 @@
     "balance": "Enter an amount of zero or more.",
     "class": "Choose a class.",
     "costBasis": "Enter an amount of zero or more, or leave it empty.",
+    "elsewhere": "Enter a month, or leave it empty.",
     "liquid": "Say whether the account is liquid.",
     "month": "Enter a month.",
     "monthAhead": "This month has not started yet.",

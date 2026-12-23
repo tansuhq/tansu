@@ -24,9 +24,17 @@ describe("the accounts", () => {
     await addBalance(conto);
     await addBalance(conto, "2030-02");
     expect(await rows("/accounts")).toEqual([
-      { id: conto, name: "Conto", class: "cash", liquid: true, version: 1, balances: 2 },
-      { id: home, name: "Home", class: "property", liquid: false, version: 1, balances: 0 },
-      { id: fund, name: "Locked fund", class: "investments", liquid: false, version: 1, balances: 0 },
+      { id: conto, name: "Conto", class: "cash", liquid: true, elsewhereFrom: null, version: 1, balances: 2 },
+      { id: home, name: "Home", class: "property", liquid: false, elsewhereFrom: null, version: 1, balances: 0 },
+      {
+        id: fund,
+        name: "Locked fund",
+        class: "investments",
+        liquid: false,
+        elsewhereFrom: null,
+        version: 1,
+        balances: 0,
+      },
     ]);
     expect(await (await get("/accounts/options")).json()).toEqual([
       { value: conto, label: "Conto" },
@@ -44,6 +52,7 @@ describe("the accounts", () => {
       [{ name: "CONTO", class: "cash" }, "name", "accountTaken"],
       [{ name: "Home", class: "castle" }, "class", "class"],
       [{ name: "Home", class: "property", liquid: "no" }, "liquid", "liquid"],
+      [{ name: "Home", class: "property", elsewhereFrom: "2030" }, "elsewhereFrom", "elsewhere"],
     ] as const) {
       const { status, body: answer } = await send("/accounts", "POST", body);
       expect(status).toBe(422);
