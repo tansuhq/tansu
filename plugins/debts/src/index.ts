@@ -1,5 +1,6 @@
 import { definePlugin } from "@tansuhq/sdk";
 import { balanceStore } from "./balances.ts";
+import { exportDebts, importDebts } from "./data-export.ts";
 import { ingestSchedules } from "./ingest.ts";
 import { liabilityStore } from "./liabilities.ts";
 import { announceChanges, provideLiabilities } from "./provide.ts";
@@ -14,6 +15,8 @@ export default definePlugin({
     provideLiabilities(api, liabilities);
     const ingest = ingestSchedules(api, changed);
     api.ingest("debts.ingest@1", (batch) => ingest(batch as Parameters<typeof ingest>[0]));
+    api.exportData(() => exportDebts(api));
+    api.importData(importDebts(api, () => changed()));
     api.routes(debtRoutes(api, liabilities, balanceStore(api, liabilities, changed)));
     api.routes(chartRoutes(api, liabilities));
   },

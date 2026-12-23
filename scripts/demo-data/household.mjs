@@ -3,8 +3,9 @@
 // invented for this file; none comes from a real person's records.
 //
 // Rows have the shape of `expenses.ingest@1`, `income.ingest@1` and
-// `asset-balances.ingest@1` (docs/contracts/v1.md). A month depends only on the seed and on itself, so
-// moving `today` forward adds rows and never changes the older ones.
+// `asset-balances.ingest@1` (docs/contracts/v1.md); a loan is its terms. A
+// month depends only on the seed and on itself, so moving `today` forward
+// adds rows and never changes the older ones.
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/;
@@ -182,6 +183,28 @@ const ACCOUNTS = [
   },
 ];
 
+/** What they borrowed for the car and the cabin: the money came the month before the first instalment. */
+const LOANS = [
+  {
+    since: "2022-05",
+    name: "Hatchback loan",
+    kind: "loan",
+    principal: 900_000,
+    rate: 0.049,
+    instalments: 60,
+    firstMonth: "2022-06",
+  },
+  {
+    since: "2023-04",
+    name: "Cabin mortgage",
+    kind: "mortgage",
+    principal: 6_000_000,
+    rate: 0.031,
+    instalments: 180,
+    firstMonth: "2023-05",
+  },
+];
+
 /** A generator of numbers in [0, 1) that depends only on `text` (FNV-1a into mulberry32). */
 function randomFrom(text) {
   let state = 0x811c9dc5;
@@ -299,5 +322,6 @@ export function household({ today, months = 36, seed = "tansu" }) {
     expenses: range.flatMap((m) => expensesOf(m, seed)).filter((row) => row.date <= today),
     income: range.flatMap((m) => incomeOf(m, seed)),
     balances: range.flatMap((m) => balancesOf(m, seed)),
+    loans: LOANS.filter(({ since }) => since <= month).map(({ since: _since, ...loan }) => loan),
   };
 }

@@ -19,6 +19,7 @@ export const PLUGIN_EXPORTS = {
       sources: [...new Map(income.map(({ source, kind }) => [source, { name: source, kind }])).values()],
       entries: byHand(income).map(({ kind: _kind, ...row }) => row),
     }),
+  debts: ({ today, loans }) => file("debts", today, { liabilities: loans }),
   "net-worth": ({ today, balances }) =>
     file("net-worth", today, {
       accounts: [
