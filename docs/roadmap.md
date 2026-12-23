@@ -209,11 +209,13 @@ Done on 23 December 2026. Neither way in to Google has met the real one: [ADR 00
 | M8-06 | `feat(fi): add the projection tool` | the same numbers as the page | |
 | M8-07 | `feat(core): add the raw-tables tool` | through each plugin's export hook | |
 | M8-08 | `feat(sdk): check and run MCP tools` | one set of rules for a tool, in the core and in the harness | |
-| M8-09 | `docs: decide how an MCP client signs in` | [ADR 0030](adr/0030-mcp-sign-in.md): claude.ai and the phone connect only through OAuth | human |
-| M8-10 | `feat(core): sign in MCP clients with OAuth` | metadata, consent page, code with PKCE, tokens that refresh | human |
-| M8-11 | `feat(web): list and revoke connected assistants` | beside the API tokens in Settings, Account | human |
+| M8-09 | `docs: decide how an MCP client signs in` | [ADR 0030](adr/0030-mcp-sign-in.md), then [ADR 0031](adr/0031-mcp-api-tokens-only.md): with an API token, no OAuth | human |
+| M8-10 | `feat(core): sign in MCP clients with OAuth` | dropped by ADR 0031 | — |
+| M8-11 | `feat(web): list and revoke connected assistants` | dropped by ADR 0031 | — |
 
-M8-08 was added when the issues were written, so that the plugins' tools do not wait for the endpoint, which needs a human merge. M8-09 to M8-11 were added on 23 December 2026, on the maintainer's word. The issues' numbers give the working order.
+M8-08 was added when the issues were written, so that the plugins' tools do not wait for the endpoint, which needs a human merge. M8-09 to M8-11 were added on 23 December 2026, on the maintainer's word, and M8-10 and M8-11 dropped the same day. The issues' numbers give the working order.
+
+Done on 23 December 2026. Claude Code has connected to a scratch instance; claude.ai and its mobile apps have not been tried, because they need an instance on the internet ([connecting an assistant](mcp.md)).
 
 ## M9: Release readiness
 

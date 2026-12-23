@@ -4,6 +4,8 @@ Tansu answers an AI assistant's questions over [MCP](https://modelcontextprotoco
 
 What the assistant reads goes to the company that runs its model. Tansu sends nothing by itself: connecting an assistant is your choice, one token at a time.
 
+The token works in a client on your computer, such as Claude Code, and in claude.ai with its desktop and mobile apps, which asks more of the instance: see [below](#claudeai-and-the-phone).
+
 ## Make a token
 
 In Settings → Account, name a token, choose how long it lasts and copy it: it is shown once. Make one per assistant, so that you can revoke one and leave the others. A token opens `/mcp` and nothing else ([security model](security-model.md#authentication-and-sessions)).
@@ -21,9 +23,23 @@ With [Claude Code](https://code.claude.com/docs/en/mcp):
 claude mcp add --transport http tansu https://tansu.example/mcp --header "Authorization: Bearer tansu_…"
 ```
 
-Any other client that lets you set a header on a remote server works the same way; the names of the fields are in its own documentation. A client that connects only by signing in (OAuth), as claude.ai and the mobile apps do, cannot use a token.
+Any other client that lets you set a header on a remote server works the same way; the names of the fields are in its own documentation. A client that can only sign in with OAuth cannot connect ([ADR 0031](adr/0031-mcp-api-tokens-only.md)).
 
 Use `https` for anything but `localhost`: the token travels in every request.
+
+## claude.ai and the phone
+
+These steps follow [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp) of December 2026; nobody has yet tried them on a Tansu instance.
+
+claude.ai reaches Tansu from Anthropic's servers, not from your phone or computer. So the instance must be on the internet, over `https` on port 443. On a home network or a VPN, use a client on your computer instead. Once the instance is on the internet, anyone can try its login page: give every account a passkey or a [second factor](security-model.md#authentication-and-sessions).
+
+1. On the web, open [Claude's connectors](https://claude.ai/customize/connectors), choose **Add**, then **Add custom connector**.
+2. Enter `https://<your instance>/mcp`.
+3. As the sign-in method choose **API key**, paste the token, and send it as **Authorization: Bearer**. If the dialog has **Request headers** instead, add `authorization` with the value `Bearer tansu_…`.
+
+The connector belongs to your Claude account, so the mobile apps should have it too. Claude keeps the token until you remove the connector. When the token ends, remove the connector and add it again with a new one.
+
+On a Team or Enterprise plan do not add it this way: everyone who uses the connector would read your data with your token.
 
 ## What it can ask
 
