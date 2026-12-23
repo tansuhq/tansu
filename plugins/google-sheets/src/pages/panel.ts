@@ -6,7 +6,7 @@ import { askPlugin, type Fetch, Refused } from "@tansuhq/ui/page";
 import { behind } from "../batches.ts";
 import type { Tab } from "../client.ts";
 import type { Setup } from "../routes.ts";
-import type { Link } from "../schema.ts";
+import type { Link, Mirror } from "../schema.ts";
 
 // The page's state and what the user does to it, without React.
 
@@ -29,14 +29,16 @@ export type Outcome =
   | { kind: "saved" }
   | { kind: "removed"; deleted: number }
   | ({ kind: "released" } & ReleaseResult)
-  | { kind: "refused"; key: string };
+  | { kind: "refused"; key: string }
+  | { kind: "stopped" };
 /** What waits for a yes: the page may not open a dialog of the browser's. */
-export type Asked = { id: number; what: "release" | "remove" };
+export type Asked = { id: number; what: "release" | "remove" | "stop" };
 
 export type State = {
   /** Null until the plugin answers. */
   setup: Setup | null;
   links: Link[];
+  mirrors: Mirror[];
   opened: Opened | null;
   draft: Draft | null;
   outcome: Outcome | null;
@@ -49,6 +51,7 @@ export function createPanel(fetch: Fetch) {
   let state: State = {
     setup: null,
     links: [],
+    mirrors: [],
     opened: null,
     draft: null,
     outcome: null,
@@ -64,8 +67,12 @@ export function createPanel(fetch: Fetch) {
     outcome: { kind: "refused", key: error instanceof Refused ? error.key : "google-sheets:errors.failed" },
   });
   const load = async (): Promise<Partial<State>> => {
-    const [setup, { rows }] = await Promise.all([ask<Setup>("/setup"), ask<{ rows: Link[] }>("/links")]);
-    return { setup, links: rows };
+    const [setup, { rows: links }, { rows: mirrors }] = await Promise.all([
+      ask<Setup>("/setup"),
+      ask<{ rows: Link[] }>("/links"),
+      ask<{ rows: Mirror[] }>("/mirrors"),
+    ]);
+    return { setup, links, mirrors };
   };
 
   /** Runs what the user asked for, reads the list again, and says how it went. One thing at a time. */
@@ -144,6 +151,23 @@ export function createPanel(fetch: Fetch) {
       run(async () => {
         await ask("/links", "PATCH", { id, paused: !paused });
         return {};
+      }),
+
+    /** Starts a copy of Tansu's data in a spreadsheet; `copy` brings one up to date. */
+    mirror: (url: string) =>
+      run(async () => {
+        await ask("/mirrors", "POST", { url });
+        return { outcome: { kind: "saved" } };
+      }),
+    copy: ({ id }: Mirror) =>
+      run(async () => {
+        await ask("/mirrors/copy", "POST", { id });
+        return { outcome: { kind: "saved" } };
+      }),
+    stop: ({ id }: Mirror) =>
+      run(async () => {
+        await ask("/mirrors", "DELETE", { id });
+        return { outcome: { kind: "stopped" } };
       }),
 
     ask: (asked: Asked | null) => set({ asked }),

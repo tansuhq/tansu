@@ -102,7 +102,10 @@ export async function start(
   account: string | null = "reader@invented.example",
 ) {
   const dir = new URL("..", import.meta.url).pathname;
-  const plugin = googleSheets(() => ({ connect, account: () => account }));
+  const connectWriter = () => {
+    throw new Error("nothing here writes");
+  };
+  const plugin = googleSheets(() => ({ connect, connectWriter, account: () => account }));
   const harness = await createHarness({ dir, plugin, providers });
   const send = async (path: string, method: string, body: unknown) => {
     const response = await harness.request(path, {

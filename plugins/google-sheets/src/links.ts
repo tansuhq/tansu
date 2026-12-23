@@ -4,8 +4,9 @@ import { isBlank, MappingSchema } from "@tansuhq/sdk/tabular";
 import { asc, eq } from "drizzle-orm";
 import { behind } from "./batches.ts";
 import { SheetError, sheetUrl, spreadsheetId } from "./client.ts";
-import { type Link, links } from "./schema.ts";
+import { type Link, links, mirrors } from "./schema.ts";
 import { type Connect, keeperOf, monthTabs, sourceOf, syncLinks } from "./sync.ts";
+import type { InTurn } from "./turns.ts";
 
 // The tabs the user connected. A link's name and its kind of data never
 // change, because the rows already written are known by them.
@@ -20,18 +21,11 @@ type Api = Pick<HostApi, "db" | "contracts" | "clock" | "instance" | "logger" | 
 const MISSING: Refusal = { refused: "missing" };
 const problem = (code: string) => invalid("sheet", `google-sheets:problems.${code}`);
 
-export function linkStore(api: Api, connect: Connect) {
+/** `alone` keeps a sync on request from crossing the hourly one, a removal or a copy. */
+export function linkStore(api: Api, connect: Connect, alone: InTurn) {
   const { db } = api;
   const find = async (id: unknown): Promise<Link | undefined> =>
     isId(id) ? (await db.select().from(links).where(eq(links.id, id)).limit(1))[0] : undefined;
-
-  // One write to the plugins at a time: a sync on request must not cross the hourly one, or a removal.
-  let last: Promise<unknown> = Promise.resolve();
-  const alone = <T>(work: () => Promise<T>): Promise<T> => {
-    const next = last.then(work);
-    last = next.catch(() => {});
-    return next;
-  };
 
   /** Runs `ask` on the sheet, and turns what goes wrong into a refusal. */
   const onSheet = async <T extends object>(ask: () => Promise<T | Refusal>): Promise<T | Refusal> => {
@@ -41,6 +35,13 @@ export function linkStore(api: Api, connect: Connect) {
       if (error instanceof SheetError) return problem(error.problem);
       throw error;
     }
+  };
+
+  /** The spreadsheet without the tabs Tansu writes: reading its own copy would add every row again. */
+  const openForReading = async (id: string) => {
+    const { title, tabs } = await connect(id).open();
+    const own = await db.select().from(mirrors).where(eq(mirrors.spreadsheetId, id));
+    return { title, tabs: tabs.filter((tab) => !own.some((m) => m.expensesTab === tab.id || m.monthsTab === tab.id)) };
   };
 
   const readMapping = (body: FormBody) => {
@@ -64,7 +65,7 @@ export function linkStore(api: Api, connect: Connect) {
       onSheet(async () => {
         const id = typeof url === "string" ? spreadsheetId(url) : null;
         if (!id) return invalid("url", "google-sheets:errors.url");
-        return { spreadsheetId: id, ...(await connect(id).open()) };
+        return { spreadsheetId: id, ...(await openForReading(id)) };
       }),
 
     /** The first rows of a tab, for the wizard; without a tab, of the last month's that is not empty. */
@@ -98,7 +99,7 @@ export function linkStore(api: Api, connect: Connect) {
         if (name === "" || name.length > MAX_NAME) return invalid("name", "google-sheets:errors.name");
         const id = typeof body.spreadsheetId === "string" ? spreadsheetId(body.spreadsheetId) : null;
         if (!id) return invalid("url", "google-sheets:errors.url");
-        const { title, tabs } = await connect(id).open();
+        const { title, tabs } = await openForReading(id);
         const months = body.tabId === null;
         const tab = months ? { id: null, title: "" } : tabs.find((each) => each.id === body.tabId);
         if (!tab) return problem("no_tab");

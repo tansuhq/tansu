@@ -15,7 +15,7 @@ import type { Translate } from "@tansuhq/ui/page";
 import { behind } from "../batches.ts";
 import { sheetUrl } from "../client.ts";
 import type { Setup } from "../routes.ts";
-import type { Link } from "../schema.ts";
+import type { Link, Mirror } from "../schema.ts";
 import type { Asked, Draft, Opened, Outcome, Panel, State } from "./panel.ts";
 
 // What the page shows, from what it is given: the state is panel.ts's.
@@ -39,6 +39,29 @@ export function FirstSteps({ t }: { t: Translate }) {
   );
 }
 
+/** Asks for a spreadsheet's link. */
+function SheetForm(props: { action: "open" | "mirror"; busy: boolean; t: Translate; onSubmit(url: string): void }) {
+  const { action, busy, t, onSubmit } = props;
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(String(new FormData(event.currentTarget).get("url") ?? ""));
+      }}
+    >
+      <div className="grow">
+        <Labelled label={t(key("page.url"))}>
+          {(id) => <input id={id} name="url" type="url" required maxLength={500} className={CONTROL} />}
+        </Labelled>
+      </div>
+      <button type="submit" className={BUTTON.primary} disabled={busy}>
+        {t(key(`actions.${action}`))}
+      </button>
+    </form>
+  );
+}
+
 export function Connect(props: {
   account: string;
   opened: Opened | null;
@@ -54,22 +77,7 @@ export function Connect(props: {
   return (
     <Card title={t(key("page.connect"))}>
       <p className="text-sm wrap-anywhere">{t(key("page.share"), { account })}</p>
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onOpen(String(new FormData(event.currentTarget).get("url") ?? ""));
-        }}
-      >
-        <div className="grow">
-          <Labelled label={t(key("page.url"))}>
-            {(id) => <input id={id} name="url" type="url" required maxLength={500} className={CONTROL} />}
-          </Labelled>
-        </div>
-        <button type="submit" className={BUTTON.primary} disabled={busy}>
-          {t(key("actions.open"))}
-        </button>
-      </form>
+      <SheetForm action="open" busy={busy} t={t} onSubmit={onOpen} />
       {opened ? (
         <Choice
           label={t(key("page.tab"), { title: opened.title })}
@@ -199,15 +207,28 @@ export function LastSync({ link, ...look }: Look & { link: Link }) {
   );
 }
 
-export function Links(props: Look & { links: readonly Link[]; asked: Asked | null; busy: boolean; panel: Panel }) {
-  const { links, asked, busy, panel, ...look } = props;
-  const { t } = look;
-  if (links.length === 0) return <p className="text-sm">{t(key("page.none"))}</p>;
-  const button = (action: string, onClick: () => void, look: keyof typeof BUTTON = "secondary") => (
+const buttons =
+  (busy: boolean, t: Translate) =>
+  (action: string, onClick: () => void, look: keyof typeof BUTTON = "secondary") => (
     <button type="button" className={BUTTON[look]} disabled={busy} onClick={onClick}>
       {t(key(`actions.${action}`))}
     </button>
   );
+
+function OpenSheet({ href, t }: { href: string; t: Translate }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:opacity-80 active:opacity-60">
+      {t(key("actions.sheet"))}
+    </a>
+  );
+}
+
+export function Links(props: Look & { links: readonly Link[]; asked: Asked | null; busy: boolean; panel: Panel }) {
+  const { what, id: askedOf } = props.asked ?? {};
+  const { links, busy, panel, ...look } = props;
+  const { t } = look;
+  if (links.length === 0) return <p className="text-sm">{t(key("page.none"))}</p>;
+  const button = buttons(busy, t);
   return (
     <ul className="flex flex-col gap-grid">
       {links.map((link) => (
@@ -219,27 +240,20 @@ export function Links(props: Look & { links: readonly Link[]; asked: Asked | nul
               tab: link.tabTitle,
               title: link.spreadsheetTitle,
             })}{" "}
-            <a
-              href={sheetUrl(link.spreadsheetId, link.tabId ?? undefined)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:opacity-80 active:opacity-60"
-            >
-              {t(key("actions.sheet"))}
-            </a>
+            <OpenSheet href={sheetUrl(link.spreadsheetId, link.tabId ?? undefined)} t={t} />
           </p>
           {link.paused ? <p className="text-sm">{t(key("page.paused"))}</p> : null}
           <LastSync link={link} {...look} />
-          {asked?.id === link.id ? (
+          {askedOf === link.id && what && what !== "stop" ? (
             <div role="alert" className="flex flex-col gap-2">
               <p className="text-sm">
-                {t(key(`confirm.${asked.what}`))}
-                {asked.what === "release" && link.report && behind(link.report) > 0
+                {t(key(`confirm.${what}`))}
+                {what === "release" && link.report && behind(link.report) > 0
                   ? ` ${t(key("confirm.left"), { count: String(behind(link.report)) })}`
                   : ""}
               </p>
               <div className="flex flex-wrap gap-2">
-                {button(asked.what, () => panel[asked.what](link), "primary")}
+                {button(what, () => panel[what](link), "primary")}
                 {button("cancel", () => panel.ask(null))}
               </div>
             </div>
@@ -258,6 +272,64 @@ export function Links(props: Look & { links: readonly Link[]; asked: Asked | nul
   );
 }
 
+/** How a copy's last try went. */
+function LastCopy({ mirror, ...look }: Look & { mirror: Mirror }) {
+  const { t } = look;
+  const { report, copiedAt } = mirror;
+  if (!report) return null;
+  const { problem, blank = [] } = report;
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {problem ? <p className="text-bad">{t(key(`problems.${problem}`))}</p> : null}
+      {copiedAt ? <p>{t(key("report.copied"), { at: moment(copiedAt, look) })}</p> : null}
+      {blank.length > 0 ? (
+        <p>{t(key("report.blank"), { totals: blank.map((total) => t(key(`totals.${total}`))).join(", ") })}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The spreadsheets Tansu copies its data into. */
+export function Mirrors(
+  props: Look & { account: string; mirrors: readonly Mirror[]; asked: Asked | null; busy: boolean; panel: Panel },
+) {
+  const { account, mirrors, asked, busy, panel, ...look } = props;
+  const { t } = look;
+  const button = buttons(busy, t);
+  return (
+    <Card title={t(key("page.mirror"))}>
+      <p className="text-sm">{t(key("page.mirrorIntro"))}</p>
+      <p className="text-sm wrap-anywhere">{t(key("page.shareEditor"), { account })}</p>
+      <SheetForm action="mirror" busy={busy} t={t} onSubmit={panel.mirror} />
+      <ul className="flex flex-col gap-grid">
+        {mirrors.map((mirror) => (
+          <li key={mirror.id} className="flex flex-col gap-2">
+            <p>
+              <span className="font-bold">{mirror.spreadsheetTitle}</span>{" "}
+              <OpenSheet href={sheetUrl(mirror.spreadsheetId)} t={t} />
+            </p>
+            <LastCopy mirror={mirror} {...look} />
+            {asked?.what === "stop" && asked.id === mirror.id ? (
+              <div role="alert" className="flex flex-col gap-2">
+                <p className="text-sm">{t(key("confirm.stop"))}</p>
+                <div className="flex flex-wrap gap-2">
+                  {button("stop", () => panel.stop(mirror), "primary")}
+                  {button("cancel", () => panel.ask(null))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {button("copy", () => panel.copy(mirror))}
+                {button("stop", () => panel.ask({ id: mirror.id, what: "stop" }))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function Result({ outcome, t }: { outcome: Outcome; t: Translate }) {
   if (outcome.kind === "refused")
     return (
@@ -265,24 +337,27 @@ export function Result({ outcome, t }: { outcome: Outcome; t: Translate }) {
         {t(outcome.key)}
       </p>
     );
-  return (
-    <p role="status">
-      {outcome.kind === "saved"
-        ? t(key("result.saved"))
-        : outcome.kind === "removed"
-          ? t(key("result.removed"), { deleted: String(outcome.deleted) })
-          : t(key("result.released"), { released: String(outcome.released) })}
-      {outcome.kind === "released" && outcome.dropped > 0
-        ? ` ${t(key("result.dropped"), { dropped: String(outcome.dropped) })}`
-        : ""}
-    </p>
-  );
+  const said = () => {
+    switch (outcome.kind) {
+      case "removed":
+        return t(key("result.removed"), { deleted: String(outcome.deleted) });
+      case "released": {
+        const released = t(key("result.released"), { released: String(outcome.released) });
+        return outcome.dropped > 0
+          ? `${released} ${t(key("result.dropped"), { dropped: String(outcome.dropped) })}`
+          : released;
+      }
+      default:
+        return t(key(`result.${outcome.kind}`));
+    }
+  };
+  return <p role="status">{said()}</p>;
 }
 
 /** The whole page; empty until its words and the plugin's first answer are here. */
 export function Page(props: { state: State; panel: Panel; language: string; t: Translate | null }) {
   const { state, panel, language, t } = props;
-  const { setup, links, opened, draft, outcome, asked, busy } = state;
+  const { setup, links, mirrors, opened, draft, outcome, asked, busy } = state;
   const result = outcome && t ? <Result outcome={outcome} t={t} /> : null;
   if (!t || !setup) return result ?? <div aria-busy="true" />;
   const look = { setup, language, t };
@@ -306,6 +381,9 @@ export function Page(props: { state: State; panel: Panel; language: string; t: T
       <Card title={t(key("page.links"))}>
         <Links {...{ links, asked, busy, panel, ...look }} />
       </Card>
+      {setup.account === null ? null : (
+        <Mirrors {...{ account: setup.account, mirrors, asked, busy, panel, ...look }} />
+      )}
     </div>
   );
 }

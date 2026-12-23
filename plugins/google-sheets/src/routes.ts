@@ -1,6 +1,7 @@
 import { type FormBody, type HostApi, type Refusal, type RouteContext, readBody, refuse } from "@tansuhq/sdk";
 import type { DatasetId } from "@tansuhq/sdk/tabular";
 import type { LinkStore } from "./links.ts";
+import type { MirrorStore } from "./mirrors.ts";
 import { available } from "./sync.ts";
 
 /** What the page needs to know of the instance. */
@@ -18,6 +19,7 @@ export const sheetRoutes =
   (
     api: Pick<HostApi, "contracts" | "instance">,
     store: LinkStore,
+    mirrors: MirrorStore,
     account: () => string | null,
   ): Parameters<HostApi["routes"]>[0] =>
   (app) => {
@@ -46,6 +48,10 @@ export const sheetRoutes =
     app.delete("/links", answer(store.remove));
     app.post("/links/sync", answer(store.sync));
     app.post("/links/release", answer(store.release));
+    app.get("/mirrors", async (c) => c.json({ rows: await mirrors.list() }));
+    app.post("/mirrors", answer(mirrors.add));
+    app.delete("/mirrors", answer(mirrors.remove));
+    app.post("/mirrors/copy", answer(mirrors.copy));
     // Where a row in another plugin's table says it comes from.
     app.get("/source", async (c) =>
       c.redirect((await store.urlOf(c.req.query("name") ?? "")) ?? "/p/google-sheets/sheets"),
