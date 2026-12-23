@@ -225,6 +225,12 @@ describe("form spec", () => {
       field({ input: "text", min: 1 }),
       field({ input: "number", min: 5, max: 1 }),
       field({ input: "text", placeholder: "x" }),
+      field({ input: "text", default: "x" }),
+      field({ input: "date", default: "2030-01-01" }),
+      field({ input: "date", default: "this-month" }),
+      field({ input: "month", default: "today" }),
+      field({ input: "select", options: [{ value: 1, label: "ledger:x" }], default: "1" }),
+      field({ input: "select", options: { path: "categories/options" }, default: 1 }),
       { ...form, fields: [] },
       {
         ...form,
@@ -240,6 +246,15 @@ describe("form spec", () => {
       { ...form, submit: { ...form.submit, path: "/api/_tansu/users" } },
     ])
       expect(FormSpecSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+
+  it("takes a start for a date, a month and a static select", () => {
+    const fields = [
+      { name: "a", label: "ledger:a", input: "date", default: "today" },
+      { name: "b", label: "ledger:b", input: "month", default: "this-month" },
+      { name: "c", label: "ledger:c", input: "select", options: [{ value: 1, label: "ledger:x" }], default: 1 },
+    ];
+    expect(FormSpecSchema.parse({ ...form, fields }).fields).toEqual(fields);
   });
 
   it("checks a select's loaded options and a 422's fields", () => {

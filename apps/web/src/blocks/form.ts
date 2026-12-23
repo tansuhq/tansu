@@ -105,12 +105,25 @@ export function formBody(
   return { ok: true, body };
 }
 
-/** What the inputs start with: blank, or the edited row's values in the units the user types. */
-export function initialValues(spec: Pick<FormSpec, "fields">, exponent: number, row?: EditedRow): Values {
+/** A default as the input holds it; `today` is the day in the instance's time zone. */
+function startOf(field: FormField, today: string): string {
+  if (field.default === undefined) return "";
+  if (field.input === "date") return today;
+  return field.input === "month" ? today.slice(0, 7) : String(field.default);
+}
+
+/** What the inputs start with: their defaults or blank, or the edited row's values in the units the user types. */
+export function initialValues(
+  spec: Pick<FormSpec, "fields">,
+  exponent: number,
+  today: string,
+  row?: EditedRow,
+): Values {
   const values: Values = {};
   for (const field of spec.fields) {
     const value = row?.[field.name];
     if (field.input === "toggle") values[field.name] = value === true;
+    else if (!row) values[field.name] = startOf(field, today);
     else if (value === null || value === undefined) values[field.name] = "";
     else if (field.input === "money" && Number.isSafeInteger(value))
       values[field.name] = ((value as number) / 10 ** exponent).toFixed(exponent);
@@ -174,7 +187,7 @@ export type FormAction =
 
 export const formStart = (values: Values): FormState => ({ values, errors: {}, status: "idle", message: null });
 
-/** The form's state after an action. A saved form starts again blank; a field the user changes loses its error. */
+/** The form's state after an action. A saved form starts again from `initial`; a field the user changes loses its error. */
 export function formReducer(state: FormState, action: FormAction): FormState {
   switch (action.type) {
     case "change": {
@@ -246,7 +259,8 @@ export function formEvents(context: {
   dispatch: (action: FormAction) => void;
   exponent: number;
   choices: Choices;
-  initial: Values;
+  /** Read when the form starts again, which may be on another day. */
+  initial: () => Values;
   row?: EditedRow;
   submit: (body: Record<string, unknown>) => Promise<SubmitResult>;
   refresh: () => void;
@@ -261,7 +275,7 @@ export function formEvents(context: {
     if (!built.ok) return dispatch({ type: "invalid", errors: built.errors });
     dispatch({ type: "send" });
     void context.submit(built.body).then((result) => {
-      dispatch({ type: "result", result, initial });
+      dispatch({ type: "result", result, initial: initial() });
       if (result.kind !== "done") return;
       refresh();
       close?.();
@@ -273,7 +287,7 @@ export function formEvents(context: {
     onConfirm: send,
     onCancel: () => dispatch({ type: "cancel" }),
     onReload: () => {
-      dispatch({ type: "reset", initial });
+      dispatch({ type: "reset", initial: initial() });
       refresh();
       close?.();
     },

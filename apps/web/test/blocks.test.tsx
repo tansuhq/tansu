@@ -37,7 +37,9 @@ async function render(view: BlockView<KpiData>, kpi: KpiSpec = spec) {
   });
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <FormatContext value={{ numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en" }}>
+      <FormatContext
+        value={{ numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en", timeZone: "UTC" }}
+      >
         <KpiView spec={kpi} view={view} />
       </FormatContext>
     </I18nextProvider>,
@@ -113,7 +115,9 @@ async function renderTable(
   });
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <FormatContext value={{ numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en" }}>
+      <FormatContext
+        value={{ numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en", timeZone: "UTC" }}
+      >
         <TableView
           spec={options.spec ?? table}
           view={view}
@@ -380,7 +384,9 @@ describe("TableView row actions", () => {
     const i18n = await createI18n({ language: "en", fetch: async () => new Response("{}", { status: 404 }) });
     const html = renderToStaticMarkup(
       <I18nextProvider i18n={i18n}>
-        <FormatContext value={{ numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en" }}>
+        <FormatContext
+          value={{ numberLocale: "it-IT", currency: "EUR", currencyExponent: 2, language: "en", timeZone: "UTC" }}
+        >
           <RowToRemove spec={table} row={rows[0] as Row} />
         </FormatContext>
       </I18nextProvider>,

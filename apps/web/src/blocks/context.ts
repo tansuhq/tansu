@@ -2,12 +2,13 @@ import type { FormatOptions } from "@tansuhq/ui";
 import { createContext, useContext, useEffect, useState } from "react";
 import { createDataScope, type DataScope } from "./data.ts";
 
-/** The number settings for every block: the instance's locale and currency, the UI language. */
-export const FormatContext = createContext<Omit<FormatOptions, "decimals">>({
+/** The settings every block reads: the instance's locale, currency and time zone, the UI language. */
+export const FormatContext = createContext<Omit<FormatOptions, "decimals"> & { timeZone: string }>({
   numberLocale: "en-US",
   currency: "EUR",
   currencyExponent: 2,
   language: "en",
+  timeZone: "UTC",
 });
 
 /** The values of the page's filters, by reference (`period.from`); empty where there are none, as on Home. */

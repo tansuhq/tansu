@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
 import { FiltersView, monthEvents } from "../src/blocks/Filters.tsx";
-import { currentMonth, readFilters, withFilter } from "../src/blocks/filters.ts";
+import { currentDay, currentMonth, readFilters, withFilter } from "../src/blocks/filters.ts";
 import { createI18n } from "../src/i18n.ts";
 
 const period: PageFilter = { id: "period", input: "month-range", default: { last: 12 } };
@@ -30,6 +30,14 @@ describe("currentMonth", () => {
     const now = new Date("2030-02-28T23:30:00Z");
     expect(currentMonth(now, "UTC")).toBe("2030-02");
     expect(currentMonth(now, "Europe/Rome")).toBe("2030-03");
+  });
+});
+
+describe("currentDay", () => {
+  it("is the day in the instance's time zone", () => {
+    const now = new Date("2030-02-28T23:30:00Z");
+    expect(currentDay(now, "UTC")).toBe("2030-02-28");
+    expect(currentDay(now, "Europe/Rome")).toBe("2030-03-01");
   });
 });
 

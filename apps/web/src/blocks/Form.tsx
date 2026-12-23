@@ -1,8 +1,9 @@
 import { dataUrl, type FormField, type FormSpec, type OptionsData, OptionsDataSchema } from "@tansuhq/ui/spec";
-import { useContext, useId, useMemo, useReducer } from "react";
+import { useContext, useId, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import { FormatContext, useScope } from "./context.ts";
 import { blockView } from "./data.ts";
+import { currentDay } from "./filters.ts";
 import {
   type EditedRow,
   type FormEvents,
@@ -238,9 +239,9 @@ export function FormBlock({
   confirmed?: boolean;
 }) {
   const scope = useScope();
-  const { currencyExponent: exponent } = useContext(FormatContext);
-  const initial = useMemo(() => initialValues(spec, exponent, row), [spec, exponent, row]);
-  const [state, dispatch] = useReducer(formReducer, initial, formStart);
+  const { currencyExponent: exponent, timeZone } = useContext(FormatContext);
+  const initial = () => initialValues(spec, exponent, currentDay(new Date(), timeZone), row);
+  const [state, dispatch] = useReducer(formReducer, null, () => formStart(initial()));
   const { choices, options } = selectChoices(spec, useLoadedOptions(plugin, spec));
   const events = formEvents({
     spec,
