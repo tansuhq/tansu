@@ -8,7 +8,7 @@
     "tansu-plugin"
   ],
   "engines": {
-    "tansu": "0.x"
+    "tansu": ">=0.0.0"
   },
   "exports": {
     ".": "./index.js"

@@ -38,7 +38,7 @@ const check: Check = {
   plugin: {
     pluginId: "good",
     kind: "analysis",
-    engines: "0.x",
+    engines: ">=0.0.0",
     enginesSatisfied: true,
     provides: ["x@1"],
     requires: [

@@ -1,8 +1,22 @@
 {
   "name": "@tansuhq/contracts",
   "version": "0.0.0",
+  "description": "The typed contracts through which Tansu plugins share expenses, balances, prices and tax rules, with conformance suites.",
   "license": "MIT",
+  "homepage": "https://github.com/tansuhq/tansu/tree/main/packages/contracts#readme",
+  "bugs": "https://github.com/tansuhq/tansu/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tansuhq/tansu.git",
+    "directory": "packages/contracts"
+  },
   "type": "module",
+  "files": [
+    "dist/src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "@tansuhq/source": "./src/index.ts",

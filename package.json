@@ -13,7 +13,7 @@
     "themes/*"
   ],
   "scripts": {
-    "verify": "npm run check:docs && npm run check:workflows && npm run check:licences && npm run check:audit && npm run check:migrations && npm run check:plugins && npm run check:portability && npm run check:i18n && npm run check:tokens && npm run check:themes && npm run test:process && npm run lint && npm run typecheck && npm run test:coverage",
+    "verify": "npm run check:docs && npm run check:workflows && npm run check:licences && npm run check:versions && npm run check:audit && npm run check:migrations && npm run check:plugins && npm run check:portability && npm run check:i18n && npm run check:tokens && npm run check:themes && npm run test:process && npm run lint && npm run typecheck && npm run test:coverage",
     "build": "npm run build --workspaces --if-present",
     "start": "npm run start --workspace server",
     "lint": "biome ci .",
@@ -24,6 +24,9 @@
     "check:docs": "node scripts/check-docs.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
     "check:licences": "node scripts/check-licences.mjs",
+    "check:versions": "node scripts/set-version.mjs --check",
+    "check:packages": "node scripts/check-packages.mjs",
+    "smoke:packages": "node scripts/smoke-packages.mjs",
     "check:audit": "node scripts/check-audit-allowlist.mjs",
     "check:migrations": "node scripts/check-migrations.mjs",
     "check:plugins": "node --conditions=@tansuhq/source scripts/check-plugins.mjs",

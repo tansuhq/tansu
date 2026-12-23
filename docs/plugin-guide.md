@@ -37,7 +37,7 @@ vite.config.ts          builds the custom page and its stylesheet
 
 ## The manifest
 
-The `"tansu"` field of `package.json` tells Tansu what the plugin is without running its code. The template declares a `domain` plugin that runs on Node and on Workers, has tables and settings, two pages (one declarative, one custom), a Home widget and two sidebar entries. Every field is described in [Manifest](plugin-api.md#manifest). `engines.tansu` says which Tansu versions the plugin works with, and `ui.sdk` says which version of the UI kit its custom page was built against.
+The `"tansu"` field of `package.json` tells Tansu what the plugin is without running its code. The template declares a `domain` plugin that runs on Node and on Workers, has tables and settings, two pages (one declarative, one custom), a Home widget and two sidebar entries. Every field is described in [Manifest](plugin-api.md#manifest). `engines.tansu` says which Tansu versions the plugin works with (the template starts from the version it came with, up to the next major), and `ui.sdk` says which version of the UI kit its custom page was built against.
 
 The template's `package.json` has no `license` field. Choose a licence and add the field before you publish.
 

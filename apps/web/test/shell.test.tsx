@@ -1,3 +1,4 @@
+import { VERSION } from "@tansuhq/ui";
 import type { KpiSpec, PageSpec } from "@tansuhq/ui/spec";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
@@ -65,7 +66,7 @@ describe("Shell", () => {
     expect(html).toContain("<details open");
     expect(html).toMatch(/<h1[^>]*>Year<\/h1>/);
     // Built for a UI kit this shell does not run, so it is refused before any import.
-    expect(html).toContain("This page was built for Tansu UI ^9.0.0, and this server runs 0.0.0.");
+    expect(html).toContain(`This page was built for Tansu UI ^9.0.0, and this server runs ${VERSION}.`);
     expect(await render("/")).not.toContain("<details open");
   });
 

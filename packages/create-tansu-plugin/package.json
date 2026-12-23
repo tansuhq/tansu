@@ -1,16 +1,29 @@
 {
   "name": "create-tansu-plugin",
   "version": "0.0.0",
+  "description": "npm create tansu-plugin: starts a Tansu plugin that already works.",
   "license": "MIT",
+  "homepage": "https://github.com/tansuhq/tansu/tree/main/packages/create-tansu-plugin#readme",
+  "bugs": "https://github.com/tansuhq/tansu/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tansuhq/tansu.git",
+    "directory": "packages/create-tansu-plugin"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "bin": {
     "create-tansu-plugin": "./dist/src/bin.js"
   },
   "files": [
     "dist/src",
-    "template",
-    "LICENSE"
+    "template"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "@tansuhq/source": "./src/index.ts",

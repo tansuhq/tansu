@@ -34,7 +34,7 @@ export function pluginPackage(name: string, version: string, tansu: Record<strin
     type: "module",
     license: "MIT",
     keywords: ["tansu-plugin"],
-    engines: { tansu: "0.x" },
+    engines: { tansu: ">=0.0.0" },
     exports: { ".": "./index.js" },
     tansu: { manifest: 1, id: name.replace(/^.*tansu-plugin-/, ""), kind: "analysis", runtimes: ["node"], ...tansu },
     ...extra,

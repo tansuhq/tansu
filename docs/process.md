@@ -39,6 +39,10 @@ In GitHub, never in a conversation: issues, milestones, pull requests and CI on 
 
 Every non-merge commit carries a `Signed-off-by:` trailer whose address matches the commit's author: [CONTRIBUTING.md](../CONTRIBUTING.md#developer-certificate-of-origin) explains how. CI checks it on every PR ([`scripts/check-dco.mjs`](../scripts/check-dco.mjs)). Merge commits are skipped: updating a branch from `main` creates them, and their content is already signed off. Commits authored by GitHub Apps (`…[bot]@users.noreply.github.com`) are skipped, because Dependabot signs off with a different address than it commits with.
 
+## Versions
+
+Tansu, its npm packages and the plugins in this repository share one version. `node scripts/set-version.mjs <version>` writes it in every place it appears: each `package.json`, the exact versions the packages depend on each other with, `engines.tansu` and `ui.sdk` of the plugins and themes here (`^<version>`), `VERSION` in `@tansuhq/ui`, and the lockfile. `npm run check:versions`, inside `verify`, fails when one of them is out of step (rule 35). Changing the version publishes nothing: tags and publishing stay with the maintainer.
+
 ## The PR body
 
 The body is the commit message on `main`, so it is complete before auto-merge is enabled, wrapped at about 70 columns, in this order (the [PR template](../.github/pull_request_template.md) has the skeleton):
@@ -109,7 +113,7 @@ The hooks parse shell commands heuristically. They catch mistakes; they are not 
 | `DCO` | [`pr.yml`](../.github/workflows/pr.yml) | Phase 0 |
 | `secret scan` (gitleaks, on PRs, `main` and weekly) | [`secret-scan.yml`](../.github/workflows/secret-scan.yml) | Phase 0 |
 | `actionlint` (when workflows change) | [`actionlint.yml`](../.github/workflows/actionlint.yml) | Phase 0 |
-| `build` (`npm run build` in every workspace) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
+| `build` (`npm run build` in every workspace; then the npm packages as packed, rule 35, and a new plugin that builds, validates and passes its tests against them outside the repository: [`scripts/smoke-packages.mjs`](../scripts/smoke-packages.mjs)) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
 | `image` (Docker build and smoke test, multi-arch on `main`) | [`ci.yml`](../.github/workflows/ci.yml) | M1 |
 | `dependency audit` (audit-ci at moderate and above, on PRs, `main` and weekly; the allowlist in `audit-ci.json` is cross-checked with accepted-risks.md by `npm run check:audit`) | [`audit.yml`](../.github/workflows/audit.yml) | M1 |
 | `CodeQL (javascript-typescript)`, `CodeQL (actions)` (code scanning, on PRs, `main` and weekly; the ruleset requires its results, rule 31) | [`codeql.yml`](../.github/workflows/codeql.yml) | M1 |

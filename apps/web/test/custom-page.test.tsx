@@ -1,3 +1,4 @@
+import { VERSION } from "@tansuhq/ui";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it, vi } from "vitest";
@@ -31,10 +32,16 @@ describe("compatible", () => {
     expect(compatible(">=0.0.0", "0.0.0")).toBe(true);
   });
 
+  it("counts a prerelease as its number says, as the server does for engines.tansu", () => {
+    expect(compatible("^1.2.0", "1.3.0-rc.1")).toBe(true);
+    expect(compatible("^1.2.0", "2.0.0-rc.1")).toBe(false);
+    expect(compatible("^1.2.0", "1.2.0-rc.1")).toBe(false);
+  });
+
   it("refuses a range it cannot read, and checks the running @tansuhq/ui by default", () => {
     expect(compatible("not a range", "1.0.0")).toBe(false);
-    expect(compatible("^0.0.0")).toBe(true);
-    expect(compatible("^1.0.0")).toBe(false);
+    expect(compatible(`^${VERSION}`)).toBe(true);
+    expect(compatible("^99.0.0")).toBe(false);
   });
 });
 
@@ -126,14 +133,14 @@ describe("page stylesheets", () => {
 
 describe("CustomPageView", () => {
   it("refuses a page built for another UI kit, naming the range and the running version", async () => {
-    const html = await render(<CustomPageView page={page("^3.0.0")} search="" />);
+    const html = await render(<CustomPageView page={page("^99.0.0")} search="" />);
     expect(html).toMatch(/<h1[^>]*>[^<]*simulator<\/h1>/);
     expect(html).toContain('role="alert"');
-    expect(html).toContain("This page was built for Tansu UI ^3.0.0, and this server runs 0.0.0.");
+    expect(html).toContain(`This page was built for Tansu UI ^99.0.0, and this server runs ${VERSION}.`);
   });
 
   it("shows the loading line while a compatible page's module loads, inside the plugin's style scope", async () => {
-    const html = await render(<CustomPageView page={page("^0.0.0")} search="?a=1" />);
+    const html = await render(<CustomPageView page={page(`^${VERSION}`)} search="?a=1" />);
     expect(html).toContain("Loading the page…");
     expect(html).toMatch(/^<div data-tansu-plugin="goals">/);
   });

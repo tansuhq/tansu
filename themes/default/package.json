@@ -1,13 +1,14 @@
 {
   "name": "@tansuhq/theme-default",
   "version": "0.0.0",
+  "private": true,
   "license": "MIT",
   "type": "module",
   "keywords": [
     "tansu-plugin"
   ],
   "engines": {
-    "tansu": "0.x"
+    "tansu": "^0.0.0"
   },
   "exports": {
     "./theme.css": "./theme.css",

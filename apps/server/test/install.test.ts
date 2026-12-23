@@ -369,7 +369,7 @@ describe("the dry run", () => {
       plugin: {
         pluginId: "needy",
         kind: "analysis",
-        engines: "0.x",
+        engines: ">=0.0.0",
         enginesSatisfied: true,
         provides: [],
         requires: [{ contract: "greeting@1", satisfied: true }],
