@@ -1,0 +1,35 @@
+{
+  "spec": 1,
+  "type": "chart",
+  "title": "fi:charts.trajectory",
+  "data": {
+    "path": "chart/trajectory"
+  },
+  "chart": {
+    "kind": "line",
+    "x": {
+      "format": "month"
+    },
+    "y": {
+      "format": "money-compact"
+    },
+    "series": [
+      {
+        "key": "investable",
+        "label": "fi:series.investable",
+        "role": "id-1"
+      },
+      {
+        "key": "projection",
+        "label": "fi:series.projection",
+        "role": "id-1",
+        "dashed": true
+      },
+      {
+        "key": "target",
+        "label": "fi:series.target",
+        "role": "ink"
+      }
+    ]
+  }
+}

@@ -35,5 +35,93 @@
     "earlyIncomeHelp": "From the first month the rules allow until the state pension. Off: the fund pays from the pension to the end of the simulation.",
     "redemption": "Redeem the pension fund while out of work",
     "redemptionHelp": "As soon and as much as the rules allow, before any income from it."
+  },
+  "pages": {
+    "independence": "Independence"
+  },
+  "kpi": {
+    "progress": "Progress to independence",
+    "withdrawal": "Monthly withdrawal",
+    "runway": "Runway on fixed spending, in months"
+  },
+  "charts": {
+    "trajectory": "Assets and target"
+  },
+  "series": {
+    "cash": "Cash",
+    "investments": "Investments",
+    "fund": "Pension fund",
+    "pension": "State pension",
+    "other": "Other income",
+    "spent": "Spending",
+    "investable": "Assets",
+    "projection": "At today's pace",
+    "target": "Target",
+    "allSpending": "All spending",
+    "fixedSpending": "Fixed spending"
+  },
+  "page": {
+    "intro": "How long your assets would last once work ends, and when they could pay for your life.",
+    "parameters": "What you assume",
+    "choose": "Choose",
+    "unsaved": "Nothing you move here is saved. The starting values are in the plugin's settings.",
+    "reset": "Back to the settings",
+    "growth": "How your spending has changed so far: {{rate}} a year (years measured: {{years}}). It is here to compare: the simulation uses the slider.",
+    "noFixed": "No spending is marked as fixed. Mark the categories you could not give up in Expenses.",
+    "loading": "Computing…",
+    "failed": "The simulation did not answer. Try again in a moment.",
+    "blocked": "The simulation needs something first",
+    "incomplete": "What the simulation does without",
+    "months": "{{count}} months",
+    "progressYear": "{{progress}} a year ago",
+    "reached": "Independent from",
+    "reachedSooner": "{{count}} months sooner than it looked a year ago",
+    "reachedLater": "{{count}} months later than it looked a year ago",
+    "never": "Not within 50 years",
+    "withdrawalNote": "{{rate}} of your assets a year, after the tax on your gains so far",
+    "assetsLast": "Your assets last until",
+    "assetsLastNote": "From the end of work, with the pensions that follow",
+    "toTheEnd": "The end",
+    "withoutIncome": "If all income stopped today",
+    "withoutIncomeNote": "How long your assets last on fixed spending alone",
+    "runwayNote": "{{total}} on all your spending. Nothing earned, nothing grown.",
+    "assetsChart": "What you own, month by month",
+    "nominal": "In the money of each year, inflation included",
+    "sourcesChart": "What pays for each year after work",
+    "sourcesNote": "Above the line: the tax on what is sold, or money left over, which is invested",
+    "trajectoryNote": "The target is a year of spending divided by the withdrawal rate",
+    "runwayChart": "Months of spending your assets would cover",
+    "timeline": "What happens when",
+    "assumptions": "How the state pension is estimated"
+  },
+  "events": {
+    "workEnds": "Last month of work",
+    "redemption": "The pension fund pays a redemption",
+    "fundIncome": "The pension fund starts to pay",
+    "pension": "The state pension starts",
+    "depleted": "The assets run out"
+  },
+  "inputs": {
+    "expenses": "Expenses",
+    "assets": "Accounts or investments"
+  },
+  "problems": {
+    "missing": "{{input}}: missing.",
+    "invalid": "{{input}}: this value cannot be used.",
+    "past": "{{input}}: it must be in the future.",
+    "far": "{{input}}: it is more than 100 years away."
+  },
+  "missing": {
+    "all": "No plugin gives the rules of your country: no taxes and no pensions are counted. For Italy, turn on \"Italy: taxes and pensions\".",
+    "income-tax": "No income tax on the state pension: no plugin gives its rules.",
+    "capital-gains-tax": "No tax on what you sell: no plugin gives its rules.",
+    "state-pension-estimate": "No state pension: no plugin estimates it. The pension fund stays shut too, because its rules count from that date.",
+    "pension-fund-rules": "The pension fund never pays: no plugin gives its rules.",
+    "state-pension-settings": "No state pension: your figures are missing from your country plugin's settings. The pension fund stays shut too, because its rules count from that date."
+  },
+  "warnings": {
+    "costUnknown": "What you paid for some investments is not recorded: their gain counts as none, and so does the tax on it.",
+    "paidInUnknown": "What you paid into the pension fund is not recorded: all of it is taxed as if it were.",
+    "membershipUnknown": "The month you joined the pension fund is not in the settings: the highest tax applies."
   }
 }
