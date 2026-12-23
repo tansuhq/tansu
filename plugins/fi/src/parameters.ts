@@ -118,3 +118,6 @@ export function readParameters(
     problems,
   };
 }
+
+/** What only the simulation needs: the other figures do without. */
+export const blocksSimulationOnly = ({ input }: Problem): boolean => input === "workEnds" || input === "simulationEnds";
