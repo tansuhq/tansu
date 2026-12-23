@@ -12,5 +12,10 @@
     "month": "Inserisci un mese.",
     "monthAhead": "Questo mese non è ancora iniziato.",
     "monthTaken": "Questo conto ha già un saldo per questo mese."
+  },
+  "ingest": {
+    "invalid": "Nella riga il mese, il saldo o il conto manca o è sbagliata.",
+    "duplicate": "Un'altra riga dell'importazione ha lo stesso identificativo.",
+    "out_of_scope": "Il mese della riga è fuori dai mesi di questa importazione."
   }
 }

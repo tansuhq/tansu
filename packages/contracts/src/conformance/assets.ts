@@ -5,7 +5,7 @@ import { addMonths, type IsoDate, type Month, type MonthRange, monthsBetween, mo
 import { rangeCases, repeatCase, same } from "./query.ts";
 import { type ConformanceCase, type ConformanceSuite, expectThat } from "./suite.ts";
 
-type Recorded = { month: Month; balance: Money; costBasis?: Money };
+type Recorded = { month: Month; balance: Money; costBasis?: Money | undefined };
 
 /** An account to store, with the balances someone recorded. A provider assigns its own ids. */
 export type AssetFixtureAccount = {

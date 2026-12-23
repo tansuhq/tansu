@@ -12,5 +12,10 @@
     "month": "Enter a month.",
     "monthAhead": "This month has not started yet.",
     "monthTaken": "This account already has a balance for this month."
+  },
+  "ingest": {
+    "invalid": "The row's month, balance or account is missing or wrong.",
+    "duplicate": "Another row of the import has the same identifier.",
+    "out_of_scope": "The row's month is outside the months of this import."
   }
 }
