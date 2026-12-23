@@ -1,3 +1,22 @@
+export {
+  type AssetAccount,
+  AssetAccountSchema,
+  type AssetBalanceRow,
+  AssetBalanceRowSchema,
+  type AssetBalances,
+  type AssetBalancesIngest,
+  type AssetClass,
+  AssetClassSchema,
+  type AssetMonth,
+  AssetMonthSchema,
+  assetBalances,
+  assetBalancesIngest,
+  isLiquidClass,
+  type NetWorthMonth,
+  NetWorthMonthSchema,
+  type NetWorthSeries,
+  netWorthSeries,
+} from "./assets.ts";
 export { ContractError, issuePaths, validatingClient } from "./client.ts";
 export {
   type Cardinality,
