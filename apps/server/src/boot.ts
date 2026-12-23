@@ -65,6 +65,9 @@ export type Booted = {
   close: () => Promise<void>;
 };
 
+/** How long `close` waits for running jobs: less than the whole shutdown has (shutdown.ts). */
+const CLOSE_WAIT_MS = 3000;
+
 const corePackage = () => createRequire(import.meta.url).resolve("@tansuhq/core/package.json");
 
 /** The core's own migrations, shipped beside its package.json. */
@@ -469,12 +472,15 @@ export async function boot({
     warnings: loaded.warnings,
     updateChecked,
     close: async () => {
-      await updateChecked;
       jobs.stop();
       loaded.stop();
-      // A job that ignores its signal must not hold the shutdown up.
+      // Neither a job that ignores its signal nor a slow update check may
+      // hold the shutdown up: the supervisor kills the server after 5 s.
       let wait: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([jobs.idle(), new Promise((resolve) => (wait = setTimeout(resolve, 5000)))]);
+      await Promise.race([
+        Promise.all([updateChecked, jobs.idle()]),
+        new Promise((resolve) => (wait = setTimeout(resolve, CLOSE_WAIT_MS))),
+      ]);
       clearTimeout(wait);
       await database.close();
     },

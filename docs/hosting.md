@@ -18,7 +18,7 @@ Measured on 2026-12-23, on the amd64 image of `main` at `bb9d191`, with Docker o
 | CPU | Idle but for a few daily jobs. Ready in 2 seconds with 2 cores, in 5 with half a core. |
 | Disk | 5 MB for three invented years with three backups. 1 GB leaves ample room. |
 | Health | `GET /health` when the process answers, `GET /ready` when the data is open and the plugins are loaded. The image has a `HEALTHCHECK`. |
-| Stop | `SIGTERM`; it stops in under a second. |
+| Stop | `SIGTERM`; it stops in under a second, or up to 5 when a job is running. |
 | Outbound | None is needed to run. See [the network](#the-network). |
 | Accounts | Always required. The first visitor creates the administrator: see [the first visit](#the-first-visit). |
 | Licence | AGPL-3.0-only. Hosting it for a price is allowed; whoever hosts a modified version offers its source to its users. |

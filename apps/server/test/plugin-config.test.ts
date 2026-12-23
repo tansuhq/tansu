@@ -388,7 +388,12 @@ describe("plugin settings", () => {
     const response = await put(server, await session(server, "admin"), { target: 13 });
     expect(response.status).toBe(200);
     expect(lines.map((line) => JSON.parse(line))).toContainEqual(
-      expect.objectContaining({ level: "error", message: "config.changed listener failed", plugin: "watcher" }),
+      expect.objectContaining({
+        level: "error",
+        message: "config.changed listener failed",
+        plugin: "watcher",
+        error: { name: "Error" },
+      }),
     );
   });
 

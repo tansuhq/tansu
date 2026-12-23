@@ -1,11 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { variableStates } from "@tansuhq/core";
-import { boot } from "./boot.ts";
+import { type Booted, boot } from "./boot.ts";
 import { loadConfigOrExit } from "./config.ts";
 import { npmRunner } from "./plugin-tree.ts";
 import { readVerified, useEnvironmentProxy } from "./registry-access.ts";
 import { brokeredNpm } from "./sandbox.ts";
+import { createShutdown } from "./shutdown.ts";
 import { RESTART_EXIT_CODE } from "./supervisor.ts";
 
 // The server process: wiring only, exercised by the tests of what it calls.
@@ -19,6 +20,19 @@ const config = loadConfigOrExit();
 // The registry, for the catalog and installs, may sit behind HTTPS_PROXY.
 useEnvironmentProxy();
 
+let http: ReturnType<typeof serve> | undefined;
+let booted: Booted | undefined;
+const shutdown = createShutdown({
+  steps: [
+    // An idle connection closes at once; an answer under way is finished.
+    () => new Promise((resolve) => (http ? http.close(resolve) : resolve(undefined))),
+    () => booted?.close(),
+  ],
+  exit: (code) => process.exit(code),
+  log: (line) => console.error(line),
+});
+for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => void shutdown(0));
+
 boot({
   dataDir: config.dataDir,
   webRoot,
@@ -31,18 +45,23 @@ boot({
   npmRegistry: config.npmRegistry,
   updateCheck: config.updateCheck,
   verified: readVerified(verifiedFile, (line) => console.error(line)),
-  // The 202 is on its way; the supervisor starts the server again at once.
   backupCopyDir: config.backupCopyDir,
   safeMode: config.safeMode,
   variables: variableStates(process.env),
   // Under the supervisor, npm runs there: this process may not start one.
   npm: process.send ? brokeredNpm() : npmRunner(),
-  restart: () => setTimeout(() => process.exit(RESTART_EXIT_CODE), 250),
+  // The 202 is on its way; the supervisor starts the server again at once.
+  restart: () => setTimeout(() => void shutdown(RESTART_EXIT_CODE), 250),
   listen: (app) => {
-    serve({ fetch: app.fetch, port: config.port }, ({ port }) => console.error(`server: listening on port ${port}`));
+    http = serve({ fetch: app.fetch, port: config.port }, ({ port }) =>
+      console.error(`server: listening on port ${port}`),
+    );
   },
 }).then(
-  () => console.error("server: ready"),
+  (server) => {
+    booted = server;
+    console.error("server: ready");
+  },
   (error: unknown) => {
     console.error(`server: boot failed: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);

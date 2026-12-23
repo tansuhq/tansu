@@ -3,6 +3,7 @@ import { primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { Hono } from "hono";
 import { type ApiEnv, requireRole } from "../auth/http.ts";
 import type { Database } from "../database.ts";
+import { describeError } from "../http-errors.ts";
 
 // Scheduled jobs (M2-12, docs/plugin-api.md "Scheduled jobs"). Each ready
 // plugin's `api.schedule` registrations run here, at wall-clock times in the
@@ -105,7 +106,7 @@ export function createScheduler(options: {
         ? insert.onConflictDoUpdate({ target: [jobsTable.pluginId, jobsTable.name], set: values })
         : insert.onConflictDoNothing());
     } catch (error) {
-      write("error", "job state not stored", entry, { error: message(error) });
+      write("error", "job state not stored", entry, { error: describeError(error) });
     }
   };
 
@@ -120,7 +121,8 @@ export function createScheduler(options: {
         await entry.job({ signal: controller.signal, now: new Date(at) });
       } catch (error) {
         outcome = { lastOutcome: "failed", lastError: message(error) };
-        write("error", "job failed", entry, { error: outcome.lastError });
+        // The message may quote the plugin's data: admins read it in Settings, the log gets the name (rule 29).
+        write("error", "job failed", entry, { error: describeError(error) });
       }
       await started;
       await store(entry, { lastFinishedAt: now().toISOString(), ...outcome });

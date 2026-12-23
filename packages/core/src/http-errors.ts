@@ -16,7 +16,8 @@ export const API_BODY_LIMIT = 1024 * 1024;
 export type Upload = { path: string; type: string; maxBytes: number };
 
 /** What a log line may say about a thrown value: its name and code, never its message (rule 29). */
-function describe(error: Error): Record<string, unknown> {
+export function describeError(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { name: "Error" };
   const code = (error as { code?: unknown }).code;
   return typeof code === "string" || typeof code === "number" ? { name: error.name, code } : { name: error.name };
 }
@@ -58,7 +59,7 @@ export function apiErrors<E extends Env>(
         message: "request failed",
         method: c.req.method,
         scope: scopeOf(c.req.path),
-        error: describe(error),
+        error: describeError(error),
       }),
     );
     return c.json(errorBody("internal_error", "the server failed to answer"), 500);

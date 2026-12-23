@@ -5,6 +5,7 @@ import semver from "semver";
 import type { ApiEnv } from "../auth/http.ts";
 import { hasRole } from "../auth/users.ts";
 import type { DatabaseAdapter } from "../database.ts";
+import { describeError } from "../http-errors.ts";
 import { MigrationError, runMigrations } from "../migrations.ts";
 import { ContractBroker, type ContractChoices } from "./contracts.ts";
 import type { DiscoveredPlugin } from "./discovered.ts";
@@ -332,7 +333,7 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
               level: "error",
               message: "config.changed listener failed",
               plugin: pluginId,
-              error: message(error),
+              error: describeError(error),
             }),
           );
         }
