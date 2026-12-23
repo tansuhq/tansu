@@ -15,7 +15,7 @@ import {
 import { FormatContext, ScopeContext } from "../src/blocks/context.ts";
 import { type BlockView, createDataScope } from "../src/blocks/data.ts";
 import { type FormEvents, FormView } from "../src/blocks/Form.tsx";
-import type { FormState } from "../src/blocks/form.ts";
+import type { FormState } from "../src/blocks/form-logic.ts";
 import type { Row } from "../src/blocks/table.ts";
 import { createI18n } from "../src/i18n.ts";
 

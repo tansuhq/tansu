@@ -3,7 +3,7 @@ import { useContext, useId, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import { FormatContext, useScope } from "./context.ts";
 import { blockView } from "./data.ts";
-import { currentDay } from "./filters.ts";
+import { currentDay } from "./filter-logic.ts";
 import {
   type EditedRow,
   type FormEvents,
@@ -15,10 +15,10 @@ import {
   type ShownOptions,
   selectChoices,
   submitForm,
-} from "./form.ts";
+} from "./form-logic.ts";
 import { safeUrl, useOutcomes } from "./load.ts";
 
-export type { FormEvents } from "./form.ts";
+export type { FormEvents } from "./form-logic.ts";
 
 // The `form` block (docs/ui/declarative-spec.md, form). FormView is pure:
 // state and events come from FormBlock, which sends the form and refreshes

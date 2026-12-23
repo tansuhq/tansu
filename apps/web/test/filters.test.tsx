@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
 import { FiltersView, monthEvents } from "../src/blocks/Filters.tsx";
-import { currentDay, currentMonth, readFilters, withFilter } from "../src/blocks/filters.ts";
+import { currentDay, currentMonth, readFilters, withFilter } from "../src/blocks/filter-logic.ts";
 import { createI18n } from "../src/i18n.ts";
 
 const period: PageFilter = { id: "period", input: "month-range", default: { last: 12 } };
