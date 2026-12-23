@@ -17,8 +17,8 @@ const get = (path: string, mode = "cors") => ({ method: "GET", url: `${ORIGIN}${
 const route = (request: { method: string; url: string; mode: string }) => routeRequest(request, ORIGIN, precached);
 
 describe("routeRequest", () => {
-  it("never answers /api, /health or /ready, whatever the method or mode", () => {
-    for (const path of ["/api", "/api/_tansu/catalog", "/api/greeting/names?x=1", "/health", "/ready"]) {
+  it("never answers /api, /mcp, /health or /ready, whatever the method or mode", () => {
+    for (const path of ["/api", "/api/_tansu/catalog", "/api/greeting/names?x=1", "/mcp", "/health", "/ready"]) {
       expect(route(get(path))).toEqual({ kind: "network" });
       expect(route(get(path, "navigate"))).toEqual({ kind: "network" });
     }

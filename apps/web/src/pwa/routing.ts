@@ -28,7 +28,7 @@ export const shellCache = (version: string) => `${SHELL_PREFIX}${version}`;
 // The same split as the server's isServerPath: /api carries user data and
 // sessions, and the probes must reach the process. None of it is cached.
 const isServerPath = (path: string) =>
-  path === "/api" || path.startsWith("/api/") || path === "/health" || path === "/ready";
+  path === "/api" || path.startsWith("/api/") || path === "/mcp" || path === "/health" || path === "/ready";
 
 const hasExtension = (path: string) => /\.[^/]*$/.test(path);
 const PLUGIN_ASSET = /^\/plugins\/([^/]+)\/([^/]+)\/.+/;

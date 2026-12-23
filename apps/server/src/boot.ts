@@ -9,6 +9,7 @@ import {
   catalogRoutes,
   checkForUpdates,
   createApi,
+  createMcp,
   createPluginCatalog,
   createScheduler,
   type DatabaseAdapter,
@@ -152,7 +153,7 @@ export async function boot({
   /** Ends the process so the supervisor starts it again, after a plugin change. */
   restart?: () => void;
 }): Promise<Booted> {
-  const { app, markReady, mountApi, mountPluginAssets } = createServer({ webRoot });
+  const { app, markReady, mountApi, mountMcp, mountPluginAssets } = createServer({ webRoot });
   // Every line passes the redactor, so no plugin secret reaches the log (M2-14).
   const redactor = createRedactor();
   const sink = logSink({ level: logLevel, write: (line) => log(redactor.redact(line)) });
@@ -398,6 +399,7 @@ export async function boot({
   const loaded = host;
   const jobs = scheduler;
   mountApi(api);
+  mountMcp(createMcp({ db: database.db, plugins: () => loaded.plugins, version: coreVersion(), publicUrl, log: sink }));
   markReady();
   // Jobs start once the server answers: a catch-up run must not hold up /ready.
   void jobs

@@ -43,6 +43,10 @@ Later releases add variables to this table as their features arrive.
 
 Every variable above also accepts a `_FILE` form for Docker secrets: `TANSU_PUBLIC_URL_FILE=/run/secrets/public_url` reads the file and uses its content as `TANSU_PUBLIC_URL`. One trailing newline (`\n` or `\r\n`) is removed; anything else in the file is kept as it is. Setting both `TANSU_X` and `TANSU_X_FILE` is an error, as is a file that cannot be read; neither message names the path.
 
+## Behind an authenticating proxy
+
+A proxy that asks for its own login (Authelia, Cloudflare Access) also stops AI assistants, which have only their token. Let `/mcp` through without that login: Tansu refuses every request there without a valid [token](mcp.md), and ignores the trusted header on it.
+
 ## A lost password
 
 An operator with a shell on the host resets any account's password from inside the container:
