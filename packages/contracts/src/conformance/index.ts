@@ -1,5 +1,7 @@
 // @tansuhq/contracts/conformance: the suites every provider runs (rule 20).
 
+import { assetBalancesIngestConformance } from "./asset-balances-ingest.ts";
+import { assetBalancesConformance } from "./assets.ts";
 import { debtsIngestConformance } from "./debts-ingest.ts";
 import { expenseTransactionsConformance, monthlyExpensesConformance } from "./expenses.ts";
 import { expensesIngestConformance } from "./expenses-ingest.ts";
@@ -7,8 +9,16 @@ import { greetingConformance } from "./greeting.ts";
 import { monthlyIncomeConformance } from "./income.ts";
 import { incomeIngestConformance } from "./income-ingest.ts";
 import { liabilitiesConformance } from "./liabilities.ts";
+import { netWorthSeriesConformance } from "./net-worth.ts";
 import type { ConformanceSuite } from "./suite.ts";
 
+export { assetBalancesIngestConformance } from "./asset-balances-ingest.ts";
+export {
+  type AssetFixtureAccount,
+  type AssetsFixture,
+  assetBalancesConformance,
+  assetsFixtureProvider,
+} from "./assets.ts";
 export { debtsIngestConformance } from "./debts-ingest.ts";
 export { type ExpensesFixture, expenseTransactionsConformance, monthlyExpensesConformance } from "./expenses.ts";
 export { expensesIngestConformance } from "./expenses-ingest.ts";
@@ -17,6 +27,7 @@ export { type IncomeFixture, monthlyIncomeConformance } from "./income.ts";
 export { incomeIngestConformance } from "./income-ingest.ts";
 export { type IngestFixture, type IngestProbe, ingestionCases, type StoredRow } from "./ingestion.ts";
 export { type LiabilitiesFixture, liabilitiesConformance, liabilitiesFixtureProvider } from "./liabilities.ts";
+export { type NetWorthFixture, netWorthSeriesConformance } from "./net-worth.ts";
 export {
   type ConformanceCase,
   ConformanceError,
@@ -38,6 +49,9 @@ const SUITES: ReadonlyMap<string, ConformanceSuite> = new Map(
       incomeIngestConformance,
       liabilitiesConformance,
       debtsIngestConformance,
+      assetBalancesConformance,
+      netWorthSeriesConformance,
+      assetBalancesIngestConformance,
     ] as unknown as ConformanceSuite[]
   ).map((suite) => [suite.contractId, suite]),
 );

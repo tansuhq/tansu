@@ -1,3 +1,4 @@
+import { assetBalances, assetBalancesIngest, netWorthSeries } from "./assets.ts";
 import type { ContractDefinition } from "./define.ts";
 import { expensesIngest, expenseTransactions, monthlyExpenses } from "./expenses.ts";
 import { greeting } from "./greeting.ts";
@@ -16,6 +17,9 @@ export const CONTRACTS: ReadonlyMap<string, ContractDefinition> = new Map(
       incomeIngest,
       liabilities,
       debtsIngest,
+      assetBalances,
+      netWorthSeries,
+      assetBalancesIngest,
     ] as ContractDefinition[]
   ).map((contract) => [contract.id, contract]),
 );
