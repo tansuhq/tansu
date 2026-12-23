@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -155,6 +155,20 @@ describe("the database routes", () => {
       body: JSON.stringify({ username: "alice", password: PASSWORD }),
     });
     expect(login.status).toBe(200);
+  });
+
+  it("restore again after an unexpected failure, which frees the change slot", async () => {
+    const where = folder();
+    const target = await start(where);
+    const admin = await signIn(target, "admin");
+    const bytes = await download(target, admin);
+    // A folder in the way makes the last step, the rename, fail.
+    const pending = join(where.dataDir, PENDING_RESTORE);
+    mkdirSync(pending);
+    expect((await upload(target, admin, bytes)).status).toBe(500);
+    expect(readdirSync(join(where.dataDir, "tmp"))).toEqual([]);
+    rmdirSync(pending);
+    expect((await upload(target, admin, bytes)).status).toBe(202);
   });
 
   it("refuse a non-SQLite file, a damaged one, a newer schema and a wrong type, changing nothing", async () => {

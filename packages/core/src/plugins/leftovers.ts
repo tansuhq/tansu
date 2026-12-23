@@ -4,13 +4,10 @@ import type { Hono } from "hono";
 import { type ApiEnv, requireRole } from "../auth/http.ts";
 import type { Database } from "../database.ts";
 import { errorBody } from "../http-errors.ts";
-import { CORE_SETTINGS_OWNER as CORE_OWNER } from "../setup.ts";
 
 // What an uninstalled plugin leaves behind (ADR 0006, M2-08): its tables,
 // its migration records and its settings stay until an admin purges them.
 // Purge takes a backup first, then drops all of it in one transaction.
-
-const CORE_MIGRATIONS_OWNER = "_tansu";
 
 /** A plugin's table prefix: its id with `-` as `_`, then `_` (docs/plugin-api.md, Tables). */
 export const tablePrefix = (pluginId: string) => `${pluginId.replaceAll("-", "_")}_`;
@@ -28,20 +25,22 @@ export type Leftover = {
 
 type Row = Record<string, unknown>;
 
-/** Every plugin id the database knows: recorded plugins, migration owners and settings owners. */
+/**
+ * Every plugin id the database knows: recorded plugins, migration owners and
+ * settings owners. The core's own owners (`_tansu`, `tansu`) and a user's
+ * (`user:<id>`) are not valid plugin ids, so they are left out.
+ */
 async function knownIds(db: Database): Promise<Map<string, string | null>> {
   const ids = new Map<string, string | null>();
   const add = (id: unknown, pkg: unknown = null) => {
-    if (typeof id !== "string" || !id || id.startsWith("_")) return;
+    if (typeof id !== "string" || !PluginIdSchema.safeParse(id).success) return;
     if (!ids.has(id) || (ids.get(id) === null && typeof pkg === "string"))
       ids.set(id, typeof pkg === "string" ? pkg : null);
   };
   for (const row of await db.all<Row>(sql`SELECT plugin_id, package_name FROM _tansu_plugins`))
     add(row.plugin_id, row.package_name);
-  for (const row of await db.all<Row>(sql`SELECT DISTINCT plugin_id FROM _tansu_migrations`))
-    if (row.plugin_id !== CORE_MIGRATIONS_OWNER) add(row.plugin_id);
-  for (const row of await db.all<Row>(sql`SELECT DISTINCT owner FROM _tansu_settings`))
-    if (row.owner !== CORE_OWNER) add(row.owner);
+  for (const row of await db.all<Row>(sql`SELECT DISTINCT plugin_id FROM _tansu_migrations`)) add(row.plugin_id);
+  for (const row of await db.all<Row>(sql`SELECT DISTINCT owner FROM _tansu_settings`)) add(row.owner);
   return ids;
 }
 
@@ -58,6 +57,25 @@ async function tablesOf(db: Database, pluginId: string, known: Iterable<string>)
     .filter(
       (name) => name.startsWith(prefix) && !name.startsWith("_") && !longer.some((other) => name.startsWith(other)),
     );
+}
+
+/**
+ * `tables` with each one before those it refers to: SQLite empties a table
+ * before dropping it, and a row still referred to with ON DELETE RESTRICT
+ * stops that. Tables that refer to each other keep the order they came in.
+ */
+async function referrersFirst(db: Database, tables: readonly string[]): Promise<string[]> {
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+  const visit = async (name: string) => {
+    if (seen.has(name) || !tables.includes(name)) return;
+    seen.add(name);
+    for (const row of await db.all<Row>(sql`SELECT DISTINCT "table" AS parent FROM pragma_foreign_key_list(${name})`))
+      await visit(String(row.parent));
+    ordered.unshift(name);
+  };
+  for (const name of tables) await visit(name);
+  return ordered;
 }
 
 /** Table sizes from `dbstat` where the SQLite build has it; null elsewhere. */
@@ -119,8 +137,10 @@ export async function purgePlugin(
       message: "the database backup failed, so nothing was purged",
     };
   }
-  const tables = await tablesOf(db, pluginId, known.keys());
+  const tables = await referrersFirst(db, await tablesOf(db, pluginId, known.keys()));
   await runTransaction(db, async (tx) => {
+    // Tables that refer to each other: the check waits for the commit, when both are gone.
+    await tx.run(sql`PRAGMA defer_foreign_keys = ON`);
     for (const name of tables) await tx.run(sql`DROP TABLE ${sql.identifier(name)}`);
     await tx.run(sql`DELETE FROM _tansu_migrations WHERE plugin_id = ${pluginId}`);
     await tx.run(sql`DELETE FROM _tansu_settings WHERE owner = ${pluginId}`);

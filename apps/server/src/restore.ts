@@ -24,7 +24,7 @@ import {
   requireRole,
   type Upload,
 } from "@tansuhq/core";
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import type { Installer } from "./install.ts";
 
 // The SQLite half of export and restore (M2-11): the admin downloads the
@@ -139,13 +139,24 @@ export function restoreRoutes(
   api.post("/_tansu/restore", requireRole("admin"), async (c) => {
     const release = options.installer.claim();
     if (!release) return c.json(errorBody("change_pending", "a plugin change is running or waits for a restart"), 409);
-    mkdirSync(staging, { recursive: true });
     const upload = join(staging, `restore-${randomUUID()}.sqlite`);
-    const refuse = (status: 413 | 422 | 500, code: string, message: string) => {
-      removeWithSideFiles(upload);
+    try {
+      const response = await accept(c, upload);
+      if (response.status !== 202) release();
+      return response;
+    } catch (error) {
       release();
-      return c.json(errorBody(code, message), status);
-    };
+      throw error;
+    } finally {
+      // Gone already when the restore was accepted: the file has its new name.
+      removeWithSideFiles(upload);
+    }
+  });
+
+  /** Checks the upload and puts it in place for the next boot; the caller holds the change slot. */
+  async function accept(c: Context<ApiEnv>, upload: string) {
+    const refuse = (status: 413 | 422 | 500, code: string, message: string) => c.json(errorBody(code, message), status);
+    mkdirSync(staging, { recursive: true });
     const body = c.req.raw.body;
     if (!body) return refuse(422, "not_sqlite", "send the database file as the request body");
     try {
@@ -154,7 +165,6 @@ export function restoreRoutes(
       return refuse(413, "payload_too_large", "the upload was cut off or is too large");
     }
     const check = await checkRestore(inspectDatabaseFile(upload), options.sets());
-    for (const suffix of SIDE_FILES) rmSync(`${upload}${suffix}`, { force: true });
     if (!check.ok) return refuse(422, check.code, check.detail);
     let backup: string;
     try {
@@ -171,5 +181,5 @@ export function restoreRoutes(
       { restarting: true, backup: basename(backup), unknownPlugins: check.unknownOwners, pending: check.pending },
       202,
     );
-  });
+  }
 }

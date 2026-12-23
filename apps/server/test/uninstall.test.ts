@@ -168,6 +168,44 @@ describe("uninstall and purge", () => {
     await env.close();
   });
 
+  it("purges tables that refer to each other, whatever their names", async () => {
+    const env = instance();
+    await env.start();
+    const db = env.server().database.db;
+    // Alphabetically the parent comes first, and `gone_x` and `gone_y` refer to each other.
+    await db.run(sql`CREATE TABLE gone_a (id INTEGER PRIMARY KEY) STRICT`);
+    await db.run(
+      sql`CREATE TABLE gone_b (id INTEGER PRIMARY KEY, a INTEGER NOT NULL REFERENCES gone_a (id) ON DELETE RESTRICT) STRICT`,
+    );
+    await db.run(sql`CREATE TABLE gone_x (id INTEGER PRIMARY KEY, y INTEGER REFERENCES gone_y (id)) STRICT`);
+    await db.run(sql`CREATE TABLE gone_y (id INTEGER PRIMARY KEY, x INTEGER REFERENCES gone_x (id)) STRICT`);
+    await db.run(sql`INSERT INTO gone_a VALUES (1)`);
+    await db.run(sql`INSERT INTO gone_b VALUES (1, 1)`);
+    await db.run(sql`INSERT INTO gone_x VALUES (1, NULL)`);
+    await db.run(sql`INSERT INTO gone_y VALUES (1, 1)`);
+    await db.run(sql`UPDATE gone_x SET y = 1`);
+    await db.run(sql`INSERT INTO _tansu_migrations (plugin_id, migration_id, checksum, applied_at)
+      VALUES ('gone', '0001_items', 'x', 'synthetic')`);
+    const purged = await env.request("POST", "/plugins/purge", { pluginId: "gone" });
+    expect(purged.status).toBe(200);
+    const { tables } = (await purged.json()) as { tables: string[] };
+    expect([...tables].sort()).toEqual(["gone_a", "gone_b", "gone_x", "gone_y"]);
+    expect(await db.all(sql`SELECT name FROM sqlite_master WHERE name LIKE 'gone%'`)).toEqual([]);
+    expect(await db.all(sql`PRAGMA foreign_key_check`)).toEqual([]);
+    await env.close();
+  });
+
+  it("lists only plugins, not the core's or a user's settings", async () => {
+    const env = instance();
+    await env.start();
+    await env.server().database.db.run(sql`INSERT INTO _tansu_settings (owner, key, value, updated_at)
+      VALUES ('user:1', 'locale', '{}', 'synthetic'), ('tansu', 'x', '{}', 'synthetic'), ('gone', 'config', '{}', 'synthetic')`);
+    expect(await (await env.request("GET", "/plugins/leftovers")).json()).toEqual({
+      leftovers: [{ pluginId: "gone", package: null, tables: [], settings: true }],
+    });
+    await env.close();
+  });
+
   it("refuses to uninstall a standard plugin, a package that is not installed, or a bad name", async () => {
     const env = instance(join(import.meta.dirname, "..", "..", "..", "plugins"));
     await env.start();
