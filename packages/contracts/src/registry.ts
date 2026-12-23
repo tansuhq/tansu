@@ -5,6 +5,7 @@ import { greeting } from "./greeting.ts";
 import { incomeIngest, monthlyIncome } from "./income.ts";
 import { investmentsIngest, priceHistory } from "./investments.ts";
 import { debtsIngest, liabilities } from "./liabilities.ts";
+import { capitalGainsTax, incomeTax, pensionFundRules, statePensionEstimate } from "./rules.ts";
 
 /** Every contract the core knows, by id. Each milestone's contracts join it. */
 export const CONTRACTS: ReadonlyMap<string, ContractDefinition> = new Map(
@@ -23,6 +24,10 @@ export const CONTRACTS: ReadonlyMap<string, ContractDefinition> = new Map(
       assetBalancesIngest,
       priceHistory,
       investmentsIngest,
+      incomeTax,
+      capitalGainsTax,
+      statePensionEstimate,
+      pensionFundRules,
     ] as ContractDefinition[]
   ).map((contract) => [contract.id, contract]),
 );

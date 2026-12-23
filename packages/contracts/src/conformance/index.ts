@@ -12,6 +12,12 @@ import { investmentsIngestConformance } from "./investments-ingest.ts";
 import { liabilitiesConformance } from "./liabilities.ts";
 import { netWorthSeriesConformance } from "./net-worth.ts";
 import { priceHistoryConformance } from "./prices.ts";
+import {
+  capitalGainsTaxConformance,
+  incomeTaxConformance,
+  pensionFundRulesConformance,
+  statePensionEstimateConformance,
+} from "./rules.ts";
 import type { ConformanceSuite } from "./suite.ts";
 
 export { assetBalancesIngestConformance } from "./asset-balances-ingest.ts";
@@ -33,6 +39,13 @@ export { investmentsIngestConformance } from "./investments-ingest.ts";
 export { type LiabilitiesFixture, liabilitiesConformance, liabilitiesFixtureProvider } from "./liabilities.ts";
 export { type NetWorthFixture, netWorthSeriesConformance } from "./net-worth.ts";
 export { type PriceProbe, type PricesFixture, priceHistoryConformance } from "./prices.ts";
+export {
+  capitalGainsTaxConformance,
+  incomeTaxConformance,
+  pensionFundRulesConformance,
+  type RulesFixture,
+  statePensionEstimateConformance,
+} from "./rules.ts";
 export {
   type ConformanceCase,
   ConformanceError,
@@ -59,6 +72,10 @@ const SUITES: ReadonlyMap<string, ConformanceSuite> = new Map(
       assetBalancesIngestConformance,
       priceHistoryConformance,
       investmentsIngestConformance,
+      incomeTaxConformance,
+      capitalGainsTaxConformance,
+      statePensionEstimateConformance,
+      pensionFundRulesConformance,
     ] as unknown as ConformanceSuite[]
   ).map((suite) => [suite.contractId, suite]),
 );

@@ -105,6 +105,28 @@ export { type Money, MoneySchema, NonNegativeMoneySchema, roundMinor } from "./m
 export { type MonthStatus, MonthStatusSchema } from "./monthly.ts";
 export { CONTRACTS } from "./registry.ts";
 export {
+  type CapitalGainsTax,
+  capitalGainsTax,
+  type GainCategory,
+  GainCategorySchema,
+  type IncomeTax,
+  incomeTax,
+  type PayoutWindow,
+  PayoutWindowSchema,
+  type PensionClaim,
+  PensionClaimSchema,
+  type PensionFundRules,
+  pensionFundRules,
+  type StatePension,
+  type StatePensionEstimate,
+  StatePensionSchema,
+  statePensionEstimate,
+  type TaxBand,
+  TaxBandSchema,
+  type TaxedIncomeKind,
+  TaxedIncomeKindSchema,
+} from "./rules.ts";
+export {
   addMonths,
   type IsoDate,
   IsoDateSchema,
