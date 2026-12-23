@@ -2,7 +2,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfigOrExit } from "./config.ts";
 import { npmRunner, pendingChangeIn, safeModeIn } from "./plugin-tree.ts";
-import { serveNpm, serverPermissions } from "./sandbox.ts";
+import { ensureDataDir, serveNpm, serverPermissions } from "./sandbox.ts";
 import { superviseServer } from "./supervisor.ts";
 
 // The container's entry point: the supervisor, with the server as its child
@@ -14,6 +14,12 @@ const appDir = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../.
 const pluginsDir = join(config.dataDir, "plugins");
 const npm = npmRunner();
 const log = (line: string) => console.error(line);
+try {
+  ensureDataDir(config.dataDir);
+} catch (error) {
+  log(`supervisor: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 const supervisor = superviseServer({
   command: process.execPath,
   args: [...serverPermissions(appDir, config.dataDir), fileURLToPath(new URL("./main.js", import.meta.url))],
