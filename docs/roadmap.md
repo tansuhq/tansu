@@ -188,6 +188,14 @@ Done on 23 December 2026. The state-pension estimate covers employees whose firs
 | M7-08 | `feat(google-sheets): import a sheet once` | leave the sheet behind | |
 | M7-09 | `docs(adr): decide the Apps Script bridge` | spike S5 done; ADR 0025 rewritten with evidence | |
 | M7-10 | `feat(google-sheets): connect through the Apps Script bridge` | only if M7-09 accepts it | human |
+| M7-11 | `feat(sdk): map a long table to a contract's rows` | the mapping both connectors share | |
+| M7-12 | `feat(contracts): hand a connector's rows over to the user` | imported rows become rows entered by hand | |
+| M7-13 | `feat(google-sheets): sign in with a service account` | the key signs, and nothing shows it | human |
+| M7-14 | `feat(google-sheets): export and import mappings` | the plugin's links round-trip | |
+
+M7-11 to M7-14 were added when the issues were written: a mapping shared by two plugins lives in the SDK, and the sign-in needs a human merge that the reading does not. The issues' numbers give the working order.
+
+Done on 23 December 2026. Neither way in to Google has met the real one: [ADR 0025](adr/0025-google-auth-without-gcp.md) lists what to measure before the first release.
 
 ## M8: MCP
 
