@@ -1,0 +1,47 @@
+{
+  "spec": 1,
+  "type": "page",
+  "title": "net-worth:pages.overview",
+  "filters": [
+    {
+      "id": "period",
+      "input": "month-range",
+      "default": {
+        "last": 24
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": "ui/now.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6
+      }
+    },
+    {
+      "block": "ui/liquid.kpi.json",
+      "span": {
+        "sm": 12,
+        "md": 6
+      }
+    },
+    {
+      "block": "ui/trend.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 6
+      }
+    },
+    {
+      "block": "ui/by-class.chart.json",
+      "span": {
+        "sm": 12,
+        "lg": 6
+      }
+    },
+    {
+      "block": "ui/holdings.table.json"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "spec": 1,
+  "type": "kpi",
+  "title": "net-worth:kpi.now",
+  "data": {
+    "path": "kpi/now"
+  },
+  "format": "money",
+  "good": "up",
+  "caption": "net-worth:kpi.vsLastYear",
+  "empty": "net-worth:empty.holdings"
+}

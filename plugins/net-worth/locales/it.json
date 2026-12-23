@@ -1,4 +1,78 @@
 {
+  "name": "Patrimonio",
+  "pages": {
+    "overview": "Panoramica",
+    "balances": "Saldi",
+    "accounts": "Conti"
+  },
+  "kpi": {
+    "now": "Patrimonio netto",
+    "liquid": "Attività liquide",
+    "vsLastYear": "rispetto a un anno fa"
+  },
+  "charts": {
+    "trend": "Patrimonio netto per mese",
+    "byClass": "Attività per classe"
+  },
+  "series": {
+    "netWorth": "Patrimonio netto",
+    "assets": "Attività",
+    "liabilities": "Debiti"
+  },
+  "classes": {
+    "cash": "Liquidità",
+    "investments": "Investimenti",
+    "pension": "Pensione",
+    "property": "Immobili",
+    "vehicle": "Veicoli",
+    "other": "Altro"
+  },
+  "tables": {
+    "holdings": "Cosa possiedi ora",
+    "balances": "Saldi",
+    "accounts": "Conti"
+  },
+  "fields": {
+    "name": "Nome",
+    "class": "Classe",
+    "liquid": "Liquido",
+    "elsewhereFrom": "Tracciato altrove da",
+    "balances": "Saldi",
+    "month": "Mese",
+    "account": "Conto",
+    "balance": "Saldo",
+    "costBasis": "Versato",
+    "plugin": "Plugin",
+    "withBalances": "Elimina anche i suoi saldi"
+  },
+  "help": {
+    "account": "Aggiungi i tuoi nella pagina Conti.",
+    "balance": "Quanto valeva il conto a fine mese. Zero lo chiude.",
+    "costBasis": "Quanto hai versato finora, se lo sai.",
+    "class": "Liquidità e investimenti partono come liquidi: per cambiare, modifica il conto.",
+    "liquid": "Puoi spenderlo o venderlo entro un mese senza penali.",
+    "elsewhereFrom": "Il primo mese in cui un altro plugin riporta questo conto. Da allora qui vale zero, così non viene contato due volte.",
+    "withBalances": "Serve solo se il conto ha dei saldi."
+  },
+  "forms": {
+    "addAccount": "Aggiungi un conto",
+    "editAccount": "Modifica il conto",
+    "removeAccount": "Elimina il conto",
+    "addBalance": "Aggiungi un saldo",
+    "editBalance": "Modifica il saldo",
+    "removeBalance": "Elimina il saldo"
+  },
+  "actions": {
+    "add": "Aggiungi",
+    "edit": "Salva",
+    "remove": "Elimina"
+  },
+  "empty": {
+    "holdings": "Ancora niente. Aggiungi un conto, poi il suo saldo.",
+    "period": "Nessuna attività e nessun debito in questo periodo.",
+    "balances": "Nessun saldo in questa selezione.",
+    "accounts": "Ancora nessun conto. Aggiungi ciò che possiedi: un conto corrente, un fondo, una casa."
+  },
   "errors": {
     "account": "Scegli un conto.",
     "accountInUse": "Questo conto ha dei saldi. Spunta la casella per eliminarli insieme al conto.",
@@ -14,7 +88,7 @@
     "monthTaken": "Questo conto ha già un saldo per questo mese."
   },
   "ingest": {
-    "invalid": "Nella riga il mese, il saldo o il conto manca o è sbagliata.",
+    "invalid": "Nella riga il mese, il saldo o il conto manca o è sbagliato.",
     "duplicate": "Un'altra riga dell'importazione ha lo stesso identificativo.",
     "out_of_scope": "Il mese della riga è fuori dai mesi di questa importazione."
   }

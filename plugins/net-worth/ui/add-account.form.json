@@ -1,0 +1,52 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "net-worth:forms.addAccount",
+  "fields": [
+    {
+      "name": "name",
+      "label": "net-worth:fields.name",
+      "input": "text",
+      "required": true,
+      "maxLength": 100
+    },
+    {
+      "name": "class",
+      "label": "net-worth:fields.class",
+      "input": "select",
+      "required": true,
+      "options": [
+        {
+          "value": "cash",
+          "label": "net-worth:classes.cash"
+        },
+        {
+          "value": "investments",
+          "label": "net-worth:classes.investments"
+        },
+        {
+          "value": "pension",
+          "label": "net-worth:classes.pension"
+        },
+        {
+          "value": "property",
+          "label": "net-worth:classes.property"
+        },
+        {
+          "value": "vehicle",
+          "label": "net-worth:classes.vehicle"
+        },
+        {
+          "value": "other",
+          "label": "net-worth:classes.other"
+        }
+      ],
+      "help": "net-worth:help.class"
+    }
+  ],
+  "submit": {
+    "method": "POST",
+    "path": "accounts",
+    "label": "net-worth:actions.add"
+  }
+}

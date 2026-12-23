@@ -1,0 +1,44 @@
+{
+  "spec": 1,
+  "type": "form",
+  "title": "net-worth:forms.addBalance",
+  "fields": [
+    {
+      "name": "accountId",
+      "label": "net-worth:fields.account",
+      "input": "select",
+      "required": true,
+      "options": {
+        "path": "accounts/options"
+      },
+      "help": "net-worth:help.account"
+    },
+    {
+      "name": "month",
+      "label": "net-worth:fields.month",
+      "input": "month",
+      "required": true,
+      "default": "this-month"
+    },
+    {
+      "name": "balance",
+      "label": "net-worth:fields.balance",
+      "input": "money",
+      "required": true,
+      "min": 0,
+      "help": "net-worth:help.balance"
+    },
+    {
+      "name": "costBasis",
+      "label": "net-worth:fields.costBasis",
+      "input": "money",
+      "min": 0,
+      "help": "net-worth:help.costBasis"
+    }
+  ],
+  "submit": {
+    "method": "POST",
+    "path": "balances",
+    "label": "net-worth:actions.add"
+  }
+}

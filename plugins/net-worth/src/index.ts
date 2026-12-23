@@ -4,7 +4,7 @@ import { balanceStore } from "./balances.ts";
 import { exportNetWorth, importNetWorth } from "./data-export.ts";
 import { ingestBalances } from "./ingest.ts";
 import { provideNetWorth } from "./net-worth.ts";
-import { netWorthRoutes } from "./routes.ts";
+import { chartRoutes, netWorthRoutes } from "./routes.ts";
 import { announceChanges, provideAssets } from "./series.ts";
 
 // The net-worth plugin (ADR 0013): what the household owns, by account and
@@ -22,5 +22,6 @@ export default definePlugin({
     api.exportData(() => exportNetWorth(api));
     api.importData(importNetWorth(api, () => changed()));
     api.routes(netWorthRoutes(accounts, balances));
+    api.routes(chartRoutes(api));
   },
 });
