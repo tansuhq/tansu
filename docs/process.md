@@ -121,7 +121,7 @@ The required checks on `main` are `verify`, `PR title`, `DCO`, `secret scan`, `b
 
 ### Dependabot
 
-[`.github/dependabot.yml`](../.github/dependabot.yml): weekly, a 7-day cooldown, minor and patch updates grouped, majors left for a human. It tracks GitHub Actions and npm (the root lockfile, which covers every workspace); the Docker base image joins with the Dockerfile, with the base image pinned to an exact patch version and no automatic major bumps.
+[`.github/dependabot.yml`](../.github/dependabot.yml): weekly, a 7-day cooldown, minor and patch updates grouped, majors left for a human. It writes its own titles, so the `PR title` check drops the lower-case and length rules when the PR's author is `dependabot[bot]`. It tracks GitHub Actions and npm (the root lockfile, which covers every workspace); the Docker base image joins with the Dockerfile, with the base image pinned to an exact patch version and no automatic major bumps.
 
 ## One-time repository setup
 

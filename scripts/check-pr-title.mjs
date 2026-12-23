@@ -3,13 +3,18 @@
 // becomes the commit subject on main, so it follows Conventional Commits:
 //   type(scope)!: description
 // Usage: PR_TITLE="..." node scripts/check-pr-title.mjs   (or pass it as argv[2])
+// PR_AUTHOR is the login that opened the PR. Dependabot writes its own titles,
+// capitalised and often long, so those two rules do not apply to it. The
+// exemption reads the author, never the title: anyone can write "Bump".
 import { pathToFileURL } from "node:url";
 
 export const TYPES = ["feat", "fix", "docs", "refactor", "perf", "test", "build", "ci", "chore", "revert", "style"];
 export const MAX_LENGTH = 72;
+export const DEPENDABOT = "dependabot[bot]";
 
-export function titleProblems(title) {
+export function titleProblems(title, author) {
   const problems = [];
+  const generated = author === DEPENDABOT;
   const value = String(title ?? "");
   const match = /^([a-z]+)(\(([^)]*)\))?(!)?: (.*)$/.exec(value);
   if (!match) {
@@ -22,15 +27,16 @@ export function titleProblems(title) {
   }
   if (!description.trim() || description !== description.trim()) problems.push("description is empty or padded");
   if (/[.!?]$/.test(description)) problems.push("description ends with punctuation");
-  if (/^[A-Z][a-z]/.test(description))
+  if (!generated && /^[A-Z][a-z]/.test(description))
     problems.push("description starts with a capitalised word; use the imperative in lower case");
-  if (value.length > MAX_LENGTH) problems.push(`title is ${value.length} characters; the limit is ${MAX_LENGTH}`);
+  if (!generated && value.length > MAX_LENGTH)
+    problems.push(`title is ${value.length} characters; the limit is ${MAX_LENGTH}`);
   return problems;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const title = process.argv[2] ?? process.env.PR_TITLE;
-  const problems = titleProblems(title);
+  const problems = titleProblems(title, process.env.PR_AUTHOR);
   if (problems.length) {
     console.error(`PR title rejected:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
     console.error('Example: "feat(expenses): add pareto by merchant"');
