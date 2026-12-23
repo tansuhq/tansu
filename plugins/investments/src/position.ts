@@ -40,16 +40,21 @@ export function shortfall(trades: readonly Trade[]): number {
   return missing;
 }
 
-/** Units held and what they cost, purchase fees included, at the average cost of all that was bought. */
-export type Position = { units: number; cost: Money; short: number };
-export const NOTHING: Position = { units: 0, cost: 0, short: 0 };
+/**
+ * Units held and what they cost, purchase fees included, at the average cost
+ * of all that was bought; what sales made over that cost so far, and the
+ * units sold without being held.
+ */
+export type Position = { units: number; cost: Money; realised: Money; short: number };
+export const NOTHING: Position = { units: 0, cost: 0, realised: 0, short: 0 };
 
 /** The position after a purchase or a sale. A sale takes away its share of the cost, whatever it brought. */
 export function trade(
-  { units, cost, short }: Position,
+  { units, cost, realised, short }: Position,
   { kind, quantity, amount, fees }: Omit<Trade, "id" | "date"> & { amount: Money; fees: Money },
 ): Position {
-  if (kind === "buy") return { units: units + quantity, cost: cost + amount + fees, short };
+  if (kind === "buy") return { units: units + quantity, cost: cost + amount + fees, realised, short };
   const { left, short: missing } = take(units, quantity);
-  return { units: left, cost: left === 0 ? 0 : roundMinor((cost * left) / units), short: short + missing };
+  const kept = left === 0 ? 0 : roundMinor((cost * left) / units);
+  return { units: left, cost: kept, realised: realised + amount - fees - (cost - kept), short: short + missing };
 }

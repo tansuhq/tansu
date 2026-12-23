@@ -49,17 +49,24 @@ describe("the cost of a position", () => {
 
   it("is what was paid, fees included, and leaves at the average with each sale", () => {
     const once = trade(NOTHING, buy);
-    expect(once).toEqual({ units: 10, cost: 100_500, short: 0 });
+    expect(once).toEqual({ units: 10, cost: 100_500, realised: 0, short: 0 });
     const twice = trade(once, { ...buy, amount: 200_000, fees: 0 });
-    expect(twice).toEqual({ units: 20, cost: 300_500, short: 0 });
+    expect(twice).toEqual({ units: 20, cost: 300_500, realised: 0, short: 0 });
     // A quarter of the units takes a quarter of the cost, whatever the sale brought.
-    expect(trade(twice, { ...sell, quantity: 5, amount: 1 })).toEqual({ units: 15, cost: 225_375, short: 0 });
+    expect(trade(twice, { ...sell, quantity: 5, amount: 1 })).toEqual({
+      ...{ units: 15, cost: 225_375, short: 0 },
+      realised: 1 - 500 - 75_125,
+    });
     expect(trade(twice, { ...sell, quantity: 3 })).toMatchObject({ cost: 255_425 });
   });
 
   it("is nothing once all is sold, and counts what was sold without being held", () => {
     const thirds = [0.1, 0.2].reduce((held, quantity) => trade(held, { ...buy, quantity }), NOTHING);
-    expect(trade(thirds, { ...sell, quantity: 0.3 })).toEqual(NOTHING);
-    expect(trade(trade(NOTHING, buy), { ...sell, quantity: 12 })).toEqual({ units: 0, cost: 0, short: 2 });
+    expect(trade(thirds, { ...sell, quantity: 0.3 })).toMatchObject({
+      units: 0,
+      cost: 0,
+      realised: 100_000 - 500 - 201_000,
+    });
+    expect(trade(trade(NOTHING, buy), { ...sell, quantity: 12 })).toMatchObject({ units: 0, cost: 0, short: 2 });
   });
 });
