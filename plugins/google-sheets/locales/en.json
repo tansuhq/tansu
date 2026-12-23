@@ -1,8 +1,7 @@
 {
   "name": "Google Sheets",
   "page": {
-    "start": "Before you start",
-    "startIntro": "Tansu reads your sheets through a Google service account: an address that sees only the sheets you share with it.",
+    "start": "Tansu needs a way into your sheet. There are two: a script you paste in the sheet, or a Google Cloud project.",
     "step1": "In Google Cloud, create a project and switch on the Google Sheets API.",
     "step2": "In the same project create a service account, then a key for it of type JSON.",
     "step3": "Ask an administrator to paste the whole file in Settings, Plugins, Google Sheets.",
@@ -25,7 +24,15 @@
     "noPlugins": "No plugin of this instance keeps data a sheet could fill. Turn on Expenses, Income, Net worth, Investments or Debts first.",
     "mirror": "Copy Tansu to a sheet",
     "mirrorIntro": "Tansu adds two tabs of its own to a spreadsheet, your expenses and the totals of each month, and brings them up to date every hour. Your formulas can read them. Tansu writes nowhere else in the sheet, and nothing you write in those tabs comes back.",
-    "shareEditor": "Share the sheet with this address as an editor, then paste its link: {{account}}"
+    "shareEditor": "Share the sheet with this address as an editor, then paste its link: {{account}}",
+    "shareScript": "Paste the link of a sheet that has Tansu’s script. For another sheet, first make its script below.",
+    "bridge": "With a script in the sheet",
+    "bridgeIntro": "The quicker way, and it only reads. Tansu writes a script for one sheet; you paste it there and publish it. Paste the sheet’s link to get its script.",
+    "newSheet": "New sheet",
+    "script": "The script",
+    "scriptUrl": "Address of the web app",
+    "cloud": "With a Google Cloud project",
+    "cloudIntro": "More steps, once for all your sheets. Tansu gets an address of its own, sees only the sheets you share with it, and can also copy your data into one."
   },
   "actions": {
     "open": "Open",
@@ -41,13 +48,18 @@
     "cancel": "Cancel",
     "mirror": "Copy here",
     "copy": "Copy now",
-    "stop": "Stop copying"
+    "stop": "Stop copying",
+    "bridge": "Make the script",
+    "publish": "Check and connect",
+    "renew": "New script",
+    "forget": "Remove"
   },
   "confirm": {
     "release": "Tansu reads the sheet one last time. Then its rows are as if you had entered them by hand: you can change them, and the sheet is no longer read. Connecting it again would add the rows a second time.",
     "left": "Rows that cannot be read and will not come: {{count}}.",
     "remove": "This deletes from Tansu the rows that came from this tab. The sheet stays as it is.",
-    "stop": "The two tabs stay in the sheet as they are now. To start again in the same sheet, delete or rename them first."
+    "stop": "The two tabs stay in the sheet as they are now. To start again in the same sheet, delete or rename them first.",
+    "forget": "Tansu forgets the script and its secret, and no longer reads this sheet through it. The script stays in the sheet: delete it there."
   },
   "report": {
     "done": "Synced on {{at}}. Added: {{inserted}}. Updated: {{updated}}. Deleted: {{deleted}}. Unchanged: {{unchanged}}.",
@@ -65,7 +77,9 @@
     "removed": "Sheet disconnected. Rows deleted: {{deleted}}.",
     "released": "Sheet left behind. Rows now yours: {{released}}.",
     "dropped": "Left out, because an entry of yours was already there: {{dropped}}.",
-    "stopped": "The copy has stopped."
+    "stopped": "The copy has stopped.",
+    "published": "The script answers. You can connect the sheet’s tabs.",
+    "forgotten": "Script removed."
   },
   "problems": {
     "credentials": "Tansu has no valid key for Google. An administrator can paste it in the plugin’s settings.",
@@ -86,7 +100,11 @@
     "failed": "Something went wrong on this server. The log says more.",
     "not_editor": "Tansu’s address may read this sheet but not write to it. Share it again as an editor.",
     "tab_taken": "The sheet already has a tab with the name Tansu needs, and Tansu did not add it. Delete or rename it, then copy again.",
-    "formula": "Someone wrote a formula in one of Tansu’s tabs, and Tansu does not write over it. Move it to another tab, then copy again."
+    "formula": "Someone wrote a formula in one of Tansu’s tabs, and Tansu does not write over it. Move it to another tab, then copy again.",
+    "script_access": "Google asks to sign in at this address. Publish the script again, with access for Anyone.",
+    "script_gone": "There is no script at this address any more. Publish it again, or make a new one.",
+    "script_secret": "The script in the sheet is not the last one Tansu made. Paste the text again and publish a new version.",
+    "script_version": "The script in the sheet is of another version. Make a new one and publish it."
   },
   "errors": {
     "url": "This is not the link of a Google Sheet.",
@@ -100,7 +118,9 @@
     "emptyTab": "This tab has no rows below its column names.",
     "lastSync": "The last sync did not go through, so nothing changed hands. The reason is below.",
     "leftRows": "More rows than before cannot be read, so nothing changed hands. Put them right, or confirm again to leave them behind.",
-    "mirrored": "Tansu copies to this sheet already."
+    "mirrored": "Tansu copies to this sheet already.",
+    "scriptUrl": "This is not the address of a web app: it starts with https://script.google.com/macros/s/ and ends in /exec.",
+    "otherSheet": "This script is in another sheet."
   },
   "totals": {
     "expenses": "expenses",
@@ -112,5 +132,14 @@
       "label": "Service account key",
       "help": "The whole content of the JSON file Google Cloud gives when you create a key for a service account. It is stored on this instance, never shown again, and used to reach the sheets you share with the account’s address."
     }
+  },
+  "script": {
+    "paste": "In the sheet choose Extensions, Apps Script. Delete what is there and paste the whole script.",
+    "deploy": "Choose Deploy, New deployment, and Web app as the type.",
+    "access": "Execute as: Me. Who has access: Anyone. Without Tansu’s secret, the address answers nothing.",
+    "allow": "Deploy, and allow the access. Google warns that it has not verified the app: it is the script you just pasted.",
+    "address": "Copy the address of the web app, which ends in /exec, and paste it here.",
+    "replace": "In the sheet choose Extensions, Apps Script, and replace everything with this script.",
+    "redeploy": "Choose Deploy, Manage deployments, Edit, and New version. The address stays the same, and until then the old script goes on working."
   }
 }

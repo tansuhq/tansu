@@ -1,4 +1,5 @@
 import { definePlugin, type HostApi } from "@tansuhq/sdk";
+import { bridgeStore } from "./bridges.ts";
 import type { SheetClient, SheetWriter } from "./client.ts";
 import { exportLinks, importLinks } from "./data-export.ts";
 import { linkStore } from "./links.ts";
@@ -37,9 +38,10 @@ export const googleSheets = (signIn: (api: HostApi) => SignIn) =>
     setup(api) {
       const { connect, connectWriter, account } = signIn(api);
       const inTurn = turns();
-      const store = linkStore(api, connect, inTurn);
+      const bridges = bridgeStore(api);
+      const store = linkStore(api, (id) => bridges.client(id, connect), inTurn);
       const mirrors = mirrorStore(api, connectWriter, inTurn);
-      api.routes(sheetRoutes(api, store, mirrors, account));
+      api.routes(sheetRoutes(api, store, mirrors, bridges, account));
       api.exportData(() => exportLinks(api));
       api.importData(importLinks(api));
       // Off the hour, when every other program on Google's quota asks.

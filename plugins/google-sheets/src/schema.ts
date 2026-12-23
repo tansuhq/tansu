@@ -36,3 +36,12 @@ export const mirrors = t("mirrors", {
   report: text({ mode: "json" }).$type<MirrorReport>(),
 });
 export type Mirror = typeof mirrors.$inferSelect;
+
+export const bridges = t("bridges", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  spreadsheetId: text("spreadsheet_id").notNull().unique(),
+  spreadsheetTitle: text("spreadsheet_title"),
+  url: text(),
+  secret: text(),
+  nextSecret: text("next_secret"),
+});

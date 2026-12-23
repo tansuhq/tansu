@@ -4,6 +4,7 @@ import { notationOf, tabMonth } from "@tansuhq/sdk/tabular";
 import { startDraft } from "@tansuhq/ui/mapping";
 import { askPlugin, type Fetch, Refused } from "@tansuhq/ui/page";
 import { behind } from "../batches.ts";
+import type { BridgeInfo } from "../bridges.ts";
 import type { Tab } from "../client.ts";
 import type { Setup } from "../routes.ts";
 import type { Link, Mirror } from "../schema.ts";
@@ -30,15 +31,18 @@ export type Outcome =
   | { kind: "removed"; deleted: number }
   | ({ kind: "released" } & ReleaseResult)
   | { kind: "refused"; key: string }
-  | { kind: "stopped" };
+  | { kind: "stopped" }
+  | { kind: "published" }
+  | { kind: "forgotten" };
 /** What waits for a yes: the page may not open a dialog of the browser's. */
-export type Asked = { id: number; what: "release" | "remove" | "stop" };
+export type Asked = { id: number; what: "release" | "remove" | "stop" | "forget" };
 
 export type State = {
   /** Null until the plugin answers. */
   setup: Setup | null;
   links: Link[];
   mirrors: Mirror[];
+  bridges: BridgeInfo[];
   opened: Opened | null;
   draft: Draft | null;
   outcome: Outcome | null;
@@ -52,6 +56,7 @@ export function createPanel(fetch: Fetch) {
     setup: null,
     links: [],
     mirrors: [],
+    bridges: [],
     opened: null,
     draft: null,
     outcome: null,
@@ -67,12 +72,13 @@ export function createPanel(fetch: Fetch) {
     outcome: { kind: "refused", key: error instanceof Refused ? error.key : "google-sheets:errors.failed" },
   });
   const load = async (): Promise<Partial<State>> => {
-    const [setup, { rows: links }, { rows: mirrors }] = await Promise.all([
+    const [setup, { rows: links }, { rows: mirrors }, { rows: bridges }] = await Promise.all([
       ask<Setup>("/setup"),
       ask<{ rows: Link[] }>("/links"),
       ask<{ rows: Mirror[] }>("/mirrors"),
+      ask<{ rows: BridgeInfo[] }>("/bridges"),
     ]);
-    return { setup, links, mirrors };
+    return { setup, links, mirrors, bridges };
   };
 
   /** Runs what the user asked for, reads the list again, and says how it went. One thing at a time. */
@@ -168,6 +174,23 @@ export function createPanel(fetch: Fetch) {
       run(async () => {
         await ask("/mirrors", "DELETE", { id });
         return { outcome: { kind: "stopped" } };
+      }),
+
+    /** Makes a script for a spreadsheet, or a new one with a new secret. */
+    bridge: (url: string) =>
+      run(async () => {
+        await ask("/bridges", "POST", { url });
+        return {};
+      }),
+    publish: ({ id }: BridgeInfo, url: string) =>
+      run(async () => {
+        await ask("/bridges", "PATCH", { id, url });
+        return { outcome: { kind: "published" } };
+      }),
+    forget: ({ id }: BridgeInfo) =>
+      run(async () => {
+        await ask("/bridges", "DELETE", { id });
+        return { outcome: { kind: "forgotten" } };
       }),
 
     ask: (asked: Asked | null) => set({ asked }),

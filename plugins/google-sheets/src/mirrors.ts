@@ -1,5 +1,6 @@
 import { type FormBody, type HostApi, invalid, isId, type Refusal } from "@tansuhq/sdk";
 import { asc, eq } from "drizzle-orm";
+import { sha256 } from "./bridge-script.ts";
 import { SheetError, type SheetProblem, type SheetWriter, spreadsheetId } from "./client.ts";
 import { mirrorContent, type Total } from "./mirror-content.ts";
 import { links, type Mirror, mirrors } from "./schema.ts";
@@ -35,11 +36,6 @@ function newTabs() {
   return { expensesTab: a, monthsTab: a === b ? a ^ 1 : b };
 }
 
-async function digestOf(value: unknown): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
-  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export function mirrorStore(api: Api, connect: ConnectWriter, inTurn: InTurn) {
   const { db } = api;
   const find = async (id: unknown): Promise<Mirror | undefined> =>
@@ -59,7 +55,7 @@ export function mirrorStore(api: Api, connect: ConnectWriter, inTurn: InTurn) {
       { id: mirror.monthsTab, ...months },
     ].map((tab) => ({ ...tab, there: tabs.find(({ id }) => id === tab.id) }));
 
-    const digest = await digestOf([expenses, months]);
+    const digest = await sha256(JSON.stringify([expenses, months]));
     const done = { spreadsheetTitle, digest, copiedAt: api.clock.now().toISOString(), report: { blank } };
     if (digest === mirror.digest && wanted.every(({ there }) => there)) return done;
     // Google compares the names of tabs without regard to case.

@@ -54,6 +54,12 @@ export const SHEET_PROBLEMS = [
   /** An Excel file kept in Drive: it opens there, but the API does not read it. */
   "not_a_sheet",
   "no_tab",
+  /** The script in the sheet (ADR 0025): it is not published for Tansu to reach, or not there any more. */
+  "script_access",
+  "script_gone",
+  /** It has another secret, or is of another version: the user publishes the text again. */
+  "script_secret",
+  "script_version",
   "quota",
   "unavailable",
   "too_large",
