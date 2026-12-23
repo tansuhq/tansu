@@ -15,6 +15,8 @@ The plugin stores nothing. At every request it reads, through contracts only:
 | `net-worth-series@1` | the net worth of this month, to show beside the rest |
 | `income-tax@1`, `capital-gains-tax@1`, `state-pension-estimate@1`, `pension-fund-rules@1` | the country's rules, each optional |
 
+An AI assistant asks the same question through the `fi_projection` tool: the same figures, with the changes it passes counted for that answer alone.
+
 Without a country pack the simulation still runs, with no taxes and no pensions, and the page says which rules are missing. The Italian ones are in [`country-it`](../../country-it/docs/rules.md).
 
 Spending, income and savings use complete months only. Balances are those of the current month.
