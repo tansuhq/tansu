@@ -16,12 +16,12 @@ const hasher = {
 };
 const TRUSTED = { header: "remote-user", proxies: ["172.18.0.0/16", "fd00:1::/64"] };
 
-async function start(trustedHeader: typeof TRUSTED | null = TRUSTED) {
+async function start(trustedHeader: typeof TRUSTED | null = TRUSTED, trustedProxies: readonly string[] = []) {
   const base = mkdtempSync(join(tmpdir(), "tansu-trusted-"));
   const webRoot = join(base, "web");
   mkdirSync(webRoot);
   writeFileSync(join(webRoot, "index.html"), "<!doctype html><title>t</title>");
-  const server = await boot({ dataDir: join(base, "data"), webRoot, hasher, trustedHeader });
+  const server = await boot({ dataDir: join(base, "data"), webRoot, hasher, trustedHeader, trustedProxies });
   booted.push(server);
   for (const [username, role] of [
     ["ada", "admin"],
@@ -116,5 +116,45 @@ describe("the trusted-header mode", () => {
     const off = await start(null);
     // With the mode off, the header means nothing at all.
     expect((await from(off, "172.18.0.3", "/api/_tansu/me", { "Remote-User": "ada" })).status).toBe(401);
+  });
+});
+
+describe("the limit on failed logins behind a proxy", () => {
+  const PROXY = "172.18.0.3";
+  const attempt = (server: Booted, peer: string, forwarded: string, username: string, password: string) =>
+    server.app.request(
+      "/api/_tansu/login",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Forwarded-For": forwarded },
+        body: JSON.stringify({ username, password }),
+      },
+      { incoming: { socket: { remoteAddress: peer } } },
+    );
+  const flood = async (server: Booted, peer: string, forwarded: (i: number) => string) => {
+    for (let i = 0; i < 20; i++) await attempt(server, peer, forwarded(i), `nobody-${i}`, "wrong wrong wrong");
+  };
+  const RIGHT = "a long enough password";
+
+  it("counts each visitor of a listed proxy apart, with or without the trusted header", async () => {
+    for (const header of [TRUSTED, null]) {
+      const server = await start(header, ["172.18.0.0/16"]);
+      await flood(server, PROXY, () => "203.0.113.5");
+      expect((await attempt(server, PROXY, "203.0.113.5", "ada", RIGHT)).status).toBe(429);
+      // What a visitor writes in the header is on the left of what the proxy adds.
+      expect((await attempt(server, PROXY, "198.51.100.7, 203.0.113.5", "ada", RIGHT)).status).toBe(429);
+      expect((await attempt(server, PROXY, "198.51.100.7", "ada", RIGHT)).status).toBe(200);
+    }
+  });
+
+  it("does not believe a visitor who is no listed proxy", async () => {
+    const server = await start(null, ["172.18.0.0/16"]);
+    await flood(server, "203.0.113.5", (i) => `198.51.100.${i}`);
+    expect((await attempt(server, "203.0.113.5", "198.51.100.99", "ada", RIGHT)).status).toBe(429);
+  });
+
+  it("signs nobody in by header when only the proxies are listed", async () => {
+    const server = await start(null, ["172.18.0.0/16"]);
+    expect((await from(server, PROXY, "/api/_tansu/me", { "Remote-User": "ada" })).status).toBe(401);
   });
 });

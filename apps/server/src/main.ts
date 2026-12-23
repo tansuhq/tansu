@@ -24,6 +24,7 @@ boot({
   webRoot,
   publicUrl: config.publicUrl,
   trustedHeader: config.trustedHeader,
+  trustedProxies: config.trustedProxies,
   logLevel: config.logLevel,
   standardPluginsDir,
   npmRegistry: config.npmRegistry,

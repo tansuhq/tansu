@@ -17,6 +17,7 @@ import { createSession, resolveSession, revokeSession, SESSION_ABSOLUTE_MS, sess
 import { createLoginTicket, totpEnabled } from "./totp.ts";
 import { totpRoutes } from "./totp-http.ts";
 import { findUser, hasRole, type User, UserError } from "./users.ts";
+import { visitorOf } from "./visitor.ts";
 
 // The core's HTTP surface for accounts (docs/security-model.md,
 // "Authentication and sessions" and "Requests"). Errors answer
@@ -76,7 +77,9 @@ export type AuthOptions = {
   publicUrl?: string | null | undefined;
   /** TANSU_TRUSTED_HEADER and TANSU_TRUSTED_PROXIES; null or absent when the mode is off. */
   trustedHeader?: { header: string; proxies: readonly string[] } | null | undefined;
-  /** The client's address as the platform sees it, for the per-address login limit. */
+  /** TANSU_TRUSTED_PROXIES: whose X-Forwarded-For is believed, for the limit on failed logins only. */
+  trustedProxies?: readonly string[] | undefined;
+  /** The connection's own address as the platform sees it. */
   clientAddress: (c: Context) => string | undefined;
   /** Where a handler's unexpected error is reported, as one JSON line (see `apiErrors`). */
   log?: (line: string) => void;
@@ -99,6 +102,7 @@ export function createApi({
   secure,
   publicUrl,
   trustedHeader,
+  trustedProxies = [],
   clientAddress,
   onSetup,
   log,
@@ -114,6 +118,7 @@ export function createApi({
   const byAccount = new FailureLimiter({ ...LOGIN_ACCOUNT_LIMIT, now: clock, maxKeys: Number.POSITIVE_INFINITY });
   const byUnknownName = new FailureLimiter({ ...LOGIN_ACCOUNT_LIMIT, now: clock });
   const byAddress = new FailureLimiter({ ...LOGIN_ADDRESS_LIMIT, now: clock });
+  const visitor = visitorOf({ peer: clientAddress, proxies: trustedProxies, log });
   // Verified against when the username is unknown, so both failures cost
   // the same time and answer the same error.
   let decoy: Promise<string> | undefined;
@@ -186,7 +191,7 @@ export function createApi({
   api.post("/_tansu/login", async (c) => {
     const body = LoginSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return fail(c, 400, "invalid_request", "send a username and a password");
-    const address = clientAddress(c) ?? "unknown";
+    const address = visitor(c) ?? "unknown";
     const user = await findUser(db, body.data.username);
     // The same folding as the column's COLLATE NOCASE: ASCII only.
     const [accounts, account] = user
@@ -239,8 +244,8 @@ export function createApi({
 
   userAdminRoutes(api, { db, now });
   const availability: PasskeyAvailability = passkeyAvailability(publicUrl);
-  passkeyRoutes(api, { db, availability, now, limits: { byAccount, byAddress }, clientAddress, startSession });
-  totpRoutes(api, { db, now, limits: { byAccount, byAddress }, clientAddress, startSession });
+  passkeyRoutes(api, { db, availability, now, limits: { byAccount, byAddress }, clientAddress: visitor, startSession });
+  totpRoutes(api, { db, now, limits: { byAccount, byAddress }, clientAddress: visitor, startSession });
   apiTokenRoutes(api, { db, now });
 
   api.post("/_tansu/logout", async (c) => {
