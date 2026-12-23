@@ -42,6 +42,22 @@
     ],
     "configSchema": "config.schema.json",
     "migrations": "migrations",
-    "locales": "locales"
+    "locales": "locales",
+    "ui": {
+      "pages": [
+        {
+          "id": "cached",
+          "title": "yahoo-prices:pages.cached",
+          "spec": "ui/cached.page.json"
+        }
+      ],
+      "nav": [
+        {
+          "page": "cached",
+          "icon": "globe",
+          "weight": 80
+        }
+      ]
+    }
   }
 }

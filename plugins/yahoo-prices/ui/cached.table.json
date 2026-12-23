@@ -1,0 +1,66 @@
+{
+  "spec": 1,
+  "type": "table",
+  "title": "yahoo-prices:tables.cached",
+  "data": {
+    "path": "cached"
+  },
+  "columns": [
+    {
+      "field": "yahooSymbol",
+      "label": "yahoo-prices:fields.yahooSymbol",
+      "sortable": true
+    },
+    {
+      "field": "close",
+      "label": "yahoo-prices:fields.close",
+      "format": "number",
+      "decimals": 4,
+      "align": "end"
+    },
+    {
+      "field": "currency",
+      "label": "yahoo-prices:fields.currency"
+    },
+    {
+      "field": "date",
+      "label": "yahoo-prices:fields.date",
+      "format": "date",
+      "sortable": true
+    },
+    {
+      "field": "updatedOn",
+      "label": "yahoo-prices:fields.updatedOn",
+      "format": "date",
+      "sortable": true
+    },
+    {
+      "field": "status",
+      "label": "yahoo-prices:fields.status",
+      "sortable": true,
+      "values": [
+        {
+          "value": "fresh",
+          "label": "yahoo-prices:status.fresh"
+        },
+        {
+          "value": "failed",
+          "label": "yahoo-prices:status.failed"
+        },
+        {
+          "value": "unknown",
+          "label": "yahoo-prices:status.unknown"
+        },
+        {
+          "value": "waiting",
+          "label": "yahoo-prices:status.waiting"
+        }
+      ]
+    }
+  ],
+  "sort": {
+    "field": "yahooSymbol",
+    "direction": "asc"
+  },
+  "empty": "yahoo-prices:empty.cached"
+}

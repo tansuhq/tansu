@@ -1,7 +1,6 @@
 import type { Harness } from "@tansuhq/sdk/testing";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Cached, priceCache } from "../src/cache.ts";
 import { closes, instruments } from "../src/schema.ts";
 import { chartOf, client, down, type FakeYahoo, fakeYahoo, history, json, start } from "./helpers.ts";
 
@@ -105,12 +104,10 @@ describe("the cache", () => {
 describe("an update (rule 28)", () => {
   /** Fetches again what the first question put in the cache; answers the months that changed. */
   const update = async () => {
-    const heard: string[][] = [];
-    const cache = priceCache(harness.api, (months) => heard.push(months));
-    const [row] = await cache.list();
-    const outcome = await cache.update(row as Cached);
-    expect(heard).toEqual(outcome.months.length > 0 ? [outcome.months] : []);
-    return outcome;
+    const before = harness.emitted.length;
+    await harness.runJob("refresh");
+    const [row] = harness.sql.all("SELECT problem FROM yahoo_prices_instruments") as { problem: string | null }[];
+    return { months: harness.emitted.slice(before).flatMap(({ months }) => months), problem: row?.problem };
   };
   const askedFrom = () =>
     yahoo.asked.map(({ url }) => new Date(Number(url.searchParams.get("period1")) * 1000).toISOString().slice(0, 10));
@@ -128,7 +125,7 @@ describe("an update (rule 28)", () => {
       ["2030-07-12", 105],
       ["2030-07-15", 106],
     ];
-    expect(await update()).toEqual({ months: ["2030-07"], problem: null, tooMany: false });
+    expect(await update()).toEqual({ months: ["2030-07"], problem: null });
     expect(askedFrom()).toEqual(["1970-01-01", "2030-07-05"]);
     expect(await history(harness, milan)).toEqual([
       "2030-06-28 100",
@@ -139,19 +136,19 @@ describe("an update (rule 28)", () => {
   });
 
   it("says nothing changed when nothing did", async () => {
-    expect(await update()).toEqual({ months: [], problem: null, tooMany: false });
+    expect(await update()).toEqual({ months: [], problem: null });
     const answer = await client(harness).history({ instrument: milan, from: "2030-07-01", to: "2030-07-31" });
     expect(answer?.result.asOf).toBe("2030-07-16T20:00:00.000Z");
   });
 
   it.each([
-    ["the source fails", down, "failed", false],
-    ["Yahoo wants a pause", () => json({}, 429), "failed", true],
-    ["Yahoo no longer knows the symbol", () => json({}, 404), "unknown", false],
-  ] as const)("keeps what it knew when %s", async (_, instead, problem, tooMany) => {
+    ["the source fails", down, "failed"],
+    ["Yahoo wants a pause", () => json({}, 429), "failed"],
+    ["Yahoo no longer knows the symbol", () => json({}, 404), "unknown"],
+  ] as const)("keeps what it knew when %s", async (_, instead, problem) => {
     const before = await history(harness, milan);
     yahoo.instead = instead;
-    expect(await update()).toEqual({ months: [], problem, tooMany });
+    expect(await update()).toEqual({ months: [], problem });
     expect(await history(harness, milan)).toEqual(before);
     expect((await client(harness).latest({ instrument: milan }))?.result.close).toBe(104);
   });
