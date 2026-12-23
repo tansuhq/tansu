@@ -18,3 +18,18 @@ export const liabilities = table("liabilities", {
   firstMonth: text("first_month"), // of the first instalment
   version: integer().notNull().default(1),
 });
+
+export const balances = table("balances", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  liabilityId: integer("liability_id")
+    .notNull()
+    .references(() => liabilities.id, { onDelete: "restrict" }),
+  month: text().notNull(),
+  balance: integer().notNull(), // minor units, owed at month end
+  payment: integer(), // minor units, interest included; null when nobody said
+  interest: integer(), // minor units
+  /** The connector that wrote the row; null when entered by hand. */
+  connector: text(),
+  externalId: text("external_id"),
+  version: integer().notNull().default(1),
+});

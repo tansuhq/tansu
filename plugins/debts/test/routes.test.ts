@@ -1,7 +1,7 @@
 import type { Harness } from "@tansuhq/sdk/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import en from "../locales/en.json" with { type: "json" };
-import { caller, start, viewer } from "./helpers.ts";
+import { caller, seed, start, viewer } from "./helpers.ts";
 
 let harness: Harness;
 beforeEach(async () => {
@@ -82,4 +82,38 @@ describe("the liabilities", () => {
     expect((await send("/liabilities", "DELETE", { id, version: 1 })).status).toBe(200);
     expect(await rows("/liabilities")).toEqual([]);
   });
+});
+
+it("a debt never vanishes with its balances in silence", async () => {
+  const id = await add();
+  await add({ name: "Card", kind: "credit" });
+  const months = [{ month: "2030-04", balance: 5 }];
+  seed(
+    harness,
+    ["Van", "Card"].map((name) => ({ name, kind: "loan", schedule: months })),
+  );
+  const left = () => harness.sql.all("SELECT liability_id FROM debts_balances");
+  for (const more of [{}, { withBalances: false }, { withBalances: "yes" }])
+    expect(await send("/liabilities", "DELETE", { id, version: 1, ...more })).toMatchObject({
+      status: 422,
+      body: { error: { fields: { withBalances: "debts:errors.inUse" } } },
+    });
+  expect(en.errors.inUse).toBeTruthy();
+  expect(left()).toHaveLength(2);
+  expect((await send("/liabilities", "DELETE", { id, version: 1, withBalances: true })).status).toBe(200);
+  expect(left()).toEqual([{ liability_id: id + 1 }]);
+});
+
+it("a write is announced, and a refused one is not", async () => {
+  const told = async (method: string, body: object) => {
+    harness.emitted.length = 0;
+    await send("/liabilities", method, body);
+    return [...harness.emitted];
+  };
+  const changed = [{ contractId: "liabilities@1" }];
+  expect(await told("POST", loan)).toEqual(changed);
+  expect(await told("POST", loan)).toEqual([]);
+  expect(await told("PATCH", { ...loan, id: 1, version: 1, rate: 0 })).toEqual(changed);
+  expect(await told("DELETE", { id: 1, version: 1 })).toEqual([]);
+  expect(await told("DELETE", { id: 1, version: 2 })).toEqual(changed);
 });

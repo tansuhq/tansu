@@ -1,11 +1,18 @@
 import { definePlugin } from "@tansuhq/sdk";
+import { ingestSchedules } from "./ingest.ts";
 import { liabilityStore } from "./liabilities.ts";
+import { announceChanges, provideLiabilities } from "./provide.ts";
 import { debtRoutes } from "./routes.ts";
 
-// The debts plugin (ADR 0013): what the household owes. It owns the tables
-// of migrations/.
+// The debts plugin (ADR 0013): what the household owes, from the terms of a
+// loan or from the balances on record. It owns the tables of migrations/.
 export default definePlugin({
   setup(api) {
-    api.routes(debtRoutes(liabilityStore(api)));
+    const changed = announceChanges(api);
+    const liabilities = liabilityStore(api, () => changed());
+    provideLiabilities(api, liabilities);
+    const ingest = ingestSchedules(api, changed);
+    api.ingest("debts.ingest@1", (batch) => ingest(batch as Parameters<typeof ingest>[0]));
+    api.routes(debtRoutes(liabilities));
   },
 });

@@ -1,3 +1,5 @@
+import type { LiabilitiesFixture } from "@tansuhq/contracts/conformance";
+import { nameKey } from "@tansuhq/sdk";
 import { createHarness, type Harness } from "@tansuhq/sdk/testing";
 import plugin from "../src/index.ts";
 
@@ -7,6 +9,40 @@ export type Row = { id: number; version: number } & Record<string, unknown>;
 
 export const start = (more: Partial<Parameters<typeof createHarness>[0]> = {}) =>
   createHarness({ dir: new URL("..", import.meta.url).pathname, plugin, now: "2030-06-15T12:00:00Z", ...more });
+
+/** Stores debts and their months as if the user had typed them. */
+export function seed(
+  harness: Harness,
+  liabilities: readonly {
+    name: string;
+    kind: LiabilitiesFixture["liabilities"][number]["kind"];
+    schedule: readonly {
+      month: string;
+      balance: number;
+      payment?: number | undefined;
+      interest?: number | undefined;
+    }[];
+  }[],
+): void {
+  for (const { name, kind, schedule } of liabilities) {
+    harness.sql.all(
+      "INSERT INTO debts_liabilities (name, name_key, kind) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+      name,
+      nameKey(name),
+      kind,
+    );
+    for (const { month, balance, payment = null, interest = null } of schedule)
+      harness.sql.all(
+        `INSERT INTO debts_balances (liability_id, month, balance, payment, interest)
+         SELECT id, ?, ?, ?, ? FROM debts_liabilities WHERE name = ?`,
+        month,
+        balance,
+        payment,
+        interest,
+        name,
+      );
+  }
+}
 
 /** The plugin's routes, as the shell calls them. */
 export const caller = (harness: () => Harness) => {
