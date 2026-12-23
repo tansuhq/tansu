@@ -238,6 +238,8 @@ Done on 23 December 2026. Claude Code has connected to a scratch instance; claud
 
 M9-08 to M9-13 were added when the issues were written or while working on them ([milestone M9](https://github.com/tansuhq/tansu/milestone/9)): parts the docs promise and no slice carried. The issues' numbers give the working order. The milestone also carries #342, a first boot that failed once on a data folder that did not exist.
 
+Done on 23 December 2026, except for the tag and the first publish. The release workflow has passed a dry run on GitHub, both architectures included; the jobs that publish have never run. Before the maintainer says go: the steps under "Once" in [releasing](releasing.md#once-before-the-first-release), the text of the plugin licence exception ([#33](https://github.com/tansuhq/tansu/issues/33), [ADR 0026](adr/0026-plugin-licence-exception.md)), and a try of the Google Sheets connector on an invented sheet, since it has only met invented answers.
+
 ## After v1
 
 Not planned: the Cloudflare target (Workers + D1, install by commit and rebuild), two-way sync for the long sheet shape, multi-currency, Excel through Microsoft Graph, plugin isolation, bank connectors, more country packs.
