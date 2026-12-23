@@ -12,7 +12,7 @@ import {
   selectChoices,
   submitForm,
   submitResult,
-} from "../src/blocks/form.ts";
+} from "../src/blocks/form-logic.ts";
 
 const field = (input: FormField["input"], extra: Partial<FormField> = {}): FormField =>
   ({ name: "a", label: "ledger:a", input, ...extra }) as FormField;

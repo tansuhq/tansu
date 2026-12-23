@@ -2,8 +2,8 @@ import type { PageFilter } from "@tansuhq/ui/spec";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CONTROL, useLoadedOptions } from "./Form.tsx";
-import { type FilterValues, isMonth } from "./filters.ts";
-import { type ShownOptions, selectChoices } from "./form.ts";
+import { type FilterValues, isMonth } from "./filter-logic.ts";
+import { type ShownOptions, selectChoices } from "./form-logic.ts";
 
 type OnChange = (ref: string, value: string) => void;
 

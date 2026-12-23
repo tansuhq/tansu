@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PageView } from "../blocks/Blocks.tsx";
 import { FiltersContext, ScopeContext, usePageScope } from "../blocks/context.ts";
 import { FiltersBar } from "../blocks/Filters.tsx";
-import { currentMonth, readFilters, withFilter } from "../blocks/filters.ts";
+import { currentMonth, readFilters, withFilter } from "../blocks/filter-logic.ts";
 import type { Catalog } from "../catalog.ts";
 import { CustomPageView } from "../custom/CustomPage.tsx";
 import { followLink, redirect, useSearch } from "../routes.ts";
