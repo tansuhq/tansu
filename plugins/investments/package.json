@@ -23,7 +23,8 @@
   "dependencies": {
     "@tansuhq/contracts": "0.0.0",
     "@tansuhq/sdk": "0.0.0",
-    "drizzle-orm": "1.0.0-rc.6"
+    "drizzle-orm": "1.0.0-rc.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tansuhq/ui": "0.0.0"
