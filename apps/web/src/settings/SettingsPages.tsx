@@ -23,6 +23,7 @@ import { type AuthStatusState, startAuthStatus } from "./instance-auth.ts";
 import { JobsPanel } from "./JobsPanel.tsx";
 import { ManagePlugins } from "./ManagePlugins.tsx";
 import { PluginCatalog } from "./PluginCatalog.tsx";
+import { PrioritiesPanel } from "./PrioritiesPanel.tsx";
 import { SettingsFields } from "./SettingsForm.tsx";
 import { SidebarSection } from "./SidebarSection.tsx";
 import { pickSection, type Section, sectionHref, sectionsFor } from "./sections.ts";
@@ -74,6 +75,7 @@ function PluginsSection({
       {catalog ? (
         <>
           <ManagePlugins />
+          <PrioritiesPanel />
           <JobsPanel instance={instance} />
           <h3 className="text-base">{t("settings.catalog.title")}</h3>
           <PluginCatalog />

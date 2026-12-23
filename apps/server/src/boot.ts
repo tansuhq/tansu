@@ -19,10 +19,12 @@ import {
   loadPlugins,
   logSink,
   type PasswordHasher,
+  priorityRoutes,
   readBackupSchedule,
   readDisabledPlugins,
   readInstanceSettings,
   readPluginConfigs,
+  readProviderOrder,
   readUpdateCheck,
   runMigrations,
   updateRoutes,
@@ -196,6 +198,7 @@ export async function boot({
       backupDir,
       log: sink,
       configs,
+      choices: { order: await readProviderOrder(database.db) },
       disabled,
       safeMode,
       ...(setupTimeoutMs ? { setupTimeoutMs } : {}),
@@ -307,6 +310,7 @@ export async function boot({
     uiRoutes(api, host.plugins, readSpecs(specSources, sink), () => current, configSchemas, review);
     pluginConfigRoutes(api, { db: database.db, schemas: configSchemas, host, redactor, review });
     preferenceRoutes(api, { db: database.db });
+    priorityRoutes(api, { db: database.db, host });
     const readyVersions = () =>
       new Map(
         plugins.plugins.flatMap((plugin) =>

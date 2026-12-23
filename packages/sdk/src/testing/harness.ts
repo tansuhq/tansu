@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { CONTRACTS, type ContractDefinition, validatingClient } from "@tansuhq/contracts";
+import { type Answer, CONTRACTS, type ContractDefinition, firstAnswer, validatingClient } from "@tansuhq/contracts";
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { Hono, type MiddlewareHandler } from "hono";
 import semver from "semver";
@@ -295,6 +295,18 @@ export async function createHarness(options: HarnessOptions): Promise<Harness> {
           ...(fake ? [validatingClient(contract, fake as never, "test-provider")] : []),
         ];
         if (providers.length < 2) return providers[0] ?? null;
+        if (contract.priority)
+          return Object.freeze(
+            Object.fromEntries(
+              Object.keys(contract.methods).map((method) => [
+                method,
+                async (input: unknown) =>
+                  // Each client already names its provider: keep that answer whole.
+                  ((await firstAnswer([id, "test-provider"], async (index) => providers[index]?.[method]?.(input)))
+                    ?.result as Answer<unknown> | undefined) ?? null,
+              ]),
+            ),
+          );
         return Object.freeze(
           Object.fromEntries(
             Object.keys(contract.methods).map((method) => [

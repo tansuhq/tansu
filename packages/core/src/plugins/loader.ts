@@ -54,6 +54,10 @@ export type PluginHost = {
    * thrown back. No restart.
    */
   setConfig(pluginId: string, config: Readonly<Record<string, unknown>>): Promise<void>;
+  /** The contracts with a priority that several plugins provide, in the order they are asked. */
+  priorities(): { contract: string; providers: string[] }[];
+  /** Changes that order for one contract, with no restart. */
+  reorder(contractId: string, order: readonly string[]): void;
   /** Hands every loaded plugin the instance settings that setup stored: `api.instance` and `api.clock` follow. */
   setInstance(instance: Instance): void;
 };
@@ -72,7 +76,7 @@ export type LoadOptions = {
   setupTimeoutMs?: number;
   /** The contracts this core knows; defaults to @tansuhq/contracts' registry. */
   contracts?: ReadonlyMap<string, ContractDefinition>;
-  /** The admin's provider choices; stored by a later slice. */
+  /** The admin's provider choices. */
   choices?: ContractChoices;
   /** Each plugin's stored settings, by plugin id; `{}` for one without. */
   configs?: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
@@ -306,6 +310,8 @@ export async function loadPlugins(options: LoadOptions): Promise<PluginHost> {
     },
     stop: () => controller.abort(),
     warnings: broker.warnings,
+    priorities: () => broker.priorities(),
+    reorder: (contractId, order) => broker.reorder(contractId, order),
     setInstance: (instance) => {
       for (const handle of handles.values()) handle.setInstance(instance);
     },

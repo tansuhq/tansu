@@ -198,6 +198,7 @@ export {
   PluginLoadError,
   SETUP_TIMEOUT_MS,
 } from "./plugins/loader.ts";
+export { priorityRoutes, readProviderOrder } from "./plugins/priority.ts";
 export {
   createScheduler,
   type JobState,
