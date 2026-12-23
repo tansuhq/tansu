@@ -42,7 +42,7 @@ const TYPES: Record<string, string> = {
 
 // Paths answered by the server itself, never by the shell.
 const isServerPath = (path: string) =>
-  path === "/api" || path.startsWith("/api/") || path === "/health" || path === "/ready";
+  path === "/api" || path.startsWith("/api/") || path === "/mcp" || path === "/health" || path === "/ready";
 
 /** CSP source expressions for every inline `<script>` in the shell's HTML. */
 export function inlineScriptHashes(html: string): string[] {
@@ -73,13 +73,14 @@ function contentSecurityPolicy(html: string): string {
   ].join("; ");
 }
 
-/** What serves `/api/*` once the database is open: the core's API app. */
+/** What serves `/api/*` or `/mcp` once the database is open: an app of the core. */
 export type ApiHandler = { fetch: (request: Request, env?: unknown) => Response | Promise<Response> };
 
 export type Server = {
   app: Hono;
   markReady: () => void;
   mountApi: (api: ApiHandler) => void;
+  mountMcp: (mcp: ApiHandler) => void;
   /** Hands /plugins/<id>/<version>/… to the plugins' assets once boot knows where they are. */
   mountPluginAssets: (assets: AssetResolver) => void;
 };
@@ -93,6 +94,7 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
   const csp = contentSecurityPolicy(index);
   let ready = false;
   let api: ApiHandler | null = null;
+  let mcp: ApiHandler | null = null;
   let assets: AssetResolver | null = null;
 
   const app = new Hono();
@@ -144,9 +146,9 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
   // Hono cannot add routes once it has served a request, and the API needs
   // the database, which opens after /health answers: the route is here from
   // the start and hands over to the API app once boot mounts it.
-  app.all("/api/*", (c) =>
-    api ? api.fetch(c.req.raw, c.env) : c.json(errorBody("starting", "the server is starting"), 503),
-  );
+  const starting = (c: Context) => c.json(errorBody("starting", "the server is starting"), 503);
+  app.all("/api/*", (c) => api?.fetch(c.req.raw, c.env) ?? starting(c));
+  app.all("/mcp", (c) => mcp?.fetch(c.req.raw, c.env) ?? starting(c));
 
   app.notFound((c) => c.json(errorBody("not_found", "no such file or endpoint"), 404));
   app.onError((_error, c) => c.json(errorBody("internal_error", "the server failed to answer"), 500));
@@ -158,6 +160,9 @@ export function createServer({ webRoot }: { webRoot: string }): Server {
     },
     mountApi: (handler) => {
       api = handler;
+    },
+    mountMcp: (handler) => {
+      mcp = handler;
     },
     mountPluginAssets: (resolver) => {
       assets = resolver;

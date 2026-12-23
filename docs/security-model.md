@@ -92,7 +92,7 @@ What Tansu protects, from whom, and how. The policy for reporting a vulnerabilit
 
 ### MCP
 
-`/mcp` requires an API token, exposes read-only tools only, and returns the same data the UI shows ([ADR 0018](adr/0018-mcp.md)). Tool output contains user-entered text, such as merchant names, that a language model may read as instructions; Tansu cannot prevent that in the client, so tool descriptions state that their output is data. The raw tables (`tansu_tables`, `tansu_table`) are what each plugin gives to the export: no setting, secret or table of the core is among them.
+`/mcp` requires an API token in the `Authorization` header, exposes read-only tools only, and returns the same data the UI shows ([ADR 0018](adr/0018-mcp.md), [connecting an assistant](mcp.md)). A session cookie and the trusted header open nothing there, so no other site can use a signed-in browser; a request whose `Origin` is not Tansu's own is refused. Bodies are limited to 1 MiB and a tool to 60 seconds. The log names a tool that failed and the kind of error, never its input or its message. Tool output contains user-entered text, such as merchant names, that a language model may read as instructions; Tansu cannot prevent that in the client, so tool descriptions state that their output is data. The raw tables (`tansu_tables`, `tansu_table`) are what each plugin gives to the export: no setting, secret or table of the core is among them.
 
 ### Data at rest
 

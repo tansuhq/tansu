@@ -161,6 +161,7 @@ export {
   writeBackupSchedule,
 } from "./backups.ts";
 export { createLogger, isSensitiveKey, logSink, REDACTED, redact, type StructuredLogger } from "./logger.ts";
+export { createMcp, type McpOptions, TOOL_TIMEOUT_MS } from "./mcp-http.ts";
 export {
   CATALOG_TTL_MS,
   type CatalogEntry,

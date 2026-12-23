@@ -15,6 +15,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
     "@simplewebauthn/server": "14.2.0",
     "@tansuhq/contracts": "0.0.0",
     "@tansuhq/sdk": "0.0.0",

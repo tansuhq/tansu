@@ -20,6 +20,7 @@ Loaded into every session, so it holds only what prevents a bug or a wasted hour
 | `docs/ui/declarative-spec.md` | the shell's renderer, a plugin's pages or widgets |
 | `docs/theming.md` | tokens, themes, components' look |
 | `docs/security-model.md` | auth, sessions, tokens, headers, the plugin pipeline |
+| `docs/mcp.md` | `/mcp`, a plugin's tools, the tokens |
 | `docs/operations.md` | adding or changing a `TANSU_*` variable (every one is listed there) |
 | `docs/roadmap.md` | picking or splitting a slice |
 | `docs/history/founding-brief.md` | nothing: archived, superseded by the ADRs |

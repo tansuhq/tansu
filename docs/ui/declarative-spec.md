@@ -204,7 +204,7 @@ The layout is stored per user (`GET` and `PUT /api/_tansu/me/preferences/home`, 
 
 The shell is a PWA: a manifest (`apps/web/public/manifest.webmanifest`) and a service worker (`/sw.js`, built from `apps/web/src/pwa/`) let a phone install it and open it without waiting for the network. The worker's routing is one pure function, `routeRequest` in `apps/web/src/pwa/routing.ts`:
 
-- `/api`, `/health` and `/ready`, any write, and any other origin go to the network untouched: user data and sessions are never cached.
+- `/api`, `/mcp`, `/health` and `/ready`, any write, and any other origin go to the network untouched: user data and sessions are never cached.
 - The shell's own files are precached at install: `index.html` (answering every client-side route), the build's scripts and styles, `/shared/*.js`, the manifest and the icon, and fonts in their latin subset only. Other font subsets are cached the first time a page needs them.
 - A plugin's assets are cached by URL, so by the version in their path: the cached copy answers and a fresh one replaces it for the next load, since a plugin under development can change its files without changing its version. Caching a new version drops that plugin's other versions.
 
