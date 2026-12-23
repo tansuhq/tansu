@@ -1,12 +1,12 @@
 import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { npmFlags } from "../src/plugin-tree.ts";
-import { allowedNpmCall, brokeredNpm, serveNpm, serverPermissions } from "../src/sandbox.ts";
+import { allowedNpmCall, brokeredNpm, ensureDataDir, serveNpm, serverPermissions } from "../src/sandbox.ts";
 
 // The server's permission profile and the npm broker (issue 130).
 
@@ -171,4 +171,28 @@ describe("the server's permission profile", () => {
     expect(ran).toHaveLength(1);
     expect(ran[0]?.at(-1)).toBe("tansu-plugin-x@1.0.0");
   }, 20_000);
+});
+
+describe("ensureDataDir", () => {
+  it("creates a missing data directory, so the server's first start can write in it", async () => {
+    const data = join(mkdtempSync(join(tmpdir(), "tansu-first-boot-")), "not", "there");
+    ensureDataDir(data);
+    ensureDataDir(data);
+    const script = 'require("node:fs").writeFileSync(process.argv[1], "x")';
+    const file = join(data, "tansu.sqlite");
+    const child = spawn(process.execPath, [...serverPermissions(tmpdir(), data), "-e", script, file], {
+      env: { ...process.env, NODE_OPTIONS: "" },
+      stdio: "ignore",
+    });
+    expect(await new Promise((done) => child.on("exit", done))).toBe(0);
+    expect(existsSync(file)).toBe(true);
+  }, 20_000);
+
+  it("names the variable, not the path, when it cannot", () => {
+    const file = join(mkdtempSync(join(tmpdir(), "tansu-first-boot-")), "a-file");
+    writeFileSync(file, "");
+    expect(() => ensureDataDir(join(file, "data"))).toThrow(
+      "TANSU_DATA_DIR: the data directory cannot be created (ENOTDIR)",
+    );
+  });
 });

@@ -1,5 +1,5 @@
 import type { ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { type Npm, npmFlags } from "./plugin-tree.ts";
 
@@ -21,6 +21,20 @@ export function serverPermissions(appDir: string, dataDir: string): string[] {
     `--allow-fs-write=${dataDir}`,
     "--allow-net",
   ];
+}
+
+/**
+ * Creates the data directory before the server starts. Node grants access to
+ * what is inside a directory only if the directory is there when the process
+ * starts, so the server cannot create its own.
+ */
+export function ensureDataDir(dataDir: string): void {
+  try {
+    mkdirSync(dataDir, { recursive: true });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? "unknown error";
+    throw new Error(`TANSU_DATA_DIR: the data directory cannot be created (${code})`);
+  }
 }
 
 export type NpmRequest = { type: "tansu:npm"; id: number; args: string[] };

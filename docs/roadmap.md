@@ -222,13 +222,19 @@ Done on 23 December 2026. Claude Code has connected to a scratch instance; claud
 | # | Slice | Done when | |
 |---|---|---|---|
 | M9-01 | `docs: write the quick start and operations guide` | `docker run`, compose, every environment variable, backups, upgrades | |
-| M9-02 | `feat(cli): add tansu diagnostics` | CLI and admin button; redaction tests | |
+| M9-02 | `feat(server): build the diagnostics bundle` | a command and an admin route; redaction tests | human |
 | M9-03 | `docs: add screenshots on demo data` | README and docs | |
 | M9-04 | `docs: add the managed-host checklist` | what a host such as PikaPods needs; contacting one is the maintainer's call | |
 | M9-05 | `ci: add the multi-arch release workflow` | amd64 and arm64 images, provenance, npm trusted publishing | human |
 | M9-06 | `fix(web): pass an accessibility review` | keyboard and screen-reader pass on the shell and standard pages | |
-| M9-07 | `feat(core): decide off-box backups` | AR-9's trigger handled | |
+| M9-07 | `feat(server): copy backups to a second folder` | AR-9's trigger handled | human |
+| M9-08 | `build: leave the toy plugins out of the image` | the image holds the ten standard plugins only | |
+| M9-09 | `feat(web): add the diagnostics button` | an admin reads the bundle and downloads it | |
+| M9-10 | `fix(web): use the shell with the keyboard alone` | focus, announcements and text for charts, which an automated check cannot judge | |
+| M9-11 | `build: make the npm packages ready to publish` | a plugin made from the template builds against the packed tarballs | |
 | — | `v1.0.0` tag and first publish | the maintainer says go | ask |
+
+M9-08 to M9-11 were added when the issues were written ([milestone M9](https://github.com/tansuhq/tansu/milestone/9)): parts the docs promise and no slice carried. The issues' numbers give the working order. The milestone also carries #342, a first boot that failed once on a data folder that did not exist.
 
 ## After v1
 
