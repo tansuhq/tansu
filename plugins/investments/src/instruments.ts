@@ -1,7 +1,7 @@
 import { InstrumentRefSchema } from "@tansuhq/contracts";
 import { type FormBody, type HostApi, invalid, type Refusal } from "@tansuhq/sdk";
 import { and, asc, eq, isNull, ne } from "drizzle-orm";
-import { instruments, transactions } from "./schema.ts";
+import { instruments, prices, transactions } from "./schema.ts";
 
 export const MAX_NAME = 100;
 
@@ -71,20 +71,21 @@ export function instrumentStore(api: Pick<HostApi, "db" | "transaction">) {
       return written ?? { refused: "stale" };
     },
 
-    /** Deletes an instrument; one with transactions only when `withTransactions` says they go too. */
-    async remove({ id, version }: Versioned, { withTransactions }: FormBody): Promise<{ id: number } | Refusal> {
+    /** Deletes an instrument; one with transactions or prices only when `withRecords` says they go too. */
+    async remove({ id, version }: Versioned, { withRecords }: FormBody): Promise<{ id: number } | Refusal> {
       const instrument = await find(id);
       if (!instrument) return { refused: "missing" };
       if (instrument.version !== version) return { refused: "stale" };
-      if (withTransactions !== true) {
-        const used = await db
-          .select({ id: transactions.id })
-          .from(transactions)
-          .where(eq(transactions.instrumentId, id))
-          .limit(1);
-        if (used.length > 0) return invalid("withTransactions", "investments:errors.inUse");
+      if (withRecords !== true) {
+        const used = await Promise.all(
+          [transactions, prices].map((table) =>
+            db.select({ id: table.id }).from(table).where(eq(table.instrumentId, id)).limit(1),
+          ),
+        );
+        if (used.flat().length > 0) return invalid("withRecords", "investments:errors.inUse");
       }
       await api.transaction(async (tx) => {
+        await tx.delete(prices).where(eq(prices.instrumentId, id));
         await tx.delete(transactions).where(eq(transactions.instrumentId, id));
         await tx.delete(instruments).where(eq(instruments.id, id));
       });

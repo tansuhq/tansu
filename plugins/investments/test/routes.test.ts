@@ -73,18 +73,25 @@ describe("the instruments", () => {
     expect(await rows("/instruments")).toEqual([]);
   });
 
-  it("never vanish with their transactions in silence", async () => {
+  it("never vanish with their transactions or prices in silence", async () => {
     const id = await addInstrument();
     const other = await addInstrument({ symbol: "ZETA" });
     const buy = { date: "2030-01-10", kind: "buy", quantity: 1, amount: 100 };
     for (const instrumentId of [id, other]) await send("/transactions", "POST", { ...buy, instrumentId });
-    for (const more of [{}, { withTransactions: "yes" }])
+    for (const more of [{}, { withRecords: "yes" }])
       expect(await refused("/instruments", { id, version: 1, ...more }, "DELETE")).toEqual({
-        withTransactions: "inUse",
+        withRecords: "inUse",
       });
     expect(await rows("/transactions")).toHaveLength(2);
-    expect((await send("/instruments", "DELETE", { id, version: 1, withTransactions: true })).status).toBe(200);
+    expect((await send("/instruments", "DELETE", { id, version: 1, withRecords: true })).status).toBe(200);
     expect(await rows("/transactions")).toMatchObject([{ instrumentId: other }]);
+
+    const priced = await addInstrument({ symbol: "BETA" });
+    await send("/prices", "POST", { instrumentId: priced, date: "2030-01-10", price: 1 });
+    const target = { id: priced, version: 1 };
+    expect(await refused("/instruments", target, "DELETE")).toEqual({ withRecords: "inUse" });
+    expect((await send("/instruments", "DELETE", { ...target, withRecords: true })).status).toBe(200);
+    expect(await rows("/prices")).toEqual([]);
   });
 });
 
@@ -207,5 +214,59 @@ describe("the transactions", () => {
     expect(row?.sourceUrl).toBe("csv:broker");
     for (const method of ["PATCH", "DELETE"])
       expect((await send("/transactions", method, { ...buy, id: row?.id, version: 1 })).status).toBe(409);
+  });
+});
+
+describe("the prices by hand", () => {
+  const price = { instrumentId: 1, date: "2030-05-31", price: 101.2345 };
+  beforeEach(async () => {
+    await addInstrument();
+    await addInstrument({ symbol: "ZETA" });
+  });
+
+  it("name every wrong field at once, and a day that has one", async () => {
+    expect(await refused("/prices", { instrumentId: 9, date: "2030-02-30", price: 0 })).toEqual({
+      ...{ instrumentId: "instrument", date: "date", price: "price" },
+    });
+    for (const wrong of [-1, "3", null, 1e13])
+      expect(await refused("/prices", { ...price, price: wrong })).toEqual({ price: "price" });
+    expect(await refused("/prices", { ...price, date: "2030-06-16" })).toEqual({ date: "dateAhead" });
+    expect(await refused("/prices", price)).toBeNull();
+    expect(await refused("/prices", { ...price, price: 5 })).toEqual({ date: "dateTaken" });
+    expect(await refused("/prices", { ...price, instrumentId: 2 })).toBeNull();
+    expect(await refused("/prices", { ...price, date: "2030-06-15" })).toBeNull();
+  });
+
+  it("are listed a page at a time, filtered by months and instrument", async () => {
+    for (const date of ["2030-04-30", "2030-06-01", "2030-05-31"]) await send("/prices", "POST", { ...price, date });
+    await send("/prices", "POST", { ...price, instrumentId: 2, price: 7 });
+    const listed = async (query: Record<string, string | number>) =>
+      (await rows("/prices", query)).map((row) => `${row.instrument} ${row.date}`);
+    const all = ["ZETA 2030-05-31", "Acme World 2030-05-31", "Acme World 2030-04-30"];
+    expect(await listed({})).toEqual(["Acme World 2030-06-01", ...all]);
+    expect(await listed({ to: "2030-05", sort: "instrument" })).toEqual(all);
+    expect(await listed({ from: "2030-05", instrumentId: 2 })).toEqual(["ZETA 2030-05-31"]);
+    const first = (await (await get("/prices", { limit: 3 })).json()) as { rows: unknown[]; nextCursor: string };
+    expect(first.rows).toHaveLength(3);
+    expect(await rows("/prices", { limit: 3, cursor: first.nextCursor })).toEqual([
+      { id: 1, version: 1, ...price, date: "2030-04-30", instrument: "Acme World" },
+    ]);
+    for (const query of [{ from: "x" }, { sort: "price" }])
+      expect((await get("/prices", query as Record<string, string>)).status).toBe(400);
+  });
+
+  it("change and go only at the version the user saw, by an editor's hand", async () => {
+    await send("/prices", "POST", price);
+    await send("/prices", "POST", { ...price, date: "2030-05-30" });
+    const change = { ...price, id: 1, version: 1 };
+    expect(await refused("/prices", { ...change, date: "2030-05-30" }, "PATCH")).toEqual({ date: "dateTaken" });
+    expect((await send("/prices", "PATCH", { ...change, price: 99 })).body).toEqual({ id: 1, version: 2 });
+    for (const method of ["PATCH", "DELETE"]) {
+      expect((await send("/prices", method, change)).status).toBe(409);
+      expect((await send("/prices", method, { ...change, id: 99 })).status).toBe(404);
+      expect((await send("/prices", method, { ...change, version: 2 }, viewer)).status).toBe(403);
+    }
+    expect((await send("/prices", "DELETE", { id: 1, version: 2 })).status).toBe(200);
+    expect(await rows("/prices")).toHaveLength(1);
   });
 });
