@@ -47,6 +47,12 @@
       "path": "plugins/csv/tsconfig.test.json"
     },
     {
+      "path": "plugins/google-sheets"
+    },
+    {
+      "path": "plugins/google-sheets/tsconfig.test.json"
+    },
+    {
       "path": "plugins/fi"
     },
     {
