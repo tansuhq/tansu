@@ -65,6 +65,12 @@
       "path": "plugins/income/tsconfig.test.json"
     },
     {
+      "path": "plugins/investments"
+    },
+    {
+      "path": "plugins/investments/tsconfig.test.json"
+    },
+    {
       "path": "plugins/net-worth"
     },
     {
