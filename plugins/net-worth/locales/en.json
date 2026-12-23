@@ -1,0 +1,15 @@
+{
+  "errors": {
+    "account": "Choose an account.",
+    "accountInUse": "This account has balances. Tick the box to delete them with it.",
+    "accountName": "Enter a name of at most 100 characters.",
+    "accountTaken": "Another account has this name.",
+    "balance": "Enter an amount of zero or more.",
+    "class": "Choose a class.",
+    "costBasis": "Enter an amount of zero or more, or leave it empty.",
+    "liquid": "Say whether the account is liquid.",
+    "month": "Enter a month.",
+    "monthAhead": "This month has not started yet.",
+    "monthTaken": "This account already has a balance for this month."
+  }
+}
