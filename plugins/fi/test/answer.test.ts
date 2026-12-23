@@ -88,4 +88,52 @@ describe("GET simulation", () => {
     const { simulation } = await ask<Answer>(DATES, household());
     expect(simulation?.months.every(({ sources }) => !sources || sources.pension === 0)).toBe(true);
   });
+
+  it("shows progress, the forecast and a year ago, whenever work ends", async () => {
+    const result = await answer({});
+    expect(result.simulation).toBeNull();
+    // 12 × 1,000.00 at 4% is 300,000.00, and there are 100,000.00.
+    expect(result.kpis).toMatchObject({ netWorth: 12_000_000, investable: 10_000_000 });
+    expect(result.kpis?.progress).toBeCloseTo(1 / 3);
+    expect(result.kpis?.progressYearAgo).toBeCloseTo(1 / 3);
+    expect(result.kpis?.reached).toBe(result.trajectory?.months.at(-1)?.month);
+    expect(result.runway?.at(-1)).toEqual({ month: "2029-12", total: 100, fixed: 100 });
+  });
+
+  it("takes the tax on the gains so far off the monthly withdrawal", async () => {
+    const accounts = [account("broker", "investments", 10_000_000, { costBasis: 6_000_000 })];
+    // 4% of 100,000.00 less a quarter of 40,000.00, over twelve months.
+    expect((await answer({}, { accounts })).kpis?.withdrawal).toBe(30_000);
+  });
+
+  it("follows the assets without income: fixed spending, no pension, the fund as the rules free it", async () => {
+    const expenses = monthsTo("2029-12", 24).map((month) => ({ month, total: 100_000, fixed: 50_000 }));
+    const flat = { investmentReturn: 0, expenseGrowth: 0, fundReturn: 0 };
+    const accounts = [account("bank", "cash", 1_000_000)];
+    expect((await answer(flat, { expenses, accounts })).withoutIncome).toEqual({ depleted: "2031-09" });
+    // Half of 10,000.00 after twelve months, less 12%: another eight months and a bit.
+    const fund = account("fund", "pension", 1_000_000, { costBasis: 1_000_000 });
+    expect((await answer(flat, { expenses, accounts: [...accounts, fund] })).withoutIncome).toEqual({
+      depleted: "2032-06",
+    });
+  });
+
+  it("says nothing about life without income while no spending is marked fixed", async () => {
+    const expenses = monthsTo("2029-12", 24).map((month) => ({ month, total: 100_000, fixed: 0 }));
+    expect((await answer({}, { expenses })).withoutIncome).toBeNull();
+  });
+
+  it("shows nothing at all while a shared input cannot be used (rule 26)", async () => {
+    const result = await answer(DATES, {}, { withdrawalRate: "0" });
+    expect(result).toMatchObject({ simulation: null, kpis: null, trajectory: null, runway: null, withoutIncome: null });
+  });
+
+  it("never projects the growth it observed (rule 26)", async () => {
+    const rising = monthsTo("2029-12", 48).map((month, i) => ({ month, total: 50_000 * 1.1 ** Math.floor(i / 12) }));
+    const expenses = rising.map(({ month, total }) => ({ month, total: Math.round(total) }));
+    const result = await answer({ ...DATES, expenseGrowth: 0 }, { expenses });
+    expect(result.growth?.rate).toBeCloseTo(0.1, 3);
+    const targets = result.trajectory?.months.filter(({ projected }) => projected).map(({ target }) => target);
+    expect(new Set(targets).size).toBe(1);
+  });
 });
