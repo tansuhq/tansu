@@ -22,6 +22,7 @@ describe("parseConfig", () => {
         logLevel: "info",
         npmRegistry: "https://registry.npmjs.org/",
         trustedHeader: null,
+        trustedProxies: [],
         safeMode: false,
         updateCheck: true,
       },
@@ -55,6 +56,7 @@ describe("parseConfig", () => {
         logLevel: "debug",
         npmRegistry: "http://verdaccio:4873/npm/",
         trustedHeader: null,
+        trustedProxies: [],
         safeMode: false,
         updateCheck: true,
       },
@@ -195,16 +197,20 @@ describe("the trusted-header mode", () => {
     });
   });
 
-  it("needs both variables, a header name and good CIDRs", () => {
+  it("lists proxies without a header: they name a visitor's address and never a user", () => {
+    expect(parseConfig({ TANSU_TRUSTED_PROXIES: "10.0.0.0/8" })).toMatchObject({
+      ok: true,
+      config: { trustedHeader: null, trustedProxies: ["10.0.0.0/8"] },
+    });
+  });
+
+  it("needs its proxies, a header name and good CIDRs", () => {
     const errorsOf = (env: Record<string, string>) => {
       const result = parseConfig(env);
       return result.ok ? [] : result.errors;
     };
     expect(errorsOf({ TANSU_TRUSTED_HEADER: "Remote-User" })).toEqual([
-      "TANSU_TRUSTED_HEADER is set without TANSU_TRUSTED_PROXIES: set both or neither",
-    ]);
-    expect(errorsOf({ TANSU_TRUSTED_PROXIES: "10.0.0.0/8" })).toEqual([
-      "TANSU_TRUSTED_PROXIES is set without TANSU_TRUSTED_HEADER: set both or neither",
+      "TANSU_TRUSTED_HEADER is set without TANSU_TRUSTED_PROXIES: list the proxies that may send it",
     ]);
     for (const proxies of ["10.0.0.0/33", "10.0.0.0/8,", "proxy.local", "*"])
       expect(errorsOf({ TANSU_TRUSTED_HEADER: "Remote-User", TANSU_TRUSTED_PROXIES: proxies }), proxies).toEqual([

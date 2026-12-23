@@ -22,6 +22,8 @@ export type Config = {
    * sets to the username, lower case, and the CIDRs it may come from; null when off.
    */
   trustedHeader: { header: string; proxies: string[] } | null;
+  /** The proxies whose X-Forwarded-For names the visitor, for the limit on failed logins; empty when none is listed. */
+  trustedProxies: string[];
   /** Safe mode (docs/plugin-api.md): the core and the standard plugins only. */
   safeMode: boolean;
   /** The daily update check (ADR 0015); off with TANSU_UPDATE_CHECK=false. */
@@ -184,9 +186,7 @@ export function parseConfig(env: Environment): ConfigResult {
   const header = values.TANSU_TRUSTED_HEADER as string | null;
   const proxies = values.TANSU_TRUSTED_PROXIES as string[] | null;
   if (header !== null && proxies === null && !errors.some((e) => e.startsWith("TANSU_TRUSTED_PROXIES")))
-    errors.push("TANSU_TRUSTED_HEADER is set without TANSU_TRUSTED_PROXIES: set both or neither");
-  if (proxies !== null && header === null && !errors.some((e) => e.startsWith("TANSU_TRUSTED_HEADER")))
-    errors.push("TANSU_TRUSTED_PROXIES is set without TANSU_TRUSTED_HEADER: set both or neither");
+    errors.push("TANSU_TRUSTED_HEADER is set without TANSU_TRUSTED_PROXIES: list the proxies that may send it");
   if (errors.length) return { ok: false, errors, warnings };
   return {
     ok: true,
@@ -197,6 +197,7 @@ export function parseConfig(env: Environment): ConfigResult {
       logLevel: values.TANSU_LOG_LEVEL as LogLevel,
       npmRegistry: values.TANSU_NPM_REGISTRY as string,
       trustedHeader: header !== null && proxies !== null ? { header, proxies } : null,
+      trustedProxies: proxies ?? [],
       safeMode: values.TANSU_SAFE_MODE as boolean,
       updateCheck: values.TANSU_UPDATE_CHECK as boolean,
     },

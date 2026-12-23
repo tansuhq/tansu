@@ -33,7 +33,7 @@ An empty value counts as unset: `TANSU_PORT=` in a compose file means the defaul
 | `TANSU_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `TANSU_NPM_REGISTRY` | `https://registry.npmjs.org/` | The npm registry plugins install from, `http` or `https`, with an optional path and no credentials, query or fragment (`http://verdaccio:4873/`). A trailing slash is added. The install pipeline and the catalog read package metadata from it, and installs pass it to npm ([plugin API](plugin-api.md#install-upgrade-and-removal)). Behind a proxy, set the usual `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`: the server and npm both follow them. |
 | `TANSU_TRUSTED_HEADER` | unset | The header an authenticating proxy (Authelia, Authentik, oauth2-proxy…) sets to the signed-in username, such as `Remote-User`: letters, digits and hyphens, matched without regard to case. Needs `TANSU_TRUSTED_PROXIES`. The header must name an existing, enabled user; Tansu never creates one from it. |
-| `TANSU_TRUSTED_PROXIES` | unset | The proxies allowed to set `TANSU_TRUSTED_HEADER`: a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges (`172.18.0.0/16,::1`). Needs `TANSU_TRUSTED_HEADER`. Tansu compares the address of the connection itself, never `X-Forwarded-For`, and drops the header from every other address before any route sees it. List only the proxy: any other client inside these ranges can sign in as anyone. |
+| `TANSU_TRUSTED_PROXIES` | unset | The reverse proxies in front of Tansu: a comma-separated list of IPv4 or IPv6 addresses or CIDR ranges (`172.18.0.0/16,::1`). Tansu believes them, and nobody else, about two things: the visitor's address in `X-Forwarded-For`, used only to [count failed logins](#behind-a-reverse-proxy), and, when `TANSU_TRUSTED_HEADER` is set, the signed-in user. It compares the address of the connection itself, and drops the trusted header from every other address before any route sees it. List only the proxy: with the header on, any other client inside these ranges can sign in as anyone. |
 | `TANSU_SAFE_MODE` | `0` | `0` or `1`. With `1`, the server loads the core and the standard plugins only, lists third-party plugins as disabled without running their code, and shows admins a banner ([safe mode](plugin-api.md#safe-mode)). Use it for a plugin that breaks the server some time after its install; unset it and restart to leave. The supervisor sets it on its own when a plugin change and its rollback both fail to boot. |
 | `TANSU_UPDATE_CHECK` | `true` | `true` or `false`. Once a day, and once at the first boot, the server fetches a static file that names the latest release, and Settings → Instance shows whether this version is behind it ([update check](#update-check)). `false` turns the fetch off. |
 
@@ -42,6 +42,12 @@ Later releases add variables to this table as their features arrive.
 ### Secrets in files
 
 Every variable above also accepts a `_FILE` form for Docker secrets: `TANSU_PUBLIC_URL_FILE=/run/secrets/public_url` reads the file and uses its content as `TANSU_PUBLIC_URL`. One trailing newline (`\n` or `\r\n`) is removed; anything else in the file is kept as it is. Setting both `TANSU_X` and `TANSU_X_FILE` is an error, as is a file that cannot be read; neither message names the path.
+
+## Behind a reverse proxy
+
+Tansu allows 20 failed logins from one address in 15 minutes. Behind a proxy (Caddy, nginx, Traefik, Cloudflare Tunnel) every visitor arrives from the proxy's address, so one stranger's failures would block everybody's next login. List the proxy in `TANSU_TRUSTED_PROXIES`, for example the Docker network it shares with Tansu, and each visitor is counted apart. If a login arrives through a proxy that is not listed, the log says so once, with the address to add.
+
+The proxy has to add the visitor's address to `X-Forwarded-For`, or set it. Caddy and Traefik do so by default and Cloudflare does it before the tunnel; nginx needs `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. One that passes on the header a visitor sent, untouched, would let that visitor choose the address they are counted under; the limit of 5 failures per account holds in any case.
 
 ## Behind an authenticating proxy
 

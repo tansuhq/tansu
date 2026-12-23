@@ -28,6 +28,7 @@ Measured on 2026-12-23, on the amd64 image of `main` at `bb9d191`, with Docker o
 | Variable | Value | Why |
 |---|---|---|
 | `TANSU_PUBLIC_URL` | the instance's `https://` address | Without it session cookies are not `Secure` and passkeys are off. It has to follow a change of domain; passkeys registered on the old host stop working, passwords don't. |
+| `TANSU_TRUSTED_PROXIES` | the addresses the host's proxy connects from | Failed logins are then counted by visitor, not all together. |
 | `TANSU_UPDATE_CHECK` | `false`, if the host updates the image | The notice would ask the owner for something only the host can do. |
 
 No other variable is needed. Language, currency and time zone are chosen on the first visit and stored in the database, so `TZ` and `LANG` have no effect. [Every variable](operations.md#configuration) also has a `_FILE` form.
@@ -47,7 +48,7 @@ Do not set `TANSU_TRUSTED_HEADER` unless the host's proxy signs users in itself 
 - **In.** The restore of a database is one request of up to 256 MiB; a proxy with a lower limit blocks larger files. Everything else is small.
 - **Out.** The npm registry, when an administrator opens the plugin catalog or installs a plugin; the update check, once a day, unless it is off; Google and Yahoo, only if the owner sets up the sheet connector or turns the price plugin on. With no network at all the instance starts and works.
 - `/mcp` serves AI assistants, which carry a token of their own. If the host puts a login in front of the instance, that path has to pass without it.
-- `X-Forwarded-*` headers are ignored. The limit on failed logins therefore sees every visitor as the proxy: 20 failures by anyone block new logins for up to 15 minutes ([#363](https://github.com/tansuhq/tansu/issues/363)).
+- `X-Forwarded-For` is read only from the proxies in `TANSU_TRUSTED_PROXIES`, and only to count failed logins by visitor. Without it, 20 failures by anyone block new logins for up to 15 minutes. The other `X-Forwarded-*` headers are ignored.
 
 ## The first visit
 
@@ -70,7 +71,6 @@ When something breaks, the [diagnostics command](operations.md#diagnostics) prin
 |---|---|
 | No published image | [#353](https://github.com/tansuhq/tansu/issues/353) |
 | The first visitor becomes the administrator | [#362](https://github.com/tansuhq/tansu/issues/362) |
-| Anyone can block new logins behind a proxy | [#363](https://github.com/tansuhq/tansu/issues/363) |
 | An unclear error when `/data` is not writable | [#364](https://github.com/tansuhq/tansu/issues/364) |
 | Backups stay on the same volume | [#349](https://github.com/tansuhq/tansu/issues/349); a host's own backup of `/data` covers it |
 

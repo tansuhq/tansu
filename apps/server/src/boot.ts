@@ -101,6 +101,7 @@ export async function boot({
   webRoot,
   publicUrl,
   trustedHeader,
+  trustedProxies,
   listen = () => {},
   hasher = argon2idHasher(),
   standardPluginsDir,
@@ -126,6 +127,8 @@ export async function boot({
   publicUrl?: string | null | undefined;
   /** TANSU_TRUSTED_HEADER and TANSU_TRUSTED_PROXIES, or null when the mode is off. */
   trustedHeader?: { header: string; proxies: readonly string[] } | null | undefined;
+  /** TANSU_TRUSTED_PROXIES, believed about a visitor's address with or without the header. */
+  trustedProxies?: readonly string[] | undefined;
   listen?: (app: Hono) => void;
   hasher?: PasswordHasher;
   /** The plugins bundled with this build; a failure in one fails the boot. */
@@ -238,6 +241,7 @@ export async function boot({
       secure: publicUrl?.startsWith("https:") ?? false,
       publicUrl,
       trustedHeader,
+      trustedProxies,
       // Requests built in tests have no socket behind them.
       clientAddress: (c) => {
         try {
