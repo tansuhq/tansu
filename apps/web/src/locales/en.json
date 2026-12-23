@@ -387,6 +387,13 @@
       "badge": "Check after the update",
       "notice": "The plugin's update no longer accepts some stored settings. The plugin uses their default, or nothing, until you save this form. Nothing has been deleted.",
       "removed": "No longer used, removed at the next save: {{fields}}"
+    },
+    "priorities": {
+      "title": "Who answers first",
+      "help": "More than one plugin provides these. The first in the list is asked first, and the next one only when it has no answer.",
+      "up": "Move {{plugin}} up",
+      "down": "Move {{plugin}} down",
+      "failed": "The order could not be saved."
     }
   },
   "page": {

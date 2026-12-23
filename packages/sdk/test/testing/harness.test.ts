@@ -211,6 +211,25 @@ describe("createHarness", () => {
     expect(await ask()).toEqual([own]);
     const fake = { "moon-phase@1": { phase: () => ({ phase: 0.5 }) } };
     expect(await ask(fake)).toEqual([own, { provider: "test-provider", result: { phase: 0.5 } }]);
+
+    // With a priority, the first of the two that knows.
+    const output = z.object({ phase: z.number() }).nullable();
+    const phase = { input: z.object({ day: z.iso.date() }), output };
+    const ranked = defineContract({
+      ...{ id: "moon-phase@1", kind: "query", cardinality: "multi", priority: true },
+      methods: { phase },
+    });
+    const known = new Map([[ranked.id, ranked]]);
+    const first = async (own: object | null) => {
+      const plugin = definePlugin({ setup: (api) => api.provide("moon-phase@1", { phase: () => own }) });
+      const harness = await createHarness({ dir: root, plugin, contracts: known, providers: fake });
+      const client = harness.api.contracts.get("moon-phase@1") as { phase(i: unknown): Promise<unknown> };
+      const answer = await client.phase({ day: "2030-01-15" });
+      harness.close();
+      return answer;
+    };
+    expect(await first({ phase: 1 })).toEqual(own);
+    expect(await first(null)).toEqual({ provider: "test-provider", result: { phase: 0.5 } });
     write("tide-log@1");
     await expect(ask()).rejects.toThrow(/cannot be in both provides and optional/);
   });

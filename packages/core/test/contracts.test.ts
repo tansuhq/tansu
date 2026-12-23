@@ -22,7 +22,14 @@ const ingest = defineContract({
   cardinality: "single",
   methods: { ingest: { input: z.array(z.number()), output: z.object({ inserted: z.number() }) } },
 });
-const registry = new Map([counter, balances, ingest].map((c) => [c.id, c]));
+const quotes = defineContract({
+  id: "quotes@1",
+  kind: "query",
+  cardinality: "multi",
+  priority: true,
+  methods: { latest: { input: z.object({ name: z.string().min(1) }), output: z.number().nullable() } },
+});
+const registry = new Map([counter, balances, ingest, quotes].map((c) => [c.id, c]));
 
 const manifest = (provides: string[] = [], requires: string[] = [], optional: string[] = []) =>
   ({ manifest: 1, id: "x", kind: "domain", runtimes: ["node"], provides, requires, optional }) as PluginManifest;
@@ -176,6 +183,38 @@ describe("resolution and clients", () => {
       { provider: "a", result: [1] },
       { provider: "b", result: [1] },
     ]);
+  });
+
+  it("asks the providers of a contract with a priority in turn, in an order that can change", async () => {
+    const { broker: b, lines } = broker();
+    const answers: Record<string, () => number | null> = { a: () => null, b: () => 2, c: () => 3 };
+    for (const id of Object.keys(answers))
+      b.register(provider(id, "standard", ["quotes@1"]), "quotes@1", { latest: () => answers[id]?.() }, "provide");
+    const heard: unknown[] = [];
+    b.listen("c", (event) => heard.push(event));
+    expect(b.priorities()).toEqual([]);
+    // A plugin no longer there keeps no place.
+    b.resolve({ order: { "quotes@1": ["gone", "a"] } });
+    expect(b.priorities()).toEqual([{ contract: "quotes@1", providers: ["a", "b", "c"] }]);
+    const reader = { id: "r", manifest: manifest([], [], ["quotes@1"]) };
+    const client = b.client(reader, "quotes@1") as { latest: (i: unknown) => Promise<unknown> };
+    const latest = () => client.latest({ name: "x" });
+    expect(await latest()).toEqual({ provider: "b", result: 2 });
+
+    b.reorder("quotes@1", ["c", "b", "a"]);
+    expect(await latest()).toEqual({ provider: "c", result: 3 });
+    expect(heard).toEqual([{ contractId: "quotes@1" }]);
+
+    answers.c = () => {
+      throw new Error("down");
+    };
+    expect(await latest()).toEqual({ provider: "b", result: 2 });
+    expect(lines).toMatchObject([{ message: "contract provider failed", plugin: "c" }]);
+    answers.b = () => null;
+    await expect(latest()).rejects.toMatchObject({ code: "provider_failed" });
+    answers.c = () => null;
+    expect(await latest()).toBeNull();
+    await expect(client.latest({ name: "" })).rejects.toMatchObject({ code: "invalid_input" });
   });
 
   it("returns null for a missing optional contract and refuses undeclared ones", () => {
