@@ -53,3 +53,17 @@ Nobody has decreed what follows, so the pack projects it from public figures:
 - The user's own figures come from INPS's page "La mia pensione futura", under "Situazione attuale". Contributions worked out from past salaries come out too low: they miss the revaluation already earned.
 - Other pensions start at the old-age date, also for who takes the early one.
 - **Left out:** contributions paid abroad, which can open the early pension sooner; the lower least amount for mothers; survivors' pensions.
+
+## Pension fund (`pension-fund-rules@1`)
+
+| Rule | Value | Source |
+|---|---|---|
+| Severance pay into the fund | 6.91% of gross pay | art. 2120 c.c.; L. 297/1982 |
+| Tax on returns | 20% a year | D.Lgs. 252/2005, art. 17 |
+| Tax on payouts, on what was paid in | 15%, less 0.30 points for each whole year of membership after the 15th, down to 9% | art. 11 par. 6 |
+| Early income (RITA) | from 5 years before the state pension; from 10, after 24 months without work | art. 11 par. 4 |
+| Redemption without work | half after 12 months, the rest after 48 | art. 14 par. 2 |
+
+- The part of the returns that comes from government bonds is taxed at 12.5% in law; the pack applies 20% to all of it.
+- It takes for granted the 20 years of contributions that RITA's first route asks for, and the 5 of membership.
+- At retirement the law limits the lump sum and offers several annuities; the pack says when the fund opens, and the consumer decides how to spread it.

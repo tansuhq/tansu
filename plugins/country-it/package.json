@@ -31,7 +31,8 @@
     "provides": [
       "income-tax@1",
       "capital-gains-tax@1",
-      "state-pension-estimate@1"
+      "state-pension-estimate@1",
+      "pension-fund-rules@1"
     ],
     "runtimes": [
       "node",
