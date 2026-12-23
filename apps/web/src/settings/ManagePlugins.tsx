@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Dialog } from "../a11y.tsx";
 import {
   type PluginsDataState,
   type RemoveAction,
@@ -223,20 +224,18 @@ export function RemoveDialogView({
       </>
     );
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="remove-dialog-title"
-      className="fixed inset-0 z-10 flex items-center justify-center bg-background/80 p-grid"
+    <Dialog
+      labelledBy="remove-dialog-title"
+      onClose={removeClosable(state) ? () => dispatch({ type: "close" }) : undefined}
     >
-      <div className="flex w-full max-w-xl flex-col gap-grid border-hairline bg-surface-raised p-4">
+      <div className="flex max-h-full w-full max-w-xl flex-col gap-grid overflow-y-auto border-hairline bg-surface-raised p-4">
         <h2 id="remove-dialog-title" className="text-lg">
           {title}
         </h2>
         {body}
         <div className="flex justify-end gap-2">{actions}</div>
       </div>
-    </div>
+    </Dialog>
   );
 }
 

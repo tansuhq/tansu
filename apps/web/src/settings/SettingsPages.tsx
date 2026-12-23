@@ -1,6 +1,7 @@
 import type { ConfigSchema } from "@tansuhq/sdk";
-import { type MouseEvent, type ReactNode, useContext, useEffect, useReducer, useState } from "react";
+import { type MouseEvent, type ReactNode, useContext, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Status, useInvalidFocus } from "../a11y.tsx";
 import type { SessionUser } from "../auth/client.ts";
 import { FormatContext } from "../blocks/context.ts";
 import type { CatalogInstance, CatalogTheme } from "../catalog.ts";
@@ -232,6 +233,8 @@ export function SettingsPage({
   );
 }
 
+const NO_ERRORS = {};
+
 /** The form for one plugin's settings, as the page holds it at `state`. Pure. */
 export function PluginSettingsView({
   title,
@@ -244,6 +247,8 @@ export function PluginSettingsView({
 }) {
   const { t } = useTranslation();
   const events = formEvents(dispatch);
+  const form = useRef<HTMLFormElement>(null);
+  const sent = useInvalidFocus(form, state.phase === "loading" || state.phase === "failed" ? NO_ERRORS : state.errors);
   let body: ReactNode;
   if (state.phase === "loading")
     body = <div aria-busy="true" className="h-control w-1/2 animate-pulse bg-surface-sunken" />;
@@ -255,7 +260,15 @@ export function PluginSettingsView({
     );
   else
     body = (
-      <form noValidate className="flex max-w-xl flex-col gap-grid" onSubmit={events.onSubmit}>
+      <form
+        ref={form}
+        noValidate
+        className="flex max-w-xl flex-col gap-grid"
+        onSubmit={(event) => {
+          sent();
+          events.onSubmit(event);
+        }}
+      >
         <ReviewNotice schema={state.schema} review={state.review} />
         <SettingsFields
           fields={fieldsOf(state.schema, (key) => t(key), "", state.secrets)}
@@ -276,11 +289,7 @@ export function PluginSettingsView({
           >
             {t(state.phase === "saving" ? "settings.saving" : "settings.save")}
           </button>
-          {state.phase === "saved" ? (
-            <p role="status" className="text-sm text-text-muted">
-              {t("settings.saved")}
-            </p>
-          ) : null}
+          <Status className="text-sm text-text-muted">{state.phase === "saved" ? t("settings.saved") : null}</Status>
         </div>
       </form>
     );

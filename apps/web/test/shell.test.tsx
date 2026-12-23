@@ -2,9 +2,10 @@ import type { KpiSpec, PageSpec } from "@tansuhq/ui/spec";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it } from "vitest";
-import type { Catalog } from "../src/catalog.ts";
+import { type Catalog, EMPTY_CATALOG } from "../src/catalog.ts";
 import { createI18n, type Language } from "../src/i18n.ts";
-import { Shell } from "../src/Shell.tsx";
+import { parseRoute } from "../src/routes.ts";
+import { Shell, titleKey } from "../src/Shell.tsx";
 
 const kpi: KpiSpec = { spec: 1, type: "kpi", title: "goals:kpi.saved", data: { path: "kpi/saved" }, format: "money" };
 const page = (title: string): PageSpec => ({ spec: 1, type: "page", title, blocks: [{ block: kpi, span: { md: 6 } }] });
@@ -51,7 +52,7 @@ const links = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].ma
 describe("Shell", () => {
   it("lists Home, the plugins' entries by weight, then Settings", async () => {
     const html = await render("/");
-    expect(links(html)).toEqual(["/", "/p/budget/month", "/p/budget/year", "/p/goals/goals", "/settings"]);
+    expect(links(html)).toEqual(["#content", "/", "/p/budget/month", "/p/budget/year", "/p/goals/goals", "/settings"]);
     expect(html).toContain("<summary");
     expect(html).toContain("Budget");
     expect(html).toMatch(/<h1[^>]*>Home<\/h1>/);
@@ -94,7 +95,33 @@ describe("Shell", () => {
   });
 
   it("keeps the content column at min-w-0", async () => {
-    expect(await render("/")).toMatch(/<main class="[^"]*\bmin-w-0\b/);
+    expect(await render("/")).toMatch(/<main [^>]*class="[^"]*\bmin-w-0\b/);
+  });
+
+  it("names each page, and waits for the catalog before it says that one does not exist", async () => {
+    const key = (path: string, from = catalog) => titleKey(parseRoute(path), from);
+    expect(["/", "/settings", "/settings/users", "/nowhere"].map((path) => key(path))).toEqual([
+      "home.title",
+      "settings.title",
+      "settings.section.users",
+      "notFound.title",
+    ]);
+    expect(key("/p/goals/goals")).toBe("goals:pages.goals");
+    expect(key("/settings/plugins/goals")).toBe("goals:name");
+    expect(key("/p/goals/secret")).toBe("notFound.title");
+    expect(key("/settings/plugins/none")).toBe("notFound.title");
+    expect(key("/p/goals/goals", EMPTY_CATALOG)).toBeNull();
+    const i18n = await createI18n({ language: "en" });
+    const show = (failed: boolean) =>
+      renderToStaticMarkup(
+        <I18nextProvider i18n={i18n}>
+          <Shell pathname="/p/goals/goals" catalog={EMPTY_CATALOG} failed={failed} />
+        </I18nextProvider>,
+      );
+    expect(show(false)).not.toContain("Page not found");
+    expect(show(false)).toContain('aria-busy="true"');
+    expect(show(true)).toContain("Page not found");
+    expect(await render("/p/goals/goals")).toContain('<main id="content" tabindex="-1" aria-label="Goals"');
   });
 
   it("says so when the catalog could not be loaded, in the user's language", async () => {

@@ -411,7 +411,7 @@ describe("RowDialog", () => {
         </RowDialog>
       </I18nextProvider>,
     );
-    expect(html).toMatch(/^<div role="dialog" aria-modal="true" aria-label="Edit the entry"/);
+    expect(html).toMatch(/^<dialog [^>]*aria-label="Edit the entry"/);
     expect(html).toContain(">Cancel</button>");
     expect(html).toContain("<p>form</p>");
   });

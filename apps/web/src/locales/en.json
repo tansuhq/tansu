@@ -9,6 +9,7 @@
     "count_other": "{{count}} plugins"
   },
   "nav": {
+    "skip": "Skip to the content",
     "label": "Main",
     "menu": "Menu",
     "home": "Home",

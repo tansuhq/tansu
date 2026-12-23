@@ -1,6 +1,7 @@
 import { dataUrl, type FormField, type FormSpec, type OptionsData, OptionsDataSchema } from "@tansuhq/ui/spec";
-import { useContext, useId, useReducer } from "react";
+import { useContext, useId, useReducer, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { describedBy, Status, useInvalidFocus } from "../a11y.tsx";
 import { FormatContext, useScope } from "./context.ts";
 import { blockView } from "./data.ts";
 import { currentDay } from "./filter-logic.ts";
@@ -55,7 +56,7 @@ function Control({
     name: field.name,
     required: field.required,
     "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `${id}-error` : undefined,
+    "aria-describedby": describedBy(id, { help: Boolean(field.help), error: Boolean(error) }),
   };
   switch (field.input) {
     case "toggle":
@@ -113,12 +114,6 @@ function Control({
 function Outcome({ spec, state, events }: { spec: FormSpec; state: FormState; events: FormEvents }) {
   const { t } = useTranslation();
   switch (state.status) {
-    case "saved":
-      return (
-        <p role="status" className="text-sm text-good">
-          {t("blocks.form.saved")}
-        </p>
-      );
     case "stale":
       return (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
@@ -164,14 +159,18 @@ export function FormView({
 }) {
   const { t } = useTranslation();
   const prefix = useId();
+  const form = useRef<HTMLFormElement>(null);
+  const sent = useInvalidFocus(form, state.errors);
   return (
     <section className="flex h-full flex-col gap-2 border-token bg-surface p-card">
       <h2 className="text-sm text-text-muted">{t(spec.title)}</h2>
       <form
+        ref={form}
         noValidate
         className="flex flex-col gap-grid"
         onSubmit={(event) => {
           event.preventDefault();
+          sent();
           events.onSubmit();
         }}
       >
@@ -186,7 +185,11 @@ export function FormView({
                 {SUFFIX[field.input] ?? ""}
               </label>
               <Control id={id} field={field} state={state} options={options} onChange={events.onChange} />
-              {field.help ? <p className="text-sm text-text-muted">{t(field.help)}</p> : null}
+              {field.help ? (
+                <p id={`${id}-help`} className="text-sm text-text-muted">
+                  {t(field.help)}
+                </p>
+              ) : null}
               {error ? (
                 <p id={`${id}-error`} className="text-sm text-bad">
                   {t(error)}
@@ -200,6 +203,7 @@ export function FormView({
             {t(spec.submit.label)}
           </button>
         </div>
+        <Status className="text-sm text-good">{state.status === "saved" ? t("blocks.form.saved") : null}</Status>
         <Outcome spec={spec} state={state} events={events} />
       </form>
     </section>

@@ -93,7 +93,9 @@ export function cartesianOption(
   const valuesOf = new Map(data.series.map((series) => [series.key, series.values]));
   const axisFormat = (axis: CartesianChart["y"]) => {
     const options = { ...format, ...(axis.decimals === undefined ? {} : { decimals: axis.decimals }) };
-    return (value: unknown) => (typeof value === "number" ? formatValue(axis.format, value, options) : "");
+    // Money is a whole number of minor units, and a trend line passes between them.
+    const whole = axis.format.startsWith("money") ? Math.round : (value: number) => value;
+    return (value: unknown) => (typeof value === "number" ? formatValue(axis.format, whole(value), options) : "");
   };
   const left = axisFormat(chart.y);
   const right = chart.y2 ? axisFormat(chart.y2) : left;
@@ -378,4 +380,49 @@ export function chartOption(
     default:
       return cartesianOption(chart, data as CartesianData, colours, format, labels);
   }
+}
+
+/** A chart as rows of text, for whoever cannot see it. */
+export type ChartTable = { head: string[]; rows: string[][] };
+
+type Named = { name?: string; value?: unknown; children?: Named[] };
+type Series = {
+  type?: string;
+  name?: string;
+  data?: unknown[];
+  links?: { source: string; target: string; value: number }[];
+  tooltip?: { valueFormatter?: (value: unknown) => string; formatter?: (params: unknown) => string };
+};
+
+/**
+ * The words and numbers of an option built in this file, the ones its
+ * labels and tooltip would show: a row per point of the x axis, per slice,
+ * or per link between two nodes.
+ */
+export function chartTable(option: Record<string, unknown>): ChartTable {
+  const series = (option.series ?? []) as Series[];
+  const axis = option.xAxis as { data: unknown[]; axisLabel: { formatter: (value: unknown) => string } } | undefined;
+  const text = (item: Series, value: unknown) => item.tooltip?.valueFormatter?.(value) ?? "";
+  if (axis)
+    return {
+      head: ["", ...series.map((item) => item.name ?? "")],
+      rows: axis.data.map((x, index) => [
+        axis.axisLabel.formatter(x),
+        ...series.map((item) => text(item, item.data?.[index])),
+      ]),
+    };
+  return {
+    head: [],
+    rows: series.flatMap((item) => {
+      if (item.links)
+        return item.links.map((link) => [
+          item.tooltip?.formatter?.({ dataType: "edge", data: link, value: link.value }) ?? "",
+        ]);
+      const rowsOf = ({ name = "", value, children = [] }: Named, parent = ""): string[][] => [
+        [parent ? `${parent}, ${name}` : name, text(item, value)],
+        ...children.flatMap((child) => rowsOf(child, name)),
+      ];
+      return ((item.data ?? []) as Named[]).flatMap((slice) => rowsOf(slice));
+    }),
+  };
 }

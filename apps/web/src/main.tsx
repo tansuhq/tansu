@@ -12,7 +12,11 @@ const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing from index.html");
 
 const i18n = await createI18n({ language: detectLanguage(navigator.languages) });
-document.documentElement.lang = i18n.language;
+const speak = (language: string) => {
+  document.documentElement.lang = language;
+};
+speak(i18n.language);
+i18n.on("languageChanged", speak);
 followColourScheme(document.documentElement, window.matchMedia(DARK_QUERY), activeModes);
 
 createRoot(root).render(

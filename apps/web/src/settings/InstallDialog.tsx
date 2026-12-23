@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Dialog } from "../a11y.tsx";
 import { closable, type InstallAction, type InstallState } from "./install.ts";
 
 const BUTTON =
@@ -135,19 +136,14 @@ export function InstallDialogView({
       </>
     );
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="install-dialog-title"
-      className="fixed inset-0 z-10 flex items-center justify-center bg-background/80 p-grid"
-    >
-      <div className="flex w-full max-w-xl flex-col gap-grid border-hairline bg-surface-raised p-4">
+    <Dialog labelledBy="install-dialog-title" onClose={closable(state) ? () => dispatch({ type: "close" }) : undefined}>
+      <div className="flex max-h-full w-full max-w-xl flex-col gap-grid overflow-y-auto border-hairline bg-surface-raised p-4">
         <h2 id="install-dialog-title" className="text-lg">
           {title}
         </h2>
         {body}
         <div className="flex justify-end gap-2">{actions}</div>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { usePageTitle } from "../a11y.tsx";
 import {
   amountSample,
   currencyOptions,
@@ -62,6 +63,7 @@ function Field({
 }
 
 function Card({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+  usePageTitle(title);
   return (
     <main className="flex min-h-dvh items-start justify-center bg-background p-card font-sans text-text md:items-center">
       <section className="flex w-full max-w-md flex-col gap-grid bg-surface p-card">

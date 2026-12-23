@@ -119,32 +119,34 @@ export function BackupsView({
       {state.backups.length === 0 ? (
         <p className="text-text-muted">{t("settings.backups.none")}</p>
       ) : (
-        <table className="w-full max-w-2xl text-left">
-          <thead className="text-sm text-text-muted">
-            <tr>
-              <th className="py-1 font-normal">{t("settings.backups.at")}</th>
-              <th className="py-1 font-normal">{t("settings.backups.kindLabel")}</th>
-              <th className="py-1 text-right font-normal">{t("settings.backups.size")}</th>
-              <th className="py-1">
-                <span className="sr-only">{t("settings.backups.download")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {state.backups.map((backup) => (
-              <tr key={backup.name} className="border-hairline border-t">
-                <td className="py-1">{formatWhen(backup.at, instance.numberLocale, instance.timeZone)}</td>
-                <td className="py-1">{t(`settings.backups.kind.${backup.kind}`)}</td>
-                <td className="py-1 text-right tabular-nums">{formatSize(backup.bytes, i18n.language)}</td>
-                <td className="py-1 text-right">
-                  <a href={backupHref(backup.name)} download={backup.name} className="underline">
-                    {t("settings.backups.download")}
-                  </a>
-                </td>
+        <div className="relative max-w-2xl overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="text-sm text-text-muted">
+              <tr>
+                <th className="py-1 font-normal">{t("settings.backups.at")}</th>
+                <th className="py-1 font-normal">{t("settings.backups.kindLabel")}</th>
+                <th className="py-1 text-right font-normal">{t("settings.backups.size")}</th>
+                <th className="py-1">
+                  <span className="sr-only">{t("settings.backups.download")}</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {state.backups.map((backup) => (
+                <tr key={backup.name} className="border-hairline border-t">
+                  <td className="py-1">{formatWhen(backup.at, instance.numberLocale, instance.timeZone)}</td>
+                  <td className="py-1">{t(`settings.backups.kind.${backup.kind}`)}</td>
+                  <td className="py-1 text-right tabular-nums">{formatSize(backup.bytes, i18n.language)}</td>
+                  <td className="py-1 text-right">
+                    <a href={backupHref(backup.name)} download={backup.name} className="underline">
+                      {t("settings.backups.download")}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );
@@ -173,10 +175,11 @@ export function RestoreView({ state, events }: { state: RestoreState; events: Re
       ) : (
         <form noValidate onSubmit={on.submit} className="flex max-w-xl flex-col items-start gap-grid">
           <p className="text-text-muted">{t("settings.restore.intro")}</p>
-          <label className="flex flex-col gap-1">
+          <label className="flex w-full min-w-0 flex-col gap-1">
             <span className="text-sm text-text-muted">{t("settings.restore.file")}</span>
             <input
               type="file"
+              className="w-full"
               name="restore-file"
               accept=".sqlite,.db,application/vnd.sqlite3"
               onChange={on.pick}
@@ -222,10 +225,11 @@ export function ExportView({ state, events }: { state: ImportState; events: Impo
       </p>
       <form noValidate onSubmit={on.submit} className="flex max-w-xl flex-col items-start gap-grid">
         <p className="text-text-muted">{t("settings.export.importIntro")}</p>
-        <label className="flex flex-col gap-1">
+        <label className="flex w-full min-w-0 flex-col gap-1">
           <span className="text-sm text-text-muted">{t("settings.export.file")}</span>
           <input
             type="file"
+            className="w-full"
             name="import-file"
             accept=".json,application/json"
             onChange={on.pick}
