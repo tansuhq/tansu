@@ -5,6 +5,7 @@ import { instrumentStore } from "./instruments.ts";
 import { priceStore } from "./prices.ts";
 import { announceChanges, provideAssets } from "./provide.ts";
 import { holdingRoutes, investmentRoutes } from "./routes.ts";
+import { investmentTools } from "./tools.ts";
 import { transactionStore } from "./transactions.ts";
 
 // The investments plugin (ADR 0013): what the household holds on the market,
@@ -25,5 +26,6 @@ export default definePlugin({
       investmentRoutes(instruments, transactionStore(api, instruments, changed), priceStore(api, instruments, changed)),
     );
     api.routes(holdingRoutes(api));
+    investmentTools(api);
   },
 });

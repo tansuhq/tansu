@@ -28,6 +28,10 @@ function byMonth(days: readonly PortfolioDay[], now: Month): { x: Month[]; at: M
   return { x, at: Map.groupBy(days, ({ date }) => date.slice(0, 7)) };
 }
 
+/** The portfolio at the end of every month, and today for the current one. */
+export const monthEnds = (days: readonly PortfolioDay[], now: Month) =>
+  byMonth(days, now).x.map((month) => ({ month, day: before(days, addMonths(month, 1)) }));
+
 /** What a page's blocks ask for, by path, each from the portfolio's days up to today. */
 const SHOWN: Record<string, (days: PortfolioDay[], now: Month) => object> = {
   "/kpi/value": (days, now) => ({
@@ -43,11 +47,10 @@ const SHOWN: Record<string, (days: PortfolioDay[], now: Month) => object> = {
 
   /** At each month's end, what the portfolio is worth and what it cost. */
   "/series/value": (days, now) => {
-    const { x } = byMonth(days, now);
-    const ends = x.map((month) => before(days, addMonths(month, 1)));
+    const ends = monthEnds(days, now);
     return {
-      x,
-      series: (["value", "cost"] as const).map((key) => ({ key, values: ends.map((day) => day?.[key] ?? null) })),
+      x: ends.map(({ month }) => month),
+      series: (["value", "cost"] as const).map((key) => ({ key, values: ends.map(({ day }) => day?.[key] ?? null) })),
     };
   },
 

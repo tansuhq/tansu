@@ -60,8 +60,11 @@ export async function readHoldings(api: Api, until: IsoDate, instrumentId: numbe
 }
 
 /** Each instrument held today, as its table shows it. */
-export async function holdings(api: Api) {
-  return (await readHoldings(api, api.clock.today())).flatMap(({ instrument, days, problem }) => {
+export const holdings = async (api: Api) => heldNow(await readHoldings(api, api.clock.today()));
+
+/** Of the instruments read up to today, those still held, or sold beyond what was held. */
+export function heldNow(all: readonly Holding[]) {
+  return all.flatMap(({ instrument, days, problem }) => {
     const last = days.at(-1);
     if (!last || (last.units === 0 && last.short === 0)) return [];
     const { units, cost, value, quote, short } = last;
