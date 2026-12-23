@@ -5,7 +5,12 @@ import { defineConfig } from "@playwright/test";
 // already on the machine; otherwise `npx playwright install chromium`.
 export default defineConfig({
   testDir: ".",
-  testMatch: "*.spec.ts",
+  // The smoke test needs a fresh instance; the other tests take what it leaves.
+  // `dist` holds what the typecheck writes, on a machine that ran it.
+  projects: [
+    { name: "smoke", testMatch: "**/smoke.spec.ts", testIgnore: "dist/**" },
+    { name: "rest", testIgnore: ["dist/**", "**/smoke.spec.ts"], dependencies: ["smoke"] },
+  ],
   timeout: 120_000,
   expect: { timeout: 15_000 },
   workers: 1,

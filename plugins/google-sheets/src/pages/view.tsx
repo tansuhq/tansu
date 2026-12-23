@@ -450,6 +450,7 @@ export function Page(props: { state: State; panel: Panel; language: string; t: T
   const canRead = setup.account !== null || bridges.some(({ url }) => url !== null);
   return (
     <div className="flex flex-col gap-grid" aria-busy={busy}>
+      <h1 className="font-display text-2xl">{t(key("name"))}</h1>
       {setup.datasets.length === 0 ? <p role="alert">{t(key("page.noPlugins"))}</p> : null}
       {canRead ? (
         <Connect {...{ account: setup.account, opened, draft, busy, t }} onOpen={panel.open} onChoose={panel.choose} />

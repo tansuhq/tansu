@@ -113,6 +113,7 @@ describe("the importer", () => {
     if (!draft) throw new Error("no draft");
     importer.change({ ...draft, mapping: { ...draft.mapping, flip: true, onlyPositive: true } });
     expect(page(importer)).toContain("How to read bank.csv");
+    expect(page(importer).match(/<h1[^>]*>[^<]*/g)).toEqual(['<h1 class="font-display text-2xl">Import a file']);
     await Promise.all([importer.send(), importer.send()]);
     expect(importer.state()).toMatchObject({ draft: null, busy: false, progress: null });
     expect(importer.state().outcome).toMatchObject({ kind: "written", inserted: 2 });
