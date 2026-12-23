@@ -80,7 +80,10 @@ export async function loadPage(
 
 const pages = new Map<string, LazyExoticComponent<CustomPage>>();
 
-/** One lazy component per URL, so coming back to a page does not import it again. */
+/**
+ * One lazy component per URL, so coming back to a page does not import it
+ * again. One that failed is forgotten, so coming back tries again.
+ */
 export function lazyPage(
   url: string,
   load: Load = browserImport,
@@ -89,7 +92,12 @@ export function lazyPage(
 ): LazyExoticComponent<CustomPage> {
   let page = pages.get(url);
   if (!page) {
-    page = lazy(() => loadPage(url, load, css, link));
+    page = lazy(() =>
+      loadPage(url, load, css, link).catch((error: unknown) => {
+        pages.delete(url);
+        throw error;
+      }),
+    );
     pages.set(url, page);
   }
   return page;

@@ -75,6 +75,25 @@ describe("lazyPage and paramsOf", () => {
     expect(lazyPage("/plugins/x/1.0.0/one.js", load)).not.toBe(lazyPage("/plugins/x/1.0.0/two.js", load));
   });
 
+  it("forget a page that failed to load, so the next visit tries again", async () => {
+    const url = "/plugins/x/1.0.0/flaky.js";
+    const load = vi.fn(async () => {
+      throw new Error("network");
+    });
+    const failed = lazyPage(url, load);
+    // What React does with a lazy component when it renders it.
+    const inner = failed as unknown as { _init: (payload: unknown) => unknown; _payload: unknown };
+    let pending: unknown;
+    try {
+      inner._init(inner._payload);
+    } catch (thrown) {
+      pending = thrown;
+    }
+    await Promise.resolve(pending).catch(() => {});
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(lazyPage(url, load)).not.toBe(failed);
+  });
+
   it("read the query string into params", () => {
     expect(paramsOf("?year=2030&view=table")).toEqual({ year: "2030", view: "table" });
     expect(paramsOf("")).toEqual({});
