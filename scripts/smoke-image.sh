@@ -34,7 +34,13 @@ until curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1; do
 done
 echo "smoke: /health answers"
 
-curl -fsS "http://127.0.0.1:$port/ready" >/dev/null || fail "/ready does not answer 200"
+# /ready says 503 until the plugins are loaded, which /health does not wait for.
+i=0
+until curl -fsS "http://127.0.0.1:$port/ready" >/dev/null 2>&1; do
+  i=$((i + 1))
+  [ "$i" -le 60 ] || fail "/ready did not answer 200 within 60 s"
+  sleep 1
+done
 echo "smoke: /ready answers"
 
 # The image's own HEALTHCHECK must agree.
