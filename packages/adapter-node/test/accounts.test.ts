@@ -227,6 +227,16 @@ describe("sessions", () => {
     await expect(changePassword(db, hasher, 999, "another fifteen chars")).rejects.toThrow("no such user");
   });
 
+  it("are cleared away once ended, when another one starts", async () => {
+    const { db, user } = await withUser();
+    const start = Date.parse("2026-01-01T00:00:00Z");
+    await createSession(db, user.id, new Date(start));
+    await createSession(db, user.id, new Date(start + SESSION_IDLE_MS - 1000));
+    expect(await db.$count(sessions)).toBe(2);
+    await createSession(db, user.id, new Date(start + SESSION_IDLE_MS));
+    expect(await db.$count(sessions)).toBe(2);
+  });
+
   it("go with their user", async () => {
     const { db, user } = await withUser();
     const { token } = await createSession(db, user.id);

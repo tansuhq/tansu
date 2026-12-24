@@ -12,6 +12,7 @@ import { type Cidr, insideAny, parseCidr } from "./cidr.ts";
 import { type PasskeyAvailability, passkeyAvailability } from "./passkeys.ts";
 import { passkeyRoutes } from "./passkeys-http.ts";
 import type { PasswordHasher } from "./password.ts";
+import { passwordRoutes } from "./password-http.ts";
 import { FailureLimiter } from "./rate-limit.ts";
 import type { Role } from "./schema.ts";
 import { createSession, resolveSession, revokeSession, SESSION_ABSOLUTE_MS, sessionCookieName } from "./sessions.ts";
@@ -273,6 +274,7 @@ export function createApi({
   const availability: PasskeyAvailability = passkeyAvailability(publicUrl);
   passkeyRoutes(api, { db, availability, now, limits: { byAccount, byAddress }, clientAddress: visitor, startSession });
   totpRoutes(api, { db, now, limits: { byAccount, byAddress }, clientAddress: visitor, startSession });
+  passwordRoutes(api, { db, hasher, now, byAccount, startSession });
   apiTokenRoutes(api, { db, now });
 
   api.post("/_tansu/logout", async (c) => {

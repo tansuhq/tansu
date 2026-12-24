@@ -47,7 +47,7 @@ Every variable above also accepts a `_FILE` form for Docker secrets: `TANSU_PUBL
 
 ## Behind a reverse proxy
 
-Tansu allows 20 failed logins from one address in 15 minutes. Behind a proxy (Caddy, nginx, Traefik, Cloudflare Tunnel) every visitor arrives from the proxy's address, so one stranger's failures would block everybody's next login. List the proxy in `TANSU_TRUSTED_PROXIES`, for example the Docker network it shares with Tansu, and each visitor is counted apart. If a login arrives through a proxy that is not listed, the log says so once, with the address to add.
+Tansu allows 20 failed logins from one address (for IPv6, one /64) in 15 minutes. Behind a proxy (Caddy, nginx, Traefik, Cloudflare Tunnel) every visitor arrives from the proxy's address, so one stranger's failures would block everybody's next login. List the proxy in `TANSU_TRUSTED_PROXIES`, for example the Docker network it shares with Tansu, and each visitor is counted apart. If a login arrives through a proxy that is not listed, the log says so once, with the address to add.
 
 The proxy has to add the visitor's address to `X-Forwarded-For`, or set it. Caddy and Traefik do so by default and Cloudflare does it before the tunnel; nginx needs `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. One that passes on the header a visitor sent, untouched, would let that visitor choose the address they are counted under; the limit of 5 failures per account holds in any case.
 
@@ -63,7 +63,7 @@ An operator with a shell on the host resets any account's password from inside t
 docker compose exec tansu node apps/server/dist/src/admin-main.js reset-password <username>
 ```
 
-It prints a new random password once, signs that user out everywhere, revokes their API tokens and turns their second factor (TOTP) off, so the new password alone signs in. Possession of the host is the recovery factor ([security model](security-model.md)). The user should change the password and turn TOTP on again after logging in.
+It prints a new random password once, signs that user out everywhere, revokes their API tokens and turns their second factor (TOTP) off, so the new password alone signs in. Possession of the host is the recovery factor ([security model](security-model.md)). After logging in, the user should change the password and turn TOTP on again, both in Settings → Account.
 
 ## Diagnostics
 

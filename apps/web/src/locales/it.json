@@ -109,6 +109,22 @@
     "account": {
       "signedInAs": "Accesso effettuato come {{name}}."
     },
+    "password": {
+      "title": "Password",
+      "intro": "Cambiandola esci da tutti gli altri dispositivi, revochi i token per gli assistenti AI e annulli i link di invito che nessuno ha usato. Le passkey restano: rimuovi qui sotto quelle che non riconosci.",
+      "current": "Password attuale",
+      "next": "Nuova password",
+      "nextHelp": "Almeno 15 caratteri. Qualche parola scollegata fra loro funziona bene.",
+      "change": "Cambia password",
+      "changing": "Cambio in corso…",
+      "changed": "Password cambiata.",
+      "errors": {
+        "current": "Non è la tua password attuale.",
+        "password": "Una password ha da 15 a 1.024 caratteri.",
+        "too_many_attempts": "Troppi tentativi falliti. Aspetta qualche minuto e riprova.",
+        "offline": "Il server non è raggiungibile. Riprova."
+      }
+    },
     "passkeys": {
       "title": "Passkey",
       "intro": "Una passkey ti fa entrare con il blocco schermo del dispositivo o con una chiave di sicurezza, senza password.",

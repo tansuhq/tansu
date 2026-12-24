@@ -137,6 +137,10 @@ export function inviteToken(pathname: string): string | null {
 export const submitInvite = (fetch: Fetch, token: string, username: string, password: string) =>
   submit(fetch, "/api/_tansu/invites/accept", { token, username, password });
 
+/** Changes the signed-in user's password; the answer carries a new session. */
+export const submitPassword = (fetch: Fetch, current: string, password: string) =>
+  submit(fetch, "/api/_tansu/password", { current, password });
+
 export const submitLogin = (fetch: Fetch, username: string, password: string) =>
   submit(fetch, "/api/_tansu/login", { username, password });
 
