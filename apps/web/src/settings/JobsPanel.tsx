@@ -16,7 +16,7 @@ const STATUS_CLASS = { running: "text-text", never: "text-text-muted", ok: "text
 
 /** Every plugin's scheduled jobs, as data in. Times in the instance's locale and time zone. */
 export function JobsView({ state, locale, timeZone }: { state: JobsState; locale: string; timeZone: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (state.phase === "loading")
     return <div aria-busy="true" className="h-control w-1/2 animate-pulse bg-surface-sunken" />;
   if (state.phase === "failed")
@@ -42,7 +42,7 @@ export function JobsView({ state, locale, timeZone }: { state: JobsState; locale
           </thead>
           <tbody>
             {jobs.map((job) => {
-              const cadence = cadenceText(job.cadence);
+              const cadence = cadenceText(job.cadence, i18n.language);
               const status = lastRunStatus(job);
               return (
                 <tr key={job.name} className="border-t-hairline align-top">

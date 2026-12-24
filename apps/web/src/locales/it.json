@@ -332,6 +332,7 @@
       "cadence": {
         "hour": "Ogni ora al minuto {{minute}}",
         "day": "Ogni giorno alle {{at}}",
+        "week": "Ogni {{weekday}} alle {{at}}",
         "month": "Ogni mese il giorno {{day}} alle {{at}}"
       },
       "status": {
@@ -371,14 +372,27 @@
       "failed": "Non è stato possibile salvare la theme: {{message}}"
     },
     "backups": {
-      "intro": "Tansu copia il suo database ogni giorno e tiene le copie più recenti. Fa una copia anche prima di ogni modifica ai plugin e di ogni aggiornamento del database.",
-      "time": "Backup giornaliero alle",
-      "keep": "Backup giornalieri da tenere",
+      "intro": "Tansu copia il suo database prima di ogni modifica ai plugin e di ogni aggiornamento del database. Può farlo anche ogni giorno, settimana o mese.",
+      "every": "Backup automatici",
+      "frequency": {
+        "off": "Spenti",
+        "day": "Ogni giorno",
+        "week": "Ogni settimana, il lunedì",
+        "month": "Ogni mese, il giorno 1"
+      },
+      "time": "Alle",
+      "keep": "Backup automatici da tenere",
       "save": "Salva pianificazione",
       "take": "Fai un backup ora",
-      "schedule_one": "Ogni giorno alle {{time}} ({{zone}}), tenendo l'ultimo backup giornaliero.",
-      "schedule_many": "Ogni giorno alle {{time}} ({{zone}}), tenendo gli ultimi {{count}} backup giornalieri.",
-      "schedule_other": "Ogni giorno alle {{time}} ({{zone}}), tenendo gli ultimi {{count}} backup giornalieri.",
+      "off": "I backup automatici sono spenti.",
+      "when": {
+        "day": "Ogni giorno alle {{time}}",
+        "week": "Ogni lunedì alle {{time}}",
+        "month": "Il giorno 1 di ogni mese alle {{time}}"
+      },
+      "schedule_one": "{{when}} ({{zone}}), tenendo l'ultimo backup automatico.",
+      "schedule_many": "{{when}} ({{zone}}), tenendo gli ultimi {{count}} backup automatici.",
+      "schedule_other": "{{when}} ({{zone}}), tenendo gli ultimi {{count}} backup automatici.",
       "saved": "Pianificazione salvata.",
       "taken": "Backup fatto.",
       "list": "Backup",
@@ -388,12 +402,12 @@
       "size": "Dimensione",
       "download": "Scarica",
       "kind": {
-        "scheduled": "Giornaliero",
+        "scheduled": "Automatico",
         "manual": "Manuale",
         "change": "Prima di una modifica"
       },
       "errors": {
-        "validation": "Inserisci un orario HH:MM e un numero da 1 a 365.",
+        "validation": "Scegli ogni quanto, e inserisci un orario HH:MM e un numero da 1 a 365.",
         "offline": "Il server non risponde."
       },
       "copy": {
@@ -401,6 +415,7 @@
         "done": "La seconda cartella aveva tutti i backup il {{at}}.",
         "none": "La seconda cartella non ha ancora copie. Le fa il prossimo backup.",
         "running": "Copia in corso.",
+        "manualOnly": "Finché i backup automatici sono spenti, riceve solo quelli che fai tu.",
         "failed": "La copia nella seconda cartella è fallita il {{at}}. I backup qui sotto sono completi.",
         "reasons": {
           "missing": "La cartella non c'è: controlla che il suo disco o la condivisione siano montati.",

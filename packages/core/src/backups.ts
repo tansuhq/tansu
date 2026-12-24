@@ -1,11 +1,12 @@
+import type { CheckedCadence } from "@tansuhq/sdk";
 import { and, eq } from "drizzle-orm";
 import type { Database } from "./database.ts";
 import { settings } from "./settings/schema.ts";
 import { CORE_SETTINGS_OWNER } from "./setup.ts";
 
 // Backups (M2-10, ADR 0006): `VACUUM INTO` snapshots in <data>/backups, of
-// three kinds told apart by name. Scheduled ones run daily at the admin's
-// time and keep the admin's count; manual and pre-change ones (install,
+// three kinds told apart by name. Scheduled ones are off until the admin turns them
+// on, by the day, week or month, and keep the admin's count; manual and pre-change ones (install,
 // uninstall, migration, purge) keep the newest KEEP_OTHER each. Pruning
 // never removes the newest backup, nor a pre-change one while a plugin
 // change waits for its restart. The file system half is the platform's.
@@ -41,11 +42,31 @@ export function parseBackupName(name: string): { kind: BackupKind; at: string } 
   return Number.isNaN(Date.parse(at)) ? null : { kind: kind as BackupKind, at };
 }
 
-/** The admin's schedule: a daily time in the instance's time zone, and how many scheduled backups stay. */
-export type BackupSchedule = { time: string; keep: number };
+export const BACKUP_FREQUENCIES = ["off", "day", "week", "month"] as const;
+export type BackupFrequency = (typeof BACKUP_FREQUENCIES)[number];
 
-export const DEFAULT_BACKUP_SCHEDULE: BackupSchedule = { time: "03:00", keep: 7 };
+/**
+ * The admin's schedule: how often, if at all, at what time in the instance's
+ * time zone, and how many scheduled backups stay.
+ */
+export type BackupSchedule = { every: BackupFrequency; time: string; keep: number };
+
+export const DEFAULT_BACKUP_SCHEDULE: BackupSchedule = { every: "off", time: "03:00", keep: 7 };
 export const MAX_KEEP = 365;
+
+/** When the schedule's job runs: a weekly one on Monday, a monthly one on the 1st; null when it is off. */
+export function backupCadence({ every, time: at }: BackupSchedule): CheckedCadence | null {
+  switch (every) {
+    case "off":
+      return null;
+    case "day":
+      return { every, at };
+    case "week":
+      return { every, weekday: 1, at };
+    case "month":
+      return { every, day: 1, at };
+  }
+}
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SCHEDULE_KEY = "backups";
@@ -54,12 +75,13 @@ const SCHEDULE_KEY = "backups";
 export function checkBackupSchedule(
   value: unknown,
 ): { ok: true; schedule: BackupSchedule } | { ok: false; fields: Partial<Record<keyof BackupSchedule, string>> } {
-  const { time, keep } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  const { every, time, keep } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
   const fields: Partial<Record<keyof BackupSchedule, string>> = {};
+  if (!BACKUP_FREQUENCIES.includes(every as BackupFrequency)) fields.every = "invalid";
   if (typeof time !== "string" || !TIME.test(time)) fields.time = "invalid";
   if (typeof keep !== "number" || !Number.isInteger(keep) || keep < 1 || keep > MAX_KEEP) fields.keep = "invalid";
   if (Object.keys(fields).length) return { ok: false, fields };
-  return { ok: true, schedule: { time: time as string, keep: keep as number } };
+  return { ok: true, schedule: { every: every as BackupFrequency, time: time as string, keep: keep as number } };
 }
 
 async function readSetting(db: Database, key: string): Promise<unknown> {
@@ -81,9 +103,16 @@ async function writeSetting(db: Database, key: string, content: unknown, at: Dat
     .onConflictDoUpdate({ target: [settings.owner, settings.key], set: { value, updatedAt } });
 }
 
-/** The stored schedule; the default when there is none or it no longer checks (as M2-26 reads settings). */
+/**
+ * The stored schedule; the default when there is none or it no longer checks
+ * (as M2-26 reads settings). One saved before there was a choice of how often
+ * was daily, and stays so.
+ */
 export async function readBackupSchedule(db: Database): Promise<BackupSchedule> {
-  const checked = checkBackupSchedule(await readSetting(db, SCHEDULE_KEY));
+  const checked = checkBackupSchedule({
+    every: "day",
+    ...((await readSetting(db, SCHEDULE_KEY)) as object | undefined),
+  });
   return checked.ok ? checked.schedule : DEFAULT_BACKUP_SCHEDULE;
 }
 

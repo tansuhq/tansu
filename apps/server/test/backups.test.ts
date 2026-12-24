@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { openDatabase, readMigrations } from "@tansuhq/adapter-node";
 import {
   type BackupFile,
+  type BackupSchedule,
+  backupCadence,
   backupFileName,
   backupsToPrune,
   CORE_MIGRATIONS_OWNER,
@@ -89,18 +91,32 @@ describe("retention", () => {
 });
 
 describe("the schedule", () => {
-  it("checks a time and a count, and reads the default when none or a bad one is stored", async () => {
-    expect(checkBackupSchedule({ time: "02:30", keep: 14 })).toEqual({
+  it("is off until chosen, and names the job's cadence", () => {
+    expect(DEFAULT_BACKUP_SCHEDULE.every).toBe("off");
+    const cadence = (every: BackupSchedule["every"]) => backupCadence({ every, time: "02:30", keep: 7 });
+    expect(cadence("off")).toBeNull();
+    expect(cadence("day")).toEqual({ every: "day", at: "02:30" });
+    expect(cadence("week")).toEqual({ every: "week", weekday: 1, at: "02:30" });
+    expect(cadence("month")).toEqual({ every: "month", day: 1, at: "02:30" });
+  });
+
+  it("checks how often, a time and a count, and reads the default when none or a bad one is stored", async () => {
+    expect(checkBackupSchedule({ every: "week", time: "02:30", keep: 14 })).toEqual({
       ok: true,
-      schedule: { time: "02:30", keep: 14 },
+      schedule: { every: "week", time: "02:30", keep: 14 },
     });
-    expect(checkBackupSchedule({ time: "24:00", keep: 0 })).toEqual({
+    expect(checkBackupSchedule({ every: "hour", time: "24:00", keep: 0 })).toEqual({
       ok: false,
-      fields: { time: "invalid", keep: "invalid" },
+      fields: { every: "invalid", time: "invalid", keep: "invalid" },
     });
-    expect(checkBackupSchedule({ time: "2:30", keep: 1.5 })).toMatchObject({ ok: false });
+    // A request names how often: only a stored schedule may leave it out.
+    expect(checkBackupSchedule({ time: "02:30", keep: 7 })).toEqual({ ok: false, fields: { every: "invalid" } });
+    expect(checkBackupSchedule({ every: "day", time: "2:30", keep: 1.5 })).toMatchObject({ ok: false });
     expect(checkBackupSchedule(null)).toMatchObject({ ok: false });
-    expect(checkBackupSchedule({ time: "02:30", keep: 366 })).toMatchObject({ ok: false, fields: { keep: "invalid" } });
+    expect(checkBackupSchedule({ every: "day", time: "02:30", keep: 366 })).toEqual({
+      ok: false,
+      fields: { keep: "invalid" },
+    });
 
     const dir = mkdtempSync(join(tmpdir(), "tansu-schedule-"));
     const database = openDatabase(join(dir, "tansu.sqlite"));
@@ -113,9 +129,12 @@ describe("the schedule", () => {
         },
       );
       expect(await readBackupSchedule(database.db)).toEqual(DEFAULT_BACKUP_SCHEDULE);
-      await writeBackupSchedule(database.db, { time: "01:15", keep: 3 }, new Date());
-      expect(await readBackupSchedule(database.db)).toEqual({ time: "01:15", keep: 3 });
-      await writeBackupSchedule(database.db, { time: "nope", keep: 3 }, new Date());
+      await writeBackupSchedule(database.db, { every: "month", time: "01:15", keep: 3 }, new Date());
+      expect(await readBackupSchedule(database.db)).toEqual({ every: "month", time: "01:15", keep: 3 });
+      // Saved before there was a choice of how often: it was daily, and an upgrade does not stop it.
+      await database.exec(`UPDATE _tansu_settings SET value = '{"time":"01:15","keep":3}' WHERE key = 'backups'`);
+      expect(await readBackupSchedule(database.db)).toEqual({ every: "day", time: "01:15", keep: 3 });
+      await writeBackupSchedule(database.db, { every: "day", time: "nope", keep: 3 }, new Date());
       expect(await readBackupSchedule(database.db)).toEqual(DEFAULT_BACKUP_SCHEDULE);
       await database.exec(`UPDATE _tansu_settings SET value = '[]' WHERE key = 'backups'`);
       expect(await readBackupSchedule(database.db)).toEqual(DEFAULT_BACKUP_SCHEDULE);
@@ -137,7 +156,7 @@ describe("the backup service", () => {
           backupDir: join(dir, "backups"),
         },
       );
-      await writeBackupSchedule(database.db, { time: "03:00", keep: 2 }, new Date());
+      await writeBackupSchedule(database.db, { every: "off", time: "03:00", keep: 2 }, new Date());
       const backupDir = join(dir, "backups");
       mkdirSync(join(backupDir, "tansu-scheduled-20200101T000000000Z-00000000.sqlite"), { recursive: true });
       writeFileSync(join(backupDir, "notes.txt"), "not a backup");
@@ -231,20 +250,30 @@ describe("the backup routes", () => {
     const bad = await server.app.request("/api/_tansu/backups/schedule", {
       method: "PUT",
       headers: admin,
-      body: JSON.stringify({ time: "25:00", keep: 3 }),
+      body: JSON.stringify({ every: "day", time: "25:00", keep: 3 }),
     });
     expect(bad.status).toBe(422);
     expect(((await bad.json()) as { error: { fields: unknown } }).error.fields).toEqual({ time: "invalid" });
-    const moved = await server.app.request("/api/_tansu/backups/schedule", {
-      method: "PUT",
-      headers: admin,
-      body: JSON.stringify({ time: "22:45", keep: 3 }),
-    });
-    expect(await moved.json()).toEqual({ schedule: { time: "22:45", keep: 3 } });
-    const jobs = (await (await server.app.request("/api/_tansu/jobs", { headers: admin })).json()) as {
-      jobs: { plugin: string; cadence: unknown }[];
+    const cadence = async () => {
+      const { jobs } = (await (await server.app.request("/api/_tansu/jobs", { headers: admin })).json()) as {
+        jobs: { plugin: string; name: string; cadence: unknown }[];
+      };
+      return jobs.find((job) => job.plugin === "tansu" && job.name === "backup")?.cadence;
     };
-    expect(jobs.jobs.find((job) => job.plugin === "tansu")?.cadence).toEqual({ every: "day", at: "22:45" });
+    const move = async (schedule: BackupSchedule) => {
+      const moved = await server.app.request("/api/_tansu/backups/schedule", {
+        method: "PUT",
+        headers: admin,
+        body: JSON.stringify(schedule),
+      });
+      expect(await moved.json()).toEqual({ schedule });
+    };
+    // Off on a new instance: there is no job until the admin asks for one.
+    expect(await cadence()).toBeUndefined();
+    await move({ every: "week", time: "22:45", keep: 3 });
+    expect(await cadence()).toEqual({ every: "week", weekday: 1, at: "22:45" });
+    await move({ every: "off", time: "22:45", keep: 3 });
+    expect(await cadence()).toBeUndefined();
 
     const editor = await headers("editor");
     expect((await server.app.request("/api/_tansu/backups", { headers: editor })).status).toBe(403);
@@ -267,7 +296,7 @@ describe("the backup routes", () => {
     await server.app.request("/api/_tansu/backups/schedule", {
       method: "PUT",
       headers: admin,
-      body: JSON.stringify({ time: "22:45", keep: 3 }),
+      body: JSON.stringify({ every: "off", time: "22:45", keep: 3 }),
     });
     expect(readdirSync(copies)).toHaveLength(2);
   });

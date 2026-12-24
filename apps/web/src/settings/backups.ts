@@ -1,5 +1,5 @@
-// Settings → Backups (M2-10): when the daily backup runs and how many it
-// keeps, a backup on demand, and the list of backups to download, through
+// Settings → Backups (M2-10): whether and when scheduled backups run and how
+// many stay, a backup on demand, and the list of backups to download, through
 // /api/_tansu/backups. The state moves through `backupsReducer`.
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -7,7 +7,9 @@ type Result<T> = { ok: true; value: T } | { ok: false; code: string; fields?: Re
 
 export type BackupKind = "scheduled" | "manual" | "change";
 export type Backup = { name: string; kind: BackupKind; at: string; bytes: number };
-export type BackupSchedule = { time: string; keep: number };
+export const BACKUP_FREQUENCIES = ["off", "day", "week", "month"] as const;
+export type BackupFrequency = (typeof BACKUP_FREQUENCIES)[number];
+export type BackupSchedule = { every: BackupFrequency; time: string; keep: number };
 /** The copies in the second folder (TANSU_BACKUP_COPY_DIR); null when the server has none. */
 export type BackupCopy = {
   copiedAt: string | null;
@@ -17,7 +19,7 @@ export type BackupCopy = {
 export type BackupsData = { backups: Backup[]; schedule: BackupSchedule; copy: BackupCopy | null };
 
 /** The schedule as typed: `keep` stays a string until it is sent. */
-export type Draft = { time: string; keep: string };
+export type Draft = { every: BackupFrequency; time: string; keep: string };
 
 export type BackupsState =
   | { phase: "loading" }
@@ -61,7 +63,7 @@ async function answer<T>(response: Response, pick: (body: Record<string, unknown
 
 export const loadBackups = async (fetch: Fetch) =>
   answer(await fetch("/api/_tansu/backups", READ), (body) => body as unknown as BackupsData);
-export const saveSchedule = async (fetch: Fetch, schedule: { time: string; keep: number }) =>
+export const saveSchedule = async (fetch: Fetch, schedule: BackupSchedule) =>
   answer(await fetch("/api/_tansu/backups/schedule", send("PUT", schedule)), (body) => body.schedule as BackupSchedule);
 /** Takes a backup, then reads the list again, so retention shows as the server applied it. */
 export async function takeBackup(fetch: Fetch): Promise<Result<BackupsData>> {
@@ -72,7 +74,11 @@ export async function takeBackup(fetch: Fetch): Promise<Result<BackupsData>> {
 /** Where the browser downloads a backup from. */
 export const backupHref = (name: string) => `/api/_tansu/backups/${encodeURIComponent(name)}`;
 
-const draftOf = (schedule: BackupSchedule): Draft => ({ time: schedule.time, keep: String(schedule.keep) });
+const draftOf = (schedule: BackupSchedule): Draft => ({
+  every: schedule.every,
+  time: schedule.time,
+  keep: String(schedule.keep),
+});
 
 function refused(
   state: Extract<BackupsState, { phase: "ready" }>,
@@ -125,9 +131,16 @@ export type BackupsEvents = {
 };
 
 /**
- * What each control does; one request at a time. A `keep` that is not a
- * whole number goes to the server as typed, so the server's check answers.
+ * The schedule to save. A `keep` that is not a whole number goes to the server
+ * as typed, so the server's check answers. Switched off, the time and `keep`
+ * are not on the page, so the saved ones stay.
  */
+const scheduleOf = (draft: Draft, saved: BackupSchedule): BackupSchedule =>
+  draft.every === "off"
+    ? { ...saved, every: "off" }
+    : { every: draft.every, time: draft.time, keep: Number(draft.keep.trim() || Number.NaN) };
+
+/** What each control does; one request at a time. */
 export function backupsEvents(
   state: BackupsState,
   dispatch: (action: BackupsAction) => void,
@@ -146,7 +159,7 @@ export function backupsEvents(
     onSave: () =>
       state.phase === "ready" &&
       run(
-        () => saveSchedule(fetch, { time: state.draft.time, keep: Number(state.draft.keep.trim() || Number.NaN) }),
+        () => saveSchedule(fetch, scheduleOf(state.draft, state.schedule)),
         (result) => ({ type: "saved", result }),
       ),
     onTake: () =>
@@ -160,6 +173,7 @@ export function backupsEvents(
 /** The DOM handlers the view attaches, so they are tested without a DOM. */
 export function backupsHandlers(events: BackupsEvents) {
   return {
+    every: (event: { target: { value: string } }) => events.onEdit("every", event.target.value),
     time: (event: { target: { value: string } }) => events.onEdit("time", event.target.value),
     keep: (event: { target: { value: string } }) => events.onEdit("keep", event.target.value),
     save: (event: { preventDefault(): void }) => {

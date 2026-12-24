@@ -147,10 +147,13 @@ export {
 /** The owner id under which the core's own migrations are recorded in `_tansu_migrations`. */
 export const CORE_MIGRATIONS_OWNER = "_tansu";
 export {
+  BACKUP_FREQUENCIES,
   BACKUP_KINDS,
   type BackupFile,
+  type BackupFrequency,
   type BackupKind,
   type BackupSchedule,
+  backupCadence,
   backupFileName,
   backupsToCopy,
   backupsToPrune,

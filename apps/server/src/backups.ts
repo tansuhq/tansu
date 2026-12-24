@@ -5,6 +5,7 @@ import {
   type ApiEnv,
   type BackupFile,
   type BackupKind,
+  backupCadence,
   backupsToPrune,
   checkBackupSchedule,
   type Database,
@@ -22,7 +23,8 @@ import type { BackupCopier } from "./backup-copy.ts";
 
 // The file-system half of backups (M2-10): listing <data>/backups, taking
 // one, pruning by the core's rules, and the admin's routes. The schedule is
-// the core's job runner: one daily job, "tansu"/"backup".
+// the core's job runner: one job, "tansu"/"backup", off
+// until the admin turns it on.
 
 export const BACKUP_JOB = { pluginId: "tansu", name: "backup" } as const;
 
@@ -88,8 +90,8 @@ export function createBackupService(options: {
 
 /**
  * The admin's backup routes: GET /_tansu/backups lists them with the
- * schedule and how the copies in the second folder went; POST takes one now; PUT /_tansu/backups/schedule `{ time, keep }`
- * stores the schedule and moves the daily job; GET /_tansu/backups/<name>
+ * schedule and how the copies in the second folder went; POST takes one now; PUT /_tansu/backups/schedule `{ every, time, keep }`
+ * stores the schedule and moves the job or switches it off; GET /_tansu/backups/<name>
  * downloads one.
  */
 export function backupRoutes(
@@ -115,11 +117,17 @@ export function backupRoutes(
     const checked = checkBackupSchedule(await c.req.json().catch(() => null));
     if (!checked.ok)
       return c.json(
-        { error: { code: "validation", message: "a time as HH:MM and a count from 1 to 365", fields: checked.fields } },
+        {
+          error: {
+            code: "validation",
+            message: "off, day, week or month, a time as HH:MM and a count from 1 to 365",
+            fields: checked.fields,
+          },
+        },
         422,
       );
     await writeBackupSchedule(db, checked.schedule, new Date());
-    await scheduler.setCadence(BACKUP_JOB.pluginId, BACKUP_JOB.name, { every: "day", at: checked.schedule.time });
+    await scheduler.setCadence(BACKUP_JOB.pluginId, BACKUP_JOB.name, backupCadence(checked.schedule));
     await service.prune();
     await copier?.sync();
     return c.json({ schedule: checked.schedule });

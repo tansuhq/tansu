@@ -63,8 +63,8 @@ Entry numbers are stable. An allowlisted dependency-audit advisory gets an entry
 ## AR-9. Backups live on the same volume as the database, unless a second folder is set
 
 - **Risk.** A lost or corrupted disk takes the database and its backups together.
-- **Why accepted.** Automatic backups protect against Tansu's own failures (a bad migration, a broken plugin), which are the ones Tansu causes. Only the operator knows where another disk is, so nothing can be on by default. A cloud target needs credentials and a client per provider ([ADR 0032](../adr/0032-second-folder-for-backups.md)).
-- **Limits.** `TANSU_BACKUP_COPY_DIR` copies each scheduled and manual backup to a second folder ([operations](../operations.md#a-second-folder)). Without it, Settings → Backups says that the disk is shared; with it, when the folder last had every backup and why a copy failed.
+- **Why accepted.** The backup before every change protects against Tansu's own failures (a bad migration, a broken plugin), which are the ones Tansu causes. Scheduled backups are off by default, by the maintainer's choice of 2026-12-24: on the same disk they add little, and how often is the owner's call. Only the operator knows where another disk is, so nothing can be on by default. A cloud target needs credentials and a client per provider ([ADR 0032](../adr/0032-second-folder-for-backups.md)).
+- **Limits.** `TANSU_BACKUP_COPY_DIR` copies each scheduled and manual backup to a second folder ([operations](../operations.md#a-second-folder)). Settings → Backups says whether scheduled backups are on. Without a second folder, it says that the disk is shared; with it, when the folder last had every backup and why a copy failed.
 - **Trigger.** A user who set the folder and still lost data, or several asking for a target that no mounted folder covers.
 
 ## AR-10. Plugin secrets are stored unencrypted

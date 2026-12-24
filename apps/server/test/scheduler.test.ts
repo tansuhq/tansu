@@ -317,6 +317,36 @@ describe("setCadence", () => {
   });
 });
 
+describe("a job that is off", () => {
+  it("never runs nor shows, even when its stored run is past, until it gets a cadence", async () => {
+    const db = await database();
+    const { runs, job } = recorder();
+    const first = fakeTime("2026-06-01T10:30:00Z");
+    const daily = { pluginId: "tansu", name: "backup", cadence: { every: "day", at: "11:00" }, job } as const;
+    const before = setup(db, first, [daily], { timeZone: () => "UTC" }).scheduler;
+    await before.start();
+    await before.setCadence("tansu", "backup", null);
+    expect(await before.list()).toEqual([]);
+    await first.advance("2026-06-02T12:00:00Z");
+    expect(runs).toEqual([]);
+    before.stop();
+
+    // The next boot finds the run stored while the job was on.
+    const clock = fakeTime("2026-06-03T10:30:00Z");
+    const { scheduler } = setup(db, clock, [{ ...daily, cadence: null }], { timeZone: () => "UTC" });
+    await scheduler.start();
+    await scheduler.reschedule();
+    await clock.advance("2026-06-04T12:00:00Z");
+    await scheduler.idle();
+    expect(runs).toEqual([]);
+    await scheduler.setCadence("tansu", "backup", { every: "week", weekday: 1, at: "03:00" });
+    expect((await scheduler.list())[0]?.nextRunAt).toBe("2026-06-08T03:00:00.000Z");
+    await clock.advance("2026-06-08T04:00:00Z");
+    await scheduler.idle();
+    expect(runs).toEqual(["2026-06-08T03:00:00.000Z"]);
+  });
+});
+
 describe("GET /api/_tansu/jobs", () => {
   const hasher: PasswordHasher = {
     hash: async (password) => `plain:${password}`,
@@ -349,7 +379,6 @@ describe("GET /api/_tansu/jobs", () => {
       { plugin: "expenses", name: "recurring", cadence: { every: "month", day: 1, at: "00:05" } },
       { plugin: "google-sheets", name: "sync", cadence: { every: "hour", minute: 23 } },
       { plugin: "greeting-consumer", name: "tally", cadence: { every: "hour", minute: 0 } },
-      { plugin: "tansu", name: "backup", cadence: { every: "day", at: "03:00" } },
       { plugin: "yahoo-prices", name: "refresh", cadence: { every: "day", at: "23:30" } },
     ]);
   });
