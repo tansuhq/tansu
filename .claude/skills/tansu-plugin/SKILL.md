@@ -20,7 +20,7 @@ Before any code, write down in a few lines, and ask the user only about what you
 1. What does the user want to see or do, on which page, and with which figure at the top?
 2. What does the plugin store itself? Look for the rest in `docs/contracts/v1.md`: spending, income, balances, debts, prices and tax rules may already come from another plugin. Reading a contract beats asking the user to type a figure twice.
 3. Is each contract needed (`requires`) or an extra (`optional`)? What does the page show without it?
-4. The kind: `domain` owns data, `analysis` reads contracts, `connector` brings data in through an ingestion contract, `country-pack` holds a country's rules.
+4. The kind: `domain` owns data the user enters, also when it reads contracts too, `analysis` reads contracts, `connector` brings data in through an ingestion contract, `country-pack` holds a country's rules.
 5. The id. It names the tables and never changes after the first release.
 
 Prefer declarative pages. Write one in React only for what `docs/ui/declarative-spec.md` can't express, such as sliders that change a chart as they move.
@@ -56,7 +56,7 @@ npm run build && npm run validate        # in the plugin
 npm run try-plugin -- ../<id>            # in this clone; keeps running, so start it in the background
 ```
 
-It prints the address and a password for `admin`. `--demo` fills the standard plugins with an invented household, which a plugin that reads contracts needs. Enter invented data for the rest, then open each page at `/p/<id>/<page>` in a browser, or take a screenshot with Playwright, and look at it: figures, labels, the empty state, a phone's width. An edited migration needs `--fresh`.
+It prints the address and a password for `admin`. `--demo` fills the standard plugins with an invented household, which a plugin that reads contracts needs. Enter invented data for the rest, then open each page at `/p/<id>/<page>` in a browser, or take a screenshot with Playwright, and look at it: figures, labels, the empty state, a phone's width, and each other language you wrote, with `--fresh --language it`. An edited migration needs `--fresh`.
 
 When the plugin doesn't load, the command ends with the reason. When a block shows an error, ask its route yourself and compare the answer with the spec.
 

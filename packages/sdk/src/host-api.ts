@@ -51,7 +51,7 @@ export type Instance = {
   currencyExponent: number;
   numberLocale: string;
   timeZone: string;
-  /** The instance's default language, such as `en` or `it`: for text a plugin stores, not for what the UI shows. */
+  /** The instance's language, such as `en` or `it`: for text a plugin stores. What the UI shows goes through i18n keys. */
   language: string;
 };
 
