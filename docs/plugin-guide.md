@@ -41,7 +41,7 @@ Tests don't show a page. From a clone that has been built, and with the plugin b
 npm run try-plugin -- ../reading-list
 ```
 
-validates the plugin, installs it in a scratch instance under the system's temporary folder, starts Tansu at <http://localhost:7171> and prints the password of its `admin`. After a change, build the plugin, stop the server with Ctrl+C and run the command again: the data stays. `--fresh` starts from an empty database, which you need after editing a migration that has already run. `--demo` fills the standard plugins with an invented household, for a plugin that reads their contracts. `--port` chooses another port, and `--check` uses a throwaway instance and stops as soon as the plugin runs, for a script.
+validates the plugin, installs it in a scratch instance under the system's temporary folder, starts Tansu at <http://localhost:7171> and prints the password of its `admin`. After a change, build the plugin, stop the server with Ctrl+C and run the command again: the data stays. `--fresh` starts from an empty database, which you need after editing a migration that has already run. `--fresh --language it` sets it up in Italian: an instance has one language, chosen at setup. `--demo` fills the standard plugins with an invented household, for a plugin that reads their contracts. `--port` chooses another port, and `--check` uses a throwaway instance and stops as soon as the plugin runs, for a script.
 
 A script signs in with `POST /api/_tansu/login` and `{"username": "admin", "password": "…"}`; the password is also in the instance's `try-plugin-password` file. The page of the template is at `/p/reading-list/notes`.
 
@@ -98,7 +98,7 @@ Money is a safe integer in minor units, never a float, and a monthly series is k
 
 ## Declarative pages and widgets
 
-A page or widget under `ui/` is JSON: blocks that read the plugin's routes (`data.path`, relative to `/api/p/<id>/`) and send forms to them. It holds no HTML, no code and no colours, and every string is an i18n key with an `en` and an `it` entry. [The declarative spec](ui/declarative-spec.md) lists the blocks and what each route has to answer. Add a widget to `ui.widgets` and every user can place it on Home.
+A page or widget under `ui/` is JSON: blocks that read the plugin's routes (`data.path`, relative to `/api/p/<id>/`) and send forms to them. It holds no HTML, no code and no colours, and every string is an i18n key with an `en` and an `it` entry. [The declarative spec](ui/declarative-spec.md) lists the blocks and what each route has to answer. Add a widget to `ui.widgets` and every user can place it on Home, away from the page: its title and its `empty` text have to make sense there, so no "set one below".
 
 ## Recipes
 
@@ -152,7 +152,7 @@ On the page, the form that adds submits `POST items`. The table's `edit` names a
 
 ### Another plugin's data
 
-Name the contract in the manifest, `"optional": ["monthly-expenses@1"]`, or in `requires` when the plugin is useless without it. [Contracts](contracts/v1.md) lists what exists.
+Name the contract in the manifest, `"optional": ["monthly-expenses@1"]`, or in `requires` when the plugin is useless without it. [Contracts](contracts/v1.md) lists what exists. Naming two that the same plugin provides is normal: `monthly-expenses@1` has the amounts and `expense-transactions@1` the categories' names.
 
 ```ts
 import { addMonths, type MonthlyExpenses, type SingleClient } from "@tansuhq/contracts";

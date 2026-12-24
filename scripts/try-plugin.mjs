@@ -5,11 +5,13 @@
 // is set up with invented settings and an admin whose password is printed;
 // --fresh starts it over, which a changed migration needs.
 // It skips the installer's own checks but runs `tansu plugin validate`.
+// --language it sets a new instance up in Italian; the language is chosen at
+// setup and stays, so one that exists needs --fresh as well.
 // --demo fills the standard plugins with an invented household, so that a
 // plugin that reads their contracts has something to read.
 // --check starts a throwaway instance and stops once the plugin runs: the
 // exit code says whether it does.
-// Usage: npm run try-plugin -- <plugin-dir> [--fresh] [--port <port>] [--demo] [--check]
+// Usage: npm run try-plugin -- <plugin-dir> [--fresh] [--language en|it] [--port <port>] [--demo] [--check]
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,6 +32,9 @@ export function instancePackage(plugin, pluginDir, tarball) {
   );
   return { private: true, dependencies: { [plugin.name]: `file:${tarball}` }, overrides };
 }
+
+const PASSWORD_FILE = "try-plugin-password";
+const NUMBER_LOCALES = { en: "en-GB", it: "it-IT" };
 
 /** Where the scratch instance of the plugin with this id lives. */
 export const scratchDir = (id) => join(tmpdir(), `tansu-try-${id}`);
@@ -79,11 +84,12 @@ const json = (url, body, cookie) => ({
 });
 
 /** The session cookie of the scratch admin, whose instance is set up on the first run. */
-async function signIn(url, passwordFile) {
+async function signIn(url, passwordFile, language) {
   const fresh = !existsSync(passwordFile);
   if (fresh) writeFileSync(passwordFile, randomBytes(12).toString("hex"), { mode: 0o600 });
   const password = readFileSync(passwordFile, "utf8");
-  const instance = { baseCurrency: "EUR", language: "en", numberLocale: "en-GB", timeZone: "Europe/Rome" };
+  const numberLocale = NUMBER_LOCALES[language ?? "en"];
+  const instance = { baseCurrency: "EUR", language: language ?? "en", numberLocale, timeZone: "Europe/Rome" };
   const answer = fresh
     ? await fetch(`${url}/api/_tansu/setup`, json(url, { username: "admin", password, ...instance }))
     : await fetch(`${url}/api/_tansu/login`, json(url, { username: "admin", password }));
@@ -116,11 +122,16 @@ async function main(argv) {
       fresh: { type: "boolean" },
       check: { type: "boolean" },
       demo: { type: "boolean" },
+      language: { type: "string" },
       port: { type: "string", default: "7171" },
     },
   });
   if (positionals.length !== 1)
-    throw new Error("usage: npm run try-plugin -- <plugin-dir> [--fresh] [--port <port>] [--demo] [--check]");
+    throw new Error(
+      "usage: npm run try-plugin -- <plugin-dir> [--fresh] [--language en|it] [--port <port>] [--demo] [--check]",
+    );
+  if (values.language !== undefined && !Object.hasOwn(NUMBER_LOCALES, values.language))
+    throw new Error(`--language is one of ${Object.keys(NUMBER_LOCALES).join(", ")}`);
   const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
   const pluginDir = resolve(process.env.INIT_CWD ?? process.cwd(), positionals[0]);
   const supervisor = join(root, "apps/server/dist/src/supervise.js");
@@ -135,6 +146,8 @@ async function main(argv) {
   const { id } = JSON.parse(readFileSync(join(pluginDir, "package.json"), "utf8")).tansu;
   const data = values.check ? mkdtempSync(join(tmpdir(), "tansu-check-")) : scratchDir(id);
   if (values.fresh) rmSync(data, { recursive: true, force: true });
+  if (values.language && existsSync(join(data, PASSWORD_FILE)))
+    throw new Error("this scratch instance already has a language; add --fresh to start it over in another");
   install(pluginDir, data);
 
   const env = { ...process.env, TANSU_PORT: values.port, TANSU_DATA_DIR: data, TANSU_UPDATE_CHECK: "false" };
@@ -147,7 +160,7 @@ async function main(argv) {
   });
   try {
     await ready(url, server);
-    const { password, cookie } = await signIn(url, join(data, "try-plugin-password"));
+    const { password, cookie } = await signIn(url, join(data, PASSWORD_FILE), values.language);
     const listed = await (await fetch(`${url}/api/_tansu/plugins`, { headers: { cookie } })).json();
     const mine = listed.plugins.find((plugin) => plugin.pluginId === id);
     if (mine?.state !== "ready") throw new Error(`${id} is not running: ${mine?.reason ?? "not found"}`);

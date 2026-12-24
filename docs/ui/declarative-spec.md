@@ -32,7 +32,7 @@ A spec file holds one block. The manifest points to it ([plugin API](../plugin-a
 - The shell deduplicates identical requests on a page, aborts them on navigation, and refetches every block on the page after a form submits.
 - Each block type expects a response shape, below. A response that does not match shows the block's error state and logs the mismatch to the console; it never crashes the page.
 - **Degraded data.** An endpoint whose optional contract is missing answers `200 { "unavailable": "<i18n key>" }`; the block shows that message in place of the content.
-- **Empty data** (no rows, no series, a `null` KPI value) shows the block's `empty` key, or a generic message.
+- **Empty data** (no rows, no series, a `null` KPI value) shows the block's `empty` key, or a generic message. `kpi`, `chart` and `table` take it beside `title`: `"empty": "expenses:empty.month"`.
 
 ## Formats
 
@@ -54,7 +54,7 @@ Charts name roles, never colours. The shell resolves them against the active the
 | Role | Use |
 |---|---|
 | `good`, `bad`, `bad-soft` | Signed meaning: savings, losses, a softer warning. |
-| `ink` | The main series of a single-series chart; reference lines. |
+| `ink` | The main series of a single-series chart; a line the others are measured against, such as a target. |
 | `neutral` | Context: last year, a benchmark, a total. |
 | `id-1` … `id-9` | Fixed identities, when a plugin needs a stable hue for something it defines. |
 | `identity` | Assign `id-1…id-9` by the item's `order` from the data, so categories keep their colour as new ones are appended. Beyond nine, items share `neutral`. |
@@ -137,6 +137,7 @@ Response: `{ "rows": object[], "nextCursor"?: string | null }`, at most 500 rows
 
 - Columns: `field` (a row property), `label`, and optionally `format` and `decimals` (as for `kpi`), `align` (`start` or `end`), `sortable`. At most 12, each `field` once. A cell without a `format` shows a string or number as text and a boolean as yes or no; anything the format cannot read, and any object, shows `—`.
 - A column of a fixed set of codes, such as a kind, names them with `values`: the same `{ value, label }[]` as a static select, with i18n labels. A value it does not list shows as it is. Sorting goes by the value, not by its label.
+- On a narrow screen a table scrolls sideways and does not wrap into cards: about four short columns fit a phone. Put the ones that matter first; the edit and delete actions come last.
 - Sorting: the user sorts by a `sortable` column; `sort` is the initial order and names one of the columns. Client-side for `paging: "none"` (missing values last, text by the UI language's collation), server-side for `cursor`: the shell passes `sort` (the field) and `direction` (`asc` or `desc`) and shows the rows in the order they come.
 
 `edit` opens a form in a dialog, prefilled with the row; `form` is a form file in the package or an inline `form` block, and the server reads a file in at boot like a page's blocks. The form is sent with the row's `id` and `version`; a `2xx` closes the dialog and refreshes the page, and the reload after a `409` closes it too, so the user reopens the fresh row. A row with a `sourceUrl` (written by a connector) is read-only: the shell shows a link to the source instead of the edit action, opened in a new tab, for an `http` or `https` URL without credentials, or for a contract's `source` such as `google-sheets:household`, which becomes that connector's [`/source` route](../plugin-api.md#routes); any other `sourceUrl` shows no action.
