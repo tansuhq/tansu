@@ -93,13 +93,13 @@ The request is a plain `GET` with no query string, no cookie, no instance id and
 
 Every backup is a `VACUUM INTO` copy of the database in `<TANSU_DATA_DIR>/backups`, named `tansu-<kind>-<UTC time>-<random>.sqlite`. There are three kinds:
 
-- `scheduled`: a daily job, at 03:00 in the instance's time zone by default. It appears in Settings → Plugins → Scheduled jobs as `tansu/backup`.
+- `scheduled`: off until an administrator turns it on, for every day, every week (on Monday) or every month (on the 1st), at 03:00 in the instance's time zone unless they choose another time. While on, it appears in Settings → Plugins → Scheduled jobs as `tansu/backup`. A schedule saved by a version that had only daily backups stays daily.
 - `manual`: Settings → Backups → Back up now, or `POST /api/_tansu/backups`.
 - `change`: taken before every plugin install, uninstall or purge, and before pending migrations run. A file named without a kind, from an older version, counts as `change`.
 
 Retention runs after every scheduled or manual backup and after a schedule change. It keeps the newest `keep` scheduled backups (7 by default, 1 to 365) and the newest 10 of each other kind. While a plugin change waits for its restart, every `change` backup stays, since the supervisor may still need it. The newest backup of all is never deleted.
 
-Settings → Backups (admin only) sets the time and `keep`, which are stored as the core's setting `backups`. It also lists the backups and downloads any of them. The routes are `GET /api/_tansu/backups` (`{ backups, schedule, copy }`), `PUT /api/_tansu/backups/schedule` with `{ "time": "HH:MM", "keep": n }` (422 `validation` with `fields`), and `GET /api/_tansu/backups/<name>`, which streams the file as an attachment.
+Settings → Backups (admin only) sets how often, the time and `keep`, which are stored as the core's setting `backups`. It also lists the backups and downloads any of them. The routes are `GET /api/_tansu/backups` (`{ backups, schedule, copy }`), `PUT /api/_tansu/backups/schedule` with `{ "every": "off" | "day" | "week" | "month", "time": "HH:MM", "keep": n }` (422 `validation` with `fields`), and `GET /api/_tansu/backups/<name>`, which streams the file as an attachment.
 
 ### A second folder
 
@@ -113,7 +113,7 @@ Backups are on the same volume as the database, so losing that disk loses both (
       TANSU_BACKUP_COPY_DIR: /backup-copies
 ```
 
-- After each scheduled or manual backup, the server copies every one the folder lacks, so a share that was away for some days catches up. `change` backups stay in the data directory.
+- After each scheduled or manual backup, the server copies every one the folder lacks, so a share that was away for some days catches up. `change` backups stay in the data directory. While scheduled backups are off, the folder gets only the manual ones, so turn them on too.
 - The folder keeps as many backups as the data directory does, by the same `keep`. Only files named as scheduled or manual backups are ever deleted there. Give each instance a folder of its own: two in one would delete each other's.
 - A copy is written as `<name>.part` and renamed when complete, readable only by the user Tansu runs as.
 - The folder must exist when the server starts and be writable by uid 1000, the image's user. Tansu does not create it. If a share is not mounted on the host, the host's empty folder gets the copies, and Tansu cannot tell.

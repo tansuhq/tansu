@@ -46,15 +46,21 @@ async function render(node: React.ReactNode, language: "en" | "it" = "en") {
 
 describe("jobs", () => {
   it("says each cadence in words, with the minute padded", () => {
-    expect(cadenceText({ every: "hour", minute: 5 })).toEqual({
+    expect(cadenceText({ every: "hour", minute: 5 }, "en")).toEqual({
       key: "settings.jobs.cadence.hour",
       values: { minute: "05" },
     });
-    expect(cadenceText({ every: "day", at: "06:30" })).toEqual({
+    expect(cadenceText({ every: "day", at: "06:30" }, "en")).toEqual({
       key: "settings.jobs.cadence.day",
       values: { at: "06:30" },
     });
-    expect(cadenceText({ every: "month", day: 31, at: "03:00" })).toEqual({
+    const weekly = { every: "week", weekday: 7, at: "03:00" } as const;
+    expect(cadenceText(weekly, "en")).toEqual({
+      key: "settings.jobs.cadence.week",
+      values: { weekday: "Sunday", at: "03:00" },
+    });
+    expect(cadenceText({ ...weekly, weekday: 1 }, "it").values.weekday).toBe("lunedì");
+    expect(cadenceText({ every: "month", day: 31, at: "03:00" }, "en")).toEqual({
       key: "settings.jobs.cadence.month",
       values: { day: 31, at: "03:00" },
     });

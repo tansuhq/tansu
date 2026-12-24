@@ -45,7 +45,7 @@ The tag `1` follows every release that keeps your data and plugins working. [All
 5. **From a file or a sheet.** Import a file reads the CSV your bank gives you, after a preview; Google Sheets reads a spreadsheet you already keep.
 6. **Other people.** Settings → Users → Create invite link. An editor enters data, a viewer only reads.
 
-Then set Home up with Arrange, and look at Settings → Backups: a copy is made every night, on the same disk. [Have it copied to another one](operations.md#a-second-folder).
+Then set Home up with Arrange, and turn automatic backups on in Settings → Backups: they are off until you choose every day, week or month. Without them, Tansu copies its database only before a plugin change or an upgrade. The copies stay on the same disk; [have them copied to another one](operations.md#a-second-folder).
 
 ## Reach it from other devices, with TLS
 

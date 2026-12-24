@@ -5,6 +5,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { argon2idHasher, discoverPlugins, openDatabase, readMigrations } from "@tansuhq/adapter-node";
 import { CONTRACTS, type ContractDefinition } from "@tansuhq/contracts";
 import {
+  backupCadence,
   CORE_MIGRATIONS_OWNER,
   catalogRoutes,
   checkForUpdates,
@@ -28,6 +29,7 @@ import {
   readProviderOrder,
   readUpdateCheck,
   runMigrations,
+  type ScheduledJob,
   updateRoutes,
   type VariableState,
   writeUpdateCheck,
@@ -290,7 +292,7 @@ export async function boot({
     scheduler = createScheduler({
       db: database.db,
       jobs: host.plugins
-        .flatMap((plugin) =>
+        .flatMap((plugin): ScheduledJob[] =>
           plugin.state === "ready" && plugin.pluginId
             ? (plugin.registrations?.schedules ?? []).map(({ name, cadence, job }) => ({
                 pluginId: plugin.pluginId as string,
@@ -308,7 +310,7 @@ export async function boot({
         .concat([
           {
             ...BACKUP_JOB,
-            cadence: { every: "day", at: backupSchedule.time },
+            cadence: backupCadence(backupSchedule),
             job: async () => {
               await backups.take("scheduled");
             },

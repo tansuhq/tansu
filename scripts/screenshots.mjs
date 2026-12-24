@@ -102,6 +102,7 @@ async function fill(page) {
     );
   for (const [plugin, config] of Object.entries(CONFIG)) await send(page, "PUT", `plugins/${plugin}/config`, config);
   await send(page, "PUT", "me/preferences/home", { value: HOME });
+  await send(page, "PUT", "backups/schedule", { every: "week", time: "03:00", keep: 7 });
   await send(page, "POST", "backups", {});
 }
 

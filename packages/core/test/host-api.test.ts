@@ -70,7 +70,9 @@ describe("createHostApi", () => {
     api.schedule("daily", { every: "day", at: "06:00" }, () => {});
     expect(() => api.schedule("daily", { every: "hour" }, () => {})).toThrow(/daily is scheduled twice/);
     expect(() => api.schedule("Bad", { every: "hour" }, () => {})).toThrow(/kebab-case/);
-    expect(() => api.schedule("weekly", { every: "week" } as never, () => {})).toThrow(/"hour", "day" or "month"/);
+    expect(() => api.schedule("weekly", { every: "year" } as never, () => {})).toThrow(
+      /"hour", "day", "week" or "month"/,
+    );
     expect(() => api.schedule("none", { every: "hour" }, null as never)).toThrow(/no handler/);
     const exporter = () => [];
     const importer = () => ({ inserted: 0, updated: 0, skipped: 0 });

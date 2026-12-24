@@ -329,6 +329,7 @@
       "cadence": {
         "hour": "Every hour at :{{minute}}",
         "day": "Every day at {{at}}",
+        "week": "Every {{weekday}} at {{at}}",
         "month": "Every month on day {{day}} at {{at}}"
       },
       "status": {
@@ -368,13 +369,26 @@
       "failed": "The theme could not be saved: {{message}}"
     },
     "backups": {
-      "intro": "Tansu copies its database every day and keeps the newest copies. It also takes a copy before every plugin change and database upgrade.",
-      "time": "Daily backup at",
-      "keep": "Daily backups to keep",
+      "intro": "Tansu takes a copy of its database before every plugin change and database upgrade. It can also take one every day, week or month.",
+      "every": "Automatic backups",
+      "frequency": {
+        "off": "Off",
+        "day": "Every day",
+        "week": "Every week, on Monday",
+        "month": "Every month, on the 1st"
+      },
+      "time": "At",
+      "keep": "Automatic backups to keep",
       "save": "Save schedule",
       "take": "Back up now",
-      "schedule_one": "Every day at {{time}} ({{zone}}), keeping the newest daily backup.",
-      "schedule_other": "Every day at {{time}} ({{zone}}), keeping the newest {{count}} daily backups.",
+      "off": "Automatic backups are off.",
+      "when": {
+        "day": "Every day at {{time}}",
+        "week": "Every Monday at {{time}}",
+        "month": "On the 1st of every month at {{time}}"
+      },
+      "schedule_one": "{{when}} ({{zone}}), keeping the newest automatic backup.",
+      "schedule_other": "{{when}} ({{zone}}), keeping the newest {{count}} automatic backups.",
       "saved": "Schedule saved.",
       "taken": "Backup taken.",
       "list": "Backups",
@@ -384,12 +398,12 @@
       "size": "Size",
       "download": "Download",
       "kind": {
-        "scheduled": "Daily",
+        "scheduled": "Automatic",
         "manual": "Manual",
         "change": "Before a change"
       },
       "errors": {
-        "validation": "Enter a time as HH:MM and a number from 1 to 365.",
+        "validation": "Choose how often, and enter a time as HH:MM and a number from 1 to 365.",
         "offline": "The server could not be reached."
       },
       "copy": {
@@ -397,6 +411,7 @@
         "done": "The second folder last had every backup on {{at}}.",
         "none": "The second folder has no copies yet. The next backup makes them.",
         "running": "Copying now.",
+        "manualOnly": "While automatic backups are off, it gets only the ones you take yourself.",
         "failed": "The copy to the second folder failed on {{at}}. The backups below are complete.",
         "reasons": {
           "missing": "The folder is not there: check that its disk or share is mounted.",

@@ -8,10 +8,15 @@ const at = (iso: string) => new Date(iso);
 const next = (cadence: Cadence, after: string, zone = ROME) => nextRun(cadence, at(after), zone).toISOString();
 
 describe("checkCadence", () => {
-  it("accepts the three cadences and fills the hourly minute", () => {
+  it("accepts the four cadences and fills the hourly minute", () => {
     expect(checkCadence({ every: "hour" })).toEqual({ every: "hour", minute: 0 });
     expect(checkCadence({ every: "hour", minute: 15 })).toEqual({ every: "hour", minute: 15 });
     expect(checkCadence({ every: "day", at: "06:30" })).toEqual({ every: "day", at: "06:30" });
+    expect(checkCadence({ every: "week", weekday: 7, at: "06:30" })).toEqual({
+      every: "week",
+      weekday: 7,
+      at: "06:30",
+    });
     expect(checkCadence({ every: "month", day: 31, at: "23:59" })).toEqual({ every: "month", day: 31, at: "23:59" });
   });
 
@@ -19,7 +24,11 @@ describe("checkCadence", () => {
     for (const bad of [
       "daily",
       null,
-      { every: "week" },
+      { every: "year", at: "06:00" },
+      { every: "week", at: "06:00" },
+      { every: "week", weekday: 0, at: "06:00" },
+      { every: "week", weekday: 8, at: "06:00" },
+      { every: "week", weekday: 1 },
       { every: "hour", minute: 60 },
       { every: "hour", minute: 1.5 },
       { every: "day" },
@@ -73,6 +82,16 @@ describe("nextRun", () => {
     expect(next({ every: "day", at: "02:30" }, "2026-10-25T00:30:00Z")).toBe("2026-10-26T01:30:00.000Z");
   });
 
+  it("runs weekly on the local weekday, across months, years and DST", () => {
+    const monday = { every: "week", weekday: 1, at: "03:00" } as const;
+    // 1 June 2026 is a Monday; 03:00 in Rome is 01:00 UTC in summer.
+    expect(next(monday, "2026-06-01T00:59:00Z")).toBe("2026-06-01T01:00:00.000Z");
+    expect(next(monday, "2026-06-01T01:00:00Z")).toBe("2026-06-08T01:00:00.000Z");
+    expect(next(monday, "2026-12-29T12:00:00Z")).toBe("2027-01-04T02:00:00.000Z");
+    // Sunday 29 March 2026, when 02:30 does not exist.
+    expect(next({ every: "week", weekday: 7, at: "02:30" }, "2026-03-23T00:00:00Z")).toBe("2026-03-29T01:30:00.000Z");
+  });
+
   it("runs monthly on the day, or on the last day of a shorter month", () => {
     expect(next({ every: "month", day: 1, at: "07:00" }, "2026-01-15T00:00:00Z")).toBe("2026-02-01T06:00:00.000Z");
     expect(next({ every: "month", day: 31, at: "07:00" }, "2026-02-01T00:00:00Z")).toBe("2026-02-28T06:00:00.000Z");
@@ -86,6 +105,8 @@ describe("nextRun", () => {
       { every: "hour", minute: 45 },
       { every: "day", at: "02:30" },
       { every: "day", at: "23:15" },
+      { every: "week", weekday: 1, at: "03:00" },
+      { every: "week", weekday: 7, at: "02:30" },
       { every: "month", day: 31, at: "02:30" },
       { every: "month", day: 29, at: "00:00" },
     ];
@@ -99,8 +120,8 @@ describe("nextRun", () => {
       const [hour, minute] = cadence.at.split(":").map(Number) as [number, number];
       for (let i = 0; i < 400; i++) {
         const date = zdt.toPlainDate();
-        const day = cadence.every === "day" ? date.day : Math.min(cadence.day, date.daysInMonth);
-        if (cadence.every === "month" && date.day !== day) {
+        const day = cadence.every === "month" ? Math.min(cadence.day, date.daysInMonth) : date.day;
+        if (date.day !== day || (cadence.every === "week" && date.dayOfWeek !== cadence.weekday)) {
           zdt = zdt.add({ days: 1 });
           continue;
         }

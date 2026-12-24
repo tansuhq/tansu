@@ -26,7 +26,7 @@ const backup = (over: Partial<Backup>): Backup => ({
   bytes: 2_400_000,
   ...over,
 });
-const data = { backups: [backup({})], schedule: { time: "03:00", keep: 7 }, copy: null };
+const data: BackupsData = { backups: [backup({})], schedule: { every: "day", time: "03:00", keep: 7 }, copy: null };
 const ready = backupsReducer({ phase: "loading" }, { type: "loaded", result: { ok: true, value: data } });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const idle: BackupsEvents = { onEdit: () => {}, onSave: () => {}, onTake: () => {} };
@@ -53,7 +53,7 @@ describe("backups state", () => {
     expect(ready).toEqual({
       phase: "ready",
       ...data,
-      draft: { time: "03:00", keep: "7" },
+      draft: { every: "day", time: "03:00", keep: "7" },
       busy: false,
     });
     expect(backupsReducer({ phase: "loading" }, { type: "loaded", result: { ok: false, code: "forbidden" } })).toEqual({
@@ -65,14 +65,21 @@ describe("backups state", () => {
 
   it("edits the draft, saves it, and keeps the server's check on a refusal", () => {
     const edited = backupsReducer(ready, { type: "edit", field: "keep", value: "30" });
-    expect(edited).toMatchObject({ draft: { time: "03:00", keep: "30" } });
+    expect(edited).toMatchObject({ draft: { every: "day", time: "03:00", keep: "30" } });
     const refused = backupsReducer(backupsReducer(edited, { type: "busy" }), {
       type: "saved",
       result: { ok: false, code: "validation", fields: { keep: "invalid" } },
     });
     expect(refused).toMatchObject({ busy: false, code: "validation", fields: { keep: "invalid" } });
-    const saved = backupsReducer(refused, { type: "saved", result: { ok: true, value: { time: "02:30", keep: 30 } } });
-    expect(saved).toMatchObject({ schedule: { time: "02:30", keep: 30 }, draft: { keep: "30" }, done: "saved" });
+    const saved = backupsReducer(refused, {
+      type: "saved",
+      result: { ok: true, value: { every: "day", time: "02:30", keep: 30 } },
+    });
+    expect(saved).toMatchObject({
+      schedule: { every: "day", time: "02:30", keep: 30 },
+      draft: { keep: "30" },
+      done: "saved",
+    });
     expect(saved).not.toHaveProperty("code");
     expect(saved).not.toHaveProperty("fields");
   });
@@ -125,15 +132,33 @@ describe("backups events", () => {
       (events) => events.onSave(),
       async (url, init) => {
         calls.push([url, init]);
-        return json({ schedule: { time: "03:00", keep: 30 } });
+        return json({ schedule: { every: "day", time: "03:00", keep: 30 } });
       },
     );
     expect(calls[0]?.[0]).toBe("/api/_tansu/backups/schedule");
-    expect(calls[0]?.[1]).toMatchObject({ method: "PUT", body: JSON.stringify({ time: "03:00", keep: 30 }) });
+    expect(calls[0]?.[1]).toMatchObject({
+      method: "PUT",
+      body: JSON.stringify({ every: "day", time: "03:00", keep: 30 }),
+    });
     expect(seen).toEqual([
       { type: "busy" },
-      { type: "saved", result: { ok: true, value: { time: "03:00", keep: 30 } } },
+      { type: "saved", result: { ok: true, value: { every: "day", time: "03:00", keep: 30 } } },
     ]);
+  });
+
+  it("switches off with the saved time and count, whatever was typed in the fields that are gone", async () => {
+    let state = backupsReducer(ready, { type: "edit", field: "keep", value: "" });
+    state = backupsReducer(state, { type: "edit", field: "every", value: "off" });
+    let body = "";
+    await fire(
+      state,
+      (events) => events.onSave(),
+      async (_url, init) => {
+        body = String(init?.body);
+        return json({ schedule: { every: "off", time: "03:00", keep: 7 } });
+      },
+    );
+    expect(JSON.parse(body)).toEqual({ every: "off", time: "03:00", keep: 7 });
   });
 
   it("sends a keep that is not a number for the server to refuse, with its fields", async () => {
@@ -147,7 +172,7 @@ describe("backups events", () => {
         return json({ error: { code: "validation", fields: { keep: "invalid" } } }, 422);
       },
     );
-    expect(body).toBe('{"time":"03:00","keep":null}');
+    expect(body).toBe('{"every":"day","time":"03:00","keep":null}');
     expect(seen[1]).toEqual({
       type: "saved",
       result: { ok: false, code: "validation", fields: { keep: "invalid" } },
@@ -199,6 +224,7 @@ describe("backups events", () => {
       onSave: () => seen.push("save"),
       onTake: () => seen.push("take"),
     });
+    on.every({ target: { value: "month" } });
     on.time({ target: { value: "04:15" } });
     on.keep({ target: { value: "9" } });
     let prevented = false;
@@ -207,7 +233,7 @@ describe("backups events", () => {
         prevented = true;
       },
     });
-    expect(seen).toEqual(["time=04:15", "keep=9", "save"]);
+    expect(seen).toEqual(["every=month", "time=04:15", "keep=9", "save"]);
     expect(prevented).toBe(true);
   });
 
@@ -228,14 +254,41 @@ describe("BackupsView", () => {
     );
     expect(html).toContain('value="03:00"');
     expect(html).toContain('value="7"');
-    expect(html).toContain("Every day at 03:00 (Europe/Rome), keeping the newest 7 daily backups.");
+    expect(html).toContain("Every day at 03:00 (Europe/Rome), keeping the newest 7 automatic backups.");
     expect(html).toContain("1 Jun 2026, 03:00");
-    expect(html).toContain("Daily");
+    expect(html).toContain("Automatic");
     expect(html).toContain("2.4 MB");
     expect(html).toContain(
       'href="/api/_tansu/backups/tansu-scheduled-20260601T010000000Z-0a1b2c3d.sqlite" download="tansu-scheduled-20260601T010000000Z-0a1b2c3d.sqlite"',
     );
     expect(html).toContain("Backup taken.");
+  });
+
+  it("says that automatic backups are off, and asks when only once a frequency is picked", async () => {
+    const value: BackupsData = { ...data, schedule: { every: "off", time: "03:00", keep: 7 } };
+    const off = backupsReducer({ phase: "loading" }, { type: "loaded", result: { ok: true, value } });
+    const html = await render(<BackupsView state={off} events={idle} instance={instance} />);
+    expect(html).toContain("Automatic backups are off.");
+    expect(html).toMatch(/<option value="off" selected="">Off</);
+    expect(html).not.toContain("backup-time");
+    expect(html).not.toContain("backup-keep");
+    const picked = backupsReducer(off, { type: "edit", field: "every", value: "week" });
+    const picking = await render(<BackupsView state={picked} events={idle} instance={instance} />);
+    expect(picking).toContain("backup-time");
+    expect(picking).toContain("Automatic backups are off.");
+    const says = (every: "week" | "month", language: "en" | "it") =>
+      render(
+        <BackupsView
+          state={{ ...(ready as Extract<BackupsState, { phase: "ready" }>), schedule: { ...data.schedule, every } }}
+          events={idle}
+          instance={instance}
+        />,
+        language,
+      );
+    expect(await says("week", "en")).toContain("Every Monday at 03:00 (Europe/Rome), keeping the newest 7");
+    expect(await says("month", "it")).toContain(
+      "Il giorno 1 di ogni mese alle 03:00 (Europe/Rome), tenendo gli ultimi 7",
+    );
   });
 
   it("marks a refused field, says why, and speaks Italian", async () => {
@@ -245,15 +298,18 @@ describe("BackupsView", () => {
     });
     const html = await render(<BackupsView state={refused} events={idle} instance={instance} />, "it");
     expect(html).toMatch(/aria-invalid="true"[^>]*name="backup-time"|name="backup-time"[^>]*aria-invalid="true"/);
-    expect(html).toContain("Inserisci un orario HH:MM e un numero da 1 a 365.");
+    expect(html).toContain("Scegli ogni quanto, e inserisci un orario HH:MM e un numero da 1 a 365.");
     const one = await render(
       <BackupsView
-        state={{ ...(ready as Extract<BackupsState, { phase: "ready" }>), schedule: { time: "03:00", keep: 1 } }}
+        state={{
+          ...(ready as Extract<BackupsState, { phase: "ready" }>),
+          schedule: { every: "day", time: "03:00", keep: 1 },
+        }}
         events={idle}
         instance={instance}
       />,
     );
-    expect(one).toContain("keeping the newest daily backup.");
+    expect(one).toContain("keeping the newest automatic backup.");
   });
 
   it("says when there are no backups, when loading failed, and while loading", async () => {
@@ -298,6 +354,15 @@ describe("the copies in the second folder", () => {
     expect(failed).toMatch(
       /last had every backup.*role="alert".*The copy to the second folder failed.*Its disk is full\./s,
     );
+  });
+
+  it("are only of backups taken by hand while the automatic ones are off", async () => {
+    const copy = { copiedAt: null, failed: null, running: false };
+    const told = "it gets only the ones you take yourself";
+    expect(await view(copy)).not.toContain(told);
+    const value: BackupsData = { ...data, copy, schedule: { ...data.schedule, every: "off" } };
+    const off = backupsReducer({ phase: "loading" }, { type: "loaded", result: { ok: true, value } });
+    expect(await render(<BackupsView state={off} events={idle} instance={instance} />)).toContain(told);
   });
 
   it("are read again after a backup on demand", () => {

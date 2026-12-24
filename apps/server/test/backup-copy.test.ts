@@ -117,7 +117,7 @@ describe("the copier", () => {
 
   it("prunes by the same retention, and touches only what it copies", async () => {
     const { copyDir, database, service } = await start();
-    await writeBackupSchedule(database.db, { time: "03:00", keep: 2 }, new Date());
+    await writeBackupSchedule(database.db, { every: "day", time: "03:00", keep: 2 }, new Date());
     const others = [
       "notes.txt",
       "tansu.sqlite",

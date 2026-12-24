@@ -43,7 +43,7 @@ Around them:
 
 - **More plugins from npm.** Settings → Plugins shows a package's contracts and what trusting it means before it installs. No install scripts run, native code is refused and the database is backed up first. If the server does not start with the new plugin, the previous set comes back.
 - **People.** An administrator, editors and viewers, by invite link. Passwords, passkeys, TOTP with recovery codes, or a trusted header from a proxy such as Authelia.
-- **Backups.** Daily, before every plugin change, and copied to a second folder if you name one. Download and restore of the whole database; export of each plugin's data as CSV and JSON.
+- **Backups.** Before every plugin change and upgrade; every day, week or month if you turn that on; and copied to a second folder if you name one. Download and restore of the whole database; export of each plugin's data as CSV and JSON.
 - **AI assistants.** One that speaks MCP, such as Claude, can read what you see and answer questions about it, with a token you make and can revoke. It changes nothing. What it reads goes to the company that runs it. [How to connect one](docs/mcp.md).
 - **A look of your own.** Home is a grid you arrange. Light and dark, themes as plugins, installable as an app.
 

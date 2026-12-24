@@ -177,6 +177,7 @@ Standard plugins come first, then by id, until an admin chooses under Settings â
 
 - `{ every: "hour", minute: 15 }`: every real hour at that minute past the hour (default 0). An hour repeated when the clocks go back runs twice; a skipped one does not run.
 - `{ every: "day", at: "06:30" }`: every day at that wall-clock time.
+- `{ every: "week", weekday: 1, at: "06:30" }`: every week on that day, from 1 for Monday to 7 for Sunday.
 - `{ every: "month", day: 31, at: "06:30" }`: every month on that day, or on its last day when the month is shorter.
 
 Times are in the instance's time zone and follow it when the admin changes it. A time the clocks skip (02:30 on the night summer time starts) runs that night shifted forward by the gap; a time that happens twice runs at the first one. These are the rules of Temporal's `compatible` disambiguation; `nextRun(cadence, after, timeZone)` in the SDK gives the next run.

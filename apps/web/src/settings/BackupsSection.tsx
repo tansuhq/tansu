@@ -2,6 +2,7 @@ import { useEffect, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import type { CatalogInstance } from "../catalog.ts";
 import {
+  BACKUP_FREQUENCIES,
   type BackupCopy,
   type BackupsEvents,
   type BackupsState,
@@ -40,7 +41,16 @@ const PRIMARY =
   "h-control bg-primary px-4 text-primary-text pressable hover:opacity-90 active:opacity-80 disabled:opacity-50";
 
 /** How the copies in the second folder went, or that there is no second folder. */
-function CopyLine({ copy, when }: { copy: BackupCopy | null; when: (at: string) => string }) {
+function CopyLine({
+  copy,
+  manualOnly,
+  when,
+}: {
+  copy: BackupCopy | null;
+  /** Scheduled backups are off, so only those taken by hand are copied. */
+  manualOnly: boolean;
+  when: (at: string) => string;
+}) {
   const { t } = useTranslation();
   if (!copy) return <p className="max-w-xl text-text-muted">{t("settings.backups.copy.off")}</p>;
   const { copiedAt, failed, running } = copy;
@@ -49,6 +59,7 @@ function CopyLine({ copy, when }: { copy: BackupCopy | null; when: (at: string) 
       <p className="max-w-xl text-text-muted">
         {copiedAt ? t("settings.backups.copy.done", { at: when(copiedAt) }) : t("settings.backups.copy.none")}
         {running ? ` ${t("settings.backups.copy.running")}` : null}
+        {manualOnly ? ` ${t("settings.backups.copy.manualOnly")}` : null}
       </p>
       {failed ? (
         <p role="alert" className="max-w-xl text-sm text-bad">
@@ -88,31 +99,52 @@ export function BackupsView({
       <p className="max-w-xl text-text-muted">{t("settings.backups.intro")}</p>
       <form noValidate onSubmit={on.save} className="flex flex-wrap items-end gap-grid">
         <label className="flex flex-col gap-1">
-          <span className="text-sm text-text-muted">{t("settings.backups.time")}</span>
-          <input
-            type="time"
-            name="backup-time"
-            value={state.draft.time}
-            onChange={on.time}
+          <span className="text-sm text-text-muted">{t("settings.backups.every")}</span>
+          <select
+            name="backup-every"
+            value={state.draft.every}
+            onChange={on.every}
             disabled={state.busy}
-            aria-invalid={fields.time ? true : undefined}
+            aria-invalid={fields.every ? true : undefined}
             className={CONTROL}
-          />
+          >
+            {BACKUP_FREQUENCIES.map((every) => (
+              <option key={every} value={every}>
+                {t(`settings.backups.frequency.${every}`)}
+              </option>
+            ))}
+          </select>
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-text-muted">{t("settings.backups.keep")}</span>
-          <input
-            type="number"
-            name="backup-keep"
-            min={1}
-            max={365}
-            value={state.draft.keep}
-            onChange={on.keep}
-            disabled={state.busy}
-            aria-invalid={fields.keep ? true : undefined}
-            className={`${CONTROL} w-24`}
-          />
-        </label>
+        {state.draft.every === "off" ? null : (
+          <>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm text-text-muted">{t("settings.backups.time")}</span>
+              <input
+                type="time"
+                name="backup-time"
+                value={state.draft.time}
+                onChange={on.time}
+                disabled={state.busy}
+                aria-invalid={fields.time ? true : undefined}
+                className={CONTROL}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm text-text-muted">{t("settings.backups.keep")}</span>
+              <input
+                type="number"
+                name="backup-keep"
+                min={1}
+                max={365}
+                value={state.draft.keep}
+                onChange={on.keep}
+                disabled={state.busy}
+                aria-invalid={fields.keep ? true : undefined}
+                className={`${CONTROL} w-24`}
+              />
+            </label>
+          </>
+        )}
         <button type="submit" disabled={state.busy} className={PRIMARY}>
           {t("settings.backups.save")}
         </button>
@@ -121,11 +153,13 @@ export function BackupsView({
         </button>
       </form>
       <p className="text-sm text-text-muted">
-        {t("settings.backups.schedule", {
-          time: state.schedule.time,
-          zone: instance.timeZone,
-          count: state.schedule.keep,
-        })}
+        {state.schedule.every === "off"
+          ? t("settings.backups.off")
+          : t("settings.backups.schedule", {
+              when: t(`settings.backups.when.${state.schedule.every}`, { time: state.schedule.time }),
+              zone: instance.timeZone,
+              count: state.schedule.keep,
+            })}
       </p>
       {state.code ? (
         <p role="alert" className="text-sm text-bad">
@@ -137,7 +171,11 @@ export function BackupsView({
           {t(`settings.backups.${state.done}`)}
         </p>
       ) : null}
-      <CopyLine copy={state.copy} when={(at) => formatWhen(at, instance.numberLocale, instance.timeZone)} />
+      <CopyLine
+        copy={state.copy}
+        manualOnly={state.schedule.every === "off"}
+        when={(at) => formatWhen(at, instance.numberLocale, instance.timeZone)}
+      />
       <h3 className="text-base">{t("settings.backups.list")}</h3>
       {state.backups.length === 0 ? (
         <p className="text-text-muted">{t("settings.backups.none")}</p>

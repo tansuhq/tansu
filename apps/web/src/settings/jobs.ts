@@ -5,7 +5,10 @@
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export type JobCadence =
-  { every: "hour"; minute: number } | { every: "day"; at: string } | { every: "month"; day: number; at: string };
+  | { every: "hour"; minute: number }
+  | { every: "day"; at: string }
+  | { every: "week"; weekday: number; at: string }
+  | { every: "month"; day: number; at: string };
 
 export type JobState = {
   plugin: string;
@@ -58,11 +61,24 @@ export function jobsByPlugin(jobs: readonly JobState[]): { plugin: string; jobs:
   return [...groups].map(([plugin, list]) => ({ plugin, jobs: list }));
 }
 
-/** The i18n key and values that say a cadence in words. */
-export function cadenceText(cadence: JobCadence): { key: string; values: Record<string, string | number> } {
+/** A weekday's name, 1 Monday to 7 Sunday. */
+const weekdayName = (weekday: number, language: string) =>
+  // 1 January 2024 was a Monday.
+  new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, weekday)));
+
+/** The i18n key and values that say a cadence in words, in `language`. */
+export function cadenceText(
+  cadence: JobCadence,
+  language: string,
+): { key: string; values: Record<string, string | number> } {
   if (cadence.every === "hour")
     return { key: "settings.jobs.cadence.hour", values: { minute: String(cadence.minute).padStart(2, "0") } };
   if (cadence.every === "day") return { key: "settings.jobs.cadence.day", values: { at: cadence.at } };
+  if (cadence.every === "week")
+    return {
+      key: "settings.jobs.cadence.week",
+      values: { weekday: weekdayName(cadence.weekday, language), at: cadence.at },
+    };
   return { key: "settings.jobs.cadence.month", values: { day: cadence.day, at: cadence.at } };
 }
 

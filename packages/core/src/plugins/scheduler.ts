@@ -27,7 +27,8 @@ export const jobsTable = sqliteTable(
   (table) => [primaryKey({ columns: [table.pluginId, table.name] })],
 );
 
-export type ScheduledJob = { pluginId: string; name: string; cadence: CheckedCadence; job: Job };
+/** A job; one without a cadence is switched off until `setCadence` gives it one. */
+export type ScheduledJob = { pluginId: string; name: string; cadence: CheckedCadence | null; job: Job };
 
 /** What the admin sees of one job. */
 export type JobState = {
@@ -50,13 +51,13 @@ export type Scheduler = {
   start(): Promise<void>;
   /** Clears the timer and aborts the jobs that are running. */
   stop(): void;
-  /** Gives one job a new cadence and computes its next run; unknown jobs are ignored. */
-  setCadence(pluginId: string, name: string, cadence: CheckedCadence): Promise<void>;
+  /** Gives one job a new cadence and computes its next run, or switches it off with null; unknown jobs are ignored. */
+  setCadence(pluginId: string, name: string, cadence: CheckedCadence | null): Promise<void>;
   /** Computes every next run again, after the instance's time zone changed. */
   reschedule(): Promise<void>;
   /** Runs every job that is due, then arms the timer for the next. */
   tick(): Promise<void>;
-  /** Every job, by plugin then name, with its stored state. */
+  /** Every job that is on, by plugin then name, with its stored state. */
   list(): Promise<JobState[]>;
   /** Resolves once no job is running. */
   idle(): Promise<void>;
@@ -70,6 +71,9 @@ const defaultTimers: Timers = {
   set: (callback, ms) => setTimeout(callback, ms),
   clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
+
+/** The next run of a job that is off: no clock gets there, and it is never stored. */
+const NEVER = new Date(8.64e15);
 
 type Entry = ScheduledJob & { next: Date; running: Promise<void> | null; controller: AbortController | null };
 
@@ -89,6 +93,7 @@ export function createScheduler(options: {
     running: null,
     controller: null,
   }));
+  const nextOf = (entry: Entry, after: Date) => (entry.cadence ? nextRun(entry.cadence, after, timeZone()) : NEVER);
   let timer: unknown = null;
   let stopped = false;
 
@@ -145,9 +150,13 @@ export function createScheduler(options: {
       const rows = await db.select().from(jobsTable);
       const at = now();
       for (const entry of entries) {
+        if (!entry.cadence) {
+          entry.next = NEVER;
+          continue;
+        }
         const row = rows.find((r) => r.pluginId === entry.pluginId && r.name === entry.name);
         // Missed while down: due now, once. New, or not yet due: the next slot.
-        entry.next = row && new Date(row.nextRunAt) <= at ? at : nextRun(entry.cadence, at, timeZone());
+        entry.next = row && new Date(row.nextRunAt) <= at ? at : nextOf(entry, at);
         if (!row) await store(entry, {});
       }
       await scheduler.tick();
@@ -164,16 +173,16 @@ export function createScheduler(options: {
       const entry = entries.find((e) => e.pluginId === pluginId && e.name === name);
       if (!entry) return;
       entry.cadence = cadence;
-      entry.next = nextRun(cadence, now(), timeZone());
-      await store(entry, { nextRunAt: entry.next.toISOString() });
+      entry.next = nextOf(entry, now());
+      if (cadence) await store(entry, { nextRunAt: entry.next.toISOString() });
       arm();
     },
 
     async reschedule() {
       const at = now();
       for (const entry of entries) {
-        entry.next = nextRun(entry.cadence, at, timeZone());
-        await store(entry, { nextRunAt: entry.next.toISOString() });
+        entry.next = nextOf(entry, at);
+        if (entry.cadence) await store(entry, { nextRunAt: entry.next.toISOString() });
       }
       arm();
     },
@@ -183,7 +192,7 @@ export function createScheduler(options: {
       const at = now();
       for (const entry of entries) {
         if (entry.next > at) continue;
-        entry.next = nextRun(entry.cadence, at, timeZone());
+        entry.next = nextOf(entry, at);
         if (entry.running) {
           write("warn", "job skipped: still running", entry);
           await store(entry, { nextRunAt: entry.next.toISOString() });
@@ -195,19 +204,22 @@ export function createScheduler(options: {
     async list() {
       const rows = await db.select().from(jobsTable);
       return entries
-        .map((entry): JobState => {
+        .flatMap((entry): JobState[] => {
+          if (!entry.cadence) return [];
           const row = rows.find((r) => r.pluginId === entry.pluginId && r.name === entry.name);
-          return {
-            plugin: entry.pluginId,
-            name: entry.name,
-            cadence: entry.cadence,
-            running: entry.running !== null,
-            nextRunAt: entry.next.toISOString(),
-            lastStartedAt: row?.lastStartedAt ?? null,
-            lastFinishedAt: row?.lastFinishedAt ?? null,
-            lastOutcome: row?.lastOutcome ?? null,
-            lastError: row?.lastError ?? null,
-          };
+          return [
+            {
+              plugin: entry.pluginId,
+              name: entry.name,
+              cadence: entry.cadence,
+              running: entry.running !== null,
+              nextRunAt: entry.next.toISOString(),
+              lastStartedAt: row?.lastStartedAt ?? null,
+              lastFinishedAt: row?.lastFinishedAt ?? null,
+              lastOutcome: row?.lastOutcome ?? null,
+              lastError: row?.lastError ?? null,
+            },
+          ];
         })
         .sort((a, b) => a.plugin.localeCompare(b.plugin) || a.name.localeCompare(b.name));
     },

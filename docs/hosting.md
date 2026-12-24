@@ -41,7 +41,7 @@ Do not set `TANSU_TRUSTED_HEADER` unless the host's proxy signs users in itself 
 - It must be writable by the user the container runs as. A named Docker volume is; a folder of the host that belongs to root is not, and the server then restarts over and over with `unable to open database file` ([#364](https://github.com/tansuhq/tansu/issues/364)).
 - It must be a local disk. The database is SQLite in WAL mode, which does not work over a network file system.
 - The rest of the file system can be read-only, all capabilities can be dropped, and `no-new-privileges` can be set.
-- Copying a running instance's `tansu.sqlite` alone can miss the latest writes, which are in `tansu.sqlite-wal`. Stop or pause the container and copy the whole of `/data`, or copy `/data/backups`: each file there is a whole database, written once a day at 03:00 in the owner's time zone.
+- Copying a running instance's `tansu.sqlite` alone can miss the latest writes, which are in `tansu.sqlite-wal`. Stop or pause the container and copy the whole of `/data`, or copy `/data/backups`: each file there is a whole database. Do not count on a recent one: scheduled backups are off until the owner turns them on in Settings → Backups, and may be weekly or monthly.
 - Restoring is putting `/data` back.
 
 ## The network

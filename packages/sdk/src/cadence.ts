@@ -8,11 +8,16 @@ export type Cadence =
   | { every: "hour"; minute?: number }
   /** Every day at `at` ("HH:MM", 24-hour) in the instance's time zone. */
   | { every: "day"; at: string }
+  /** Every week on `weekday` (1 Monday to 7 Sunday, as ISO 8601 counts) at `at`. */
+  | { every: "week"; weekday: number; at: string }
   /** Every month on `day` (1-31; the month's last day when it is shorter) at `at`. */
   | { every: "month"; day: number; at: string };
 
 export type CheckedCadence =
-  { every: "hour"; minute: number } | { every: "day"; at: string } | { every: "month"; day: number; at: string };
+  | { every: "hour"; minute: number }
+  | { every: "day"; at: string }
+  | { every: "week"; weekday: number; at: string }
+  | { every: "month"; day: number; at: string };
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const JOB_NAME = /^[a-z][a-z0-9-]{0,47}$/;
@@ -36,11 +41,14 @@ export function checkCadence(cadence: unknown): CheckedCadence {
     }
     case "day":
       return { every: "day", at: time() };
+    case "week":
+      if (!integerIn(c.weekday, 1, 7)) throw new TypeError("`weekday` is a whole number from 1 (Monday) to 7 (Sunday)");
+      return { every: "week", weekday: c.weekday, at: time() };
     case "month":
       if (!integerIn(c.day, 1, 31)) throw new TypeError("`day` is a whole number from 1 to 31");
       return { every: "month", day: c.day, at: time() };
     default:
-      throw new TypeError('`every` is "hour", "day" or "month"');
+      throw new TypeError('`every` is "hour", "day", "week" or "month"');
   }
 }
 
@@ -102,6 +110,9 @@ export function zonedInstant(clock: WallClock, timeZone: string): Date {
   return new Date(valid.length ? Math.min(...valid) : local - before);
 }
 
+/** 1 Monday to 7 Sunday. */
+const isoWeekday = (year: number, month: number, day: number) =>
+  new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7;
 const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
 /** The first run of `cadence` strictly after `after`, in `timeZone`. */
@@ -121,15 +132,18 @@ export function nextRun(cadence: Cadence, after: Date, timeZone: string): Date {
   }
   const [hour, minute] = checked.at.split(":").map(Number) as [number, number];
   const start = wallClock(from, timeZone);
-  // Walk local dates from today: a day cadence takes each, a month one the
-  // matching day of each month, until a run falls after `from`.
+  // Walk local dates from today: a day cadence takes each, a week one
+  // those on its weekday, a month one the matching day of each month, until a run falls after `from`.
   for (let i = 0; i < 3; i++) {
     const year = start.year + Math.floor((start.month - 1 + i) / 12);
     const month = ((start.month - 1 + i) % 12) + 1;
     const days =
       checked.every === "month"
         ? [Math.min(checked.day, daysIn(year, month))]
-        : Array.from({ length: daysIn(year, month) }, (_, d) => d + 1).filter((d) => i > 0 || d >= start.day);
+        : Array.from({ length: daysIn(year, month) }, (_, d) => d + 1).filter(
+            (d) =>
+              (i > 0 || d >= start.day) && (checked.every !== "week" || isoWeekday(year, month, d) === checked.weekday),
+          );
     for (const day of days) {
       const run = zonedInstant({ year, month, day, hour, minute }, timeZone);
       if (run.getTime() > from) return run;
