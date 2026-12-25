@@ -45,6 +45,12 @@ describe("inlineScriptHashes", () => {
       ]);
     expect(inlineScriptHashes("<script>one('</scripts>')</script>")).toEqual([sha("one('</scripts>')")]);
   });
+
+  it("stays fast on many end tags left open", () => {
+    const started = performance.now();
+    inlineScriptHashes(`<script>${"</script\t".repeat(100_000)}`);
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
 });
 
 describe("security headers", () => {
