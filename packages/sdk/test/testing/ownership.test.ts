@@ -95,6 +95,12 @@ describe("foreignTablesInSource (rule 19)", () => {
     const source = "const rows = await db.all(sql`SELECT * FROM tide_log_entries JOIN other_rows ON ${id}`);";
     expect(foreignTablesInSource(source, "tide-log")).toEqual([{ table: "other_rows", line: 1, clause: "JOIN" }]);
   });
+
+  it("stays fast on many unclosed interpolations", () => {
+    const started = performance.now();
+    foreignTablesInSource(`sql\`${"${".repeat(200_000)}\``, "tide-log");
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
 });
 
 describe("checkTableOwnership", () => {
