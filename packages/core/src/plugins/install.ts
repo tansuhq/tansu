@@ -31,7 +31,7 @@ export function isVersionSpec(spec: string): boolean {
 
 /** The registry document for `name`; a scope's slash is escaped as npm does. */
 export function packumentUrl(registry: string, name: string): string {
-  return `${registry}${name.replace("/", "%2f")}`;
+  return `${registry}${name.replaceAll("/", "%2f")}`;
 }
 
 type Packument = { "dist-tags"?: Record<string, string>; versions?: Record<string, unknown> };

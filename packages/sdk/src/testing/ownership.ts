@@ -208,7 +208,8 @@ export function foreignTablesInSource(source: string, pluginId: string): Finding
       findings.push({ table: match[2] as string, line: lineAt(source, match.index), clause: "sqliteTable()" });
   for (const match of source.matchAll(/\bsql`([^`]*)`/g)) {
     const offset = lineAt(source, match.index) - 1;
-    const sql = (match[1] as string).replaceAll(/\$\{[^}]*\}/g, "?");
+    // An unclosed interpolation runs to the end, so the regex reads each character once.
+    const sql = (match[1] as string).replaceAll(/\$\{[^}]*(?:\}|$)/g, "?");
     for (const finding of foreignTablesInSql(sql, pluginId)) findings.push({ ...finding, line: finding.line + offset });
   }
   return findings.sort((a, b) => a.line - b.line);

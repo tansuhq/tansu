@@ -36,6 +36,15 @@ describe("inlineScriptHashes", () => {
     expect(inlineScriptHashes(INDEX)).toEqual([sha(IMPORT_MAP), sha(BOOTSTRAP)]);
     expect(inlineScriptHashes("<script src='/a.js'></script>")).toEqual([]);
   });
+
+  it("ends a script where a browser does", () => {
+    for (const end of ["</script >", "</SCRIPT\n>", "</script/>", '</script a="b">'])
+      expect(inlineScriptHashes(`<script>one()${end}<script>two()</script>`), end).toEqual([
+        sha("one()"),
+        sha("two()"),
+      ]);
+    expect(inlineScriptHashes("<script>one('</scripts>')</script>")).toEqual([sha("one('</scripts>')")]);
+  });
 });
 
 describe("security headers", () => {

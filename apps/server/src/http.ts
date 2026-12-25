@@ -51,7 +51,7 @@ const isServerPath = (path: string) =>
 /** CSP source expressions for every inline `<script>` in the shell's HTML. */
 export function inlineScriptHashes(html: string): string[] {
   const hashes: string[] = [];
-  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script(?:[\s/][^>]*)?>/gi)) {
     if (/\ssrc\s*=/i.test(` ${match[1]}`)) continue;
     hashes.push(
       `'sha256-${createHash("sha256")
