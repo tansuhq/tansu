@@ -53,7 +53,7 @@
   "dependencies": {
     "@tansuhq/sdk": "0.0.0",
     "echarts": "6.1.0",
-    "lucide-react": "1.93.0",
+    "lucide-react": "1.95.0",
     "zod": "4.6.7"
   },
   "peerDependencies": {
